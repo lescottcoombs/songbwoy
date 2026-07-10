@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: routing
+    description: Offline OpenStreetMap-based distance and duration matrix
 paths:
   /healthz:
     get:
@@ -24,6 +26,47 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /routing/coverage:
+    get:
+      operationId: getRoutingCoverage
+      tags: [routing]
+      summary: Get routing coverage info
+      description: Returns the region, bounding box, and network size covered by the offline routing data
+      responses:
+        "200":
+          description: Coverage info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingCoverage"
+  /routing/distance-matrix:
+    post:
+      operationId: computeDistanceMatrix
+      tags: [routing]
+      summary: Compute an offline distance/duration matrix
+      description: >
+        Computes driving, cycling, or walking distances and durations between every origin
+        and every destination using locally cached OpenStreetMap road network data. No external
+        network calls are made.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DistanceMatrixInput"
+      responses:
+        "200":
+          description: Distance matrix result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DistanceMatrixResult"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +76,121 @@ components:
           type: string
       required:
         - status
+    RoutingError:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+    RoutingCoverage:
+      type: object
+      properties:
+        region:
+          type: string
+        source:
+          type: string
+        generatedAt:
+          type: string
+          format: date-time
+        boundingBox:
+          $ref: "#/components/schemas/BoundingBox"
+        nodeCount:
+          type: integer
+        edgeCount:
+          type: integer
+        supportedModes:
+          type: array
+          items:
+            $ref: "#/components/schemas/TravelMode"
+      required:
+        - region
+        - source
+        - generatedAt
+        - boundingBox
+        - nodeCount
+        - edgeCount
+        - supportedModes
+    BoundingBox:
+      type: object
+      properties:
+        south:
+          type: number
+        west:
+          type: number
+        north:
+          type: number
+        east:
+          type: number
+      required: [south, west, north, east]
+    TravelMode:
+      type: string
+      enum: [driving, cycling, walking]
+    Coordinate:
+      type: object
+      properties:
+        lat:
+          type: number
+          minimum: -90
+          maximum: 90
+        lng:
+          type: number
+          minimum: -180
+          maximum: 180
+      required: [lat, lng]
+    DistanceMatrixInput:
+      type: object
+      properties:
+        origins:
+          type: array
+          minItems: 1
+          maxItems: 25
+          items:
+            $ref: "#/components/schemas/Coordinate"
+        destinations:
+          type: array
+          minItems: 1
+          maxItems: 25
+          items:
+            $ref: "#/components/schemas/Coordinate"
+        mode:
+          $ref: "#/components/schemas/TravelMode"
+      required: [origins, destinations, mode]
+    DistanceMatrixElement:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [ok, no_route, point_too_far_from_road]
+        distanceMeters:
+          type: ["number", "null"]
+        durationSeconds:
+          type: ["number", "null"]
+      required: [status, distanceMeters, durationSeconds]
+    DistanceMatrixRow:
+      type: object
+      properties:
+        elements:
+          type: array
+          items:
+            $ref: "#/components/schemas/DistanceMatrixElement"
+      required: [elements]
+    DistanceMatrixResult:
+      type: object
+      properties:
+        mode:
+          $ref: "#/components/schemas/TravelMode"
+        origins:
+          type: array
+          items:
+            $ref: "#/components/schemas/Coordinate"
+        destinations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Coordinate"
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/DistanceMatrixRow"
+      required: [mode, origins, destinations, rows]
 

@@ -1,6 +1,6 @@
-# [Project name]
+# Offline Distance Matrix (OSM)
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+An offline, Google-Maps-free distance/duration matrix API for a delivery platform, powered by locally cached OpenStreetMap road network data for Saint Vincent and the Grenadines.
 
 ## Run & Operate
 
@@ -22,15 +22,24 @@ _Replace the heading above with the project's name, and this line with one sente
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `lib/api-spec/openapi.yaml` — API contract, including the `routing` endpoints
+- `artifacts/api-server/src/data/svg-road-network.json` — pre-fetched, compact OSM road network for Saint Vincent & the Grenadines (nodes/edges as flat arrays, ~3.5MB)
+- `artifacts/api-server/src/lib/osm/graph.ts` — loads the network, builds a per-mode (driving/cycling/walking) adjacency graph with access rules and speed profiles
+- `artifacts/api-server/src/lib/osm/dijkstra.ts` — multi-target shortest-path search used to build the matrix
+- `artifacts/api-server/src/routes/routing.ts` — `GET /api/routing/coverage` and `POST /api/routing/distance-matrix`
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Road network data is fetched once (via the Overpass API against OpenStreetMap) and committed as a static JSON asset — the server never calls out to the network at request time, so the matrix is fully offline/self-hosted.
+- Coordinates -> compact arrays (not objects) in `svg-road-network.json` to keep the file small; `highwayTypes`/`flagBits` are lookup tables referenced by index/bitmask.
+- Each travel mode gets a separate adjacency graph (built once at server startup) because access rules (oneway, foot/bicycle/motor_vehicle tags) and speed profiles differ per mode.
+- Coordinates are "snapped" to the nearest network node (brute-force haversine, capped at 3km) before routing; points outside that radius return `point_too_far_from_road` instead of a route.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- A REST API that computes driving, cycling, and walking distance/duration matrices between any origins and destinations within Saint Vincent and the Grenadines, without depending on Google Maps or any live internet connection.
+- `GET /api/routing/coverage` reports the covered region and network size.
+- `POST /api/routing/distance-matrix` takes `origins`, `destinations`, and a `mode`, and returns a full matrix of `{status, distanceMeters, durationSeconds}` per origin/destination pair (mirrors the shape of Google's Distance Matrix API for easy swap-in).
 
 ## User preferences
 
@@ -38,7 +47,8 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- To recover the raw OSM data if it ever needs to be regenerated: fetch Overpass with `wget`/Node `fetch`, not `curl` — this environment's `curl` gets a 406 from `overpass-api.de` (TLS fingerprint issue), while `wget` and Node work fine.
+- The road network only covers Saint Vincent and the Grenadines (bounding box roughly 12.40–13.58°N, -61.66– -60.91°E). Requests for coordinates outside this box will return `point_too_far_from_road`.
 
 ## Pointers
 

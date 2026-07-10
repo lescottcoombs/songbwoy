@@ -1,5 +1,10 @@
 import app from "./app";
 import { logger } from "./lib/logger";
+import { warmGraphs } from "./lib/osm/graph";
+
+// Pre-build the offline routing graphs at startup so the first request
+// doesn't pay the graph-construction cost.
+warmGraphs();
 
 const rawPort = process.env["PORT"];
 
