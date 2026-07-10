@@ -26,7 +26,9 @@ An offline, Google-Maps-free distance/duration matrix API for a delivery platfor
 - `artifacts/api-server/src/data/svg-road-network.json` — pre-fetched, compact OSM road network for Saint Vincent & the Grenadines (nodes/edges as flat arrays, ~3.5MB)
 - `artifacts/api-server/src/lib/osm/graph.ts` — loads the network, builds a per-mode (driving/cycling/walking) adjacency graph with access rules and speed profiles
 - `artifacts/api-server/src/lib/osm/dijkstra.ts` — multi-target shortest-path search used to build the matrix
-- `artifacts/api-server/src/routes/routing.ts` — `GET /api/routing/coverage` and `POST /api/routing/distance-matrix`
+- `artifacts/api-server/src/lib/osm/traffic.ts` — static time-of-day/day-of-week traffic heuristic (rush hour + urban vs rural), applied to driving/cycling durations
+- `artifacts/api-server/src/routes/routing.ts` — `GET /api/routing/coverage`, `POST /api/routing/distance-matrix`, `POST/GET /api/routing/trip-samples`
+- `lib/db/src/schema/tripSamples.ts` — stores completed real-world trip times (rides/food/package deliveries) for a future learned traffic model
 
 ## Architecture decisions
 
@@ -34,6 +36,7 @@ An offline, Google-Maps-free distance/duration matrix API for a delivery platfor
 - Coordinates -> compact arrays (not objects) in `svg-road-network.json` to keep the file small; `highwayTypes`/`flagBits` are lookup tables referenced by index/bitmask.
 - Each travel mode gets a separate adjacency graph (built once at server startup) because access rules (oneway, foot/bicycle/motor_vehicle tags) and speed profiles differ per mode.
 - Coordinates are "snapped" to the nearest network node (brute-force haversine, capped at 3km) before routing; points outside that radius return `point_too_far_from_road` instead of a route.
+- Traffic is modeled with a static time-of-day/day-of-week heuristic (rush-hour windows, urban core vs rural multipliers) instead of a live feed, to keep the service fully offline. `trip_samples` stores real completed trip times so this can later be replaced/corrected with a learned model without changing the API contract.
 
 ## Product
 

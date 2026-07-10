@@ -64,6 +64,8 @@ export interface DistanceMatrixInput {
      */
   destinations: Coordinate[];
   mode: TravelMode;
+  /** ISO 8601 timestamp used to pick a time-of-day traffic heuristic (rush hour vs off-peak, weekday vs weekend). Defaults to the current server time if omitted. */
+  departureTime?: string;
 }
 
 export type DistanceMatrixElementStatus = typeof DistanceMatrixElementStatus[keyof typeof DistanceMatrixElementStatus];
@@ -79,12 +81,33 @@ export interface DistanceMatrixElement {
   status: DistanceMatrixElementStatus;
   /** @nullable */
   distanceMeters: number | null;
-  /** @nullable */
+  /**
+     * Estimated travel time including the time-of-day traffic multiplier.
+     * @nullable
+     */
   durationSeconds: number | null;
+  /**
+     * Estimated travel time with no traffic adjustment applied.
+     * @nullable
+     */
+  durationSecondsNoTraffic: number | null;
 }
 
 export interface DistanceMatrixRow {
   elements: DistanceMatrixElement[];
+}
+
+export type TrafficInfoModel = typeof TrafficInfoModel[keyof typeof TrafficInfoModel];
+
+
+export const TrafficInfoModel = {
+  time_of_day_heuristic: 'time_of_day_heuristic',
+} as const;
+
+export interface TrafficInfo {
+  model: TrafficInfoModel;
+  departureTime: string;
+  isRushHour: boolean;
 }
 
 export interface DistanceMatrixResult {
@@ -92,5 +115,43 @@ export interface DistanceMatrixResult {
   origins: Coordinate[];
   destinations: Coordinate[];
   rows: DistanceMatrixRow[];
+  traffic: TrafficInfo;
 }
+
+export type TripSampleInputTripType = typeof TripSampleInputTripType[keyof typeof TripSampleInputTripType];
+
+
+export const TripSampleInputTripType = {
+  ride: 'ride',
+  food_delivery: 'food_delivery',
+  package_delivery: 'package_delivery',
+} as const;
+
+/**
+ * A completed real-world trip (ride, food delivery, or package delivery) reported by the platform so future traffic/speed models can be trained on actual observed travel times.
+ */
+export interface TripSampleInput {
+  origin: Coordinate;
+  destination: Coordinate;
+  mode: TravelMode;
+  departureTime: string;
+  /** @minimum 0 */
+  actualDurationSeconds: number;
+  /** @nullable */
+  actualDistanceMeters?: number | null;
+  tripType: TripSampleInputTripType;
+}
+
+export type TripSample = TripSampleInput & {
+  id: number;
+  createdAt: string;
+};
+
+export type ListTripSamplesParams = {
+/**
+ * @minimum 1
+ * @maximum 500
+ */
+limit?: number;
+};
 

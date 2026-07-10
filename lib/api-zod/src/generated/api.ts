@@ -68,7 +68,8 @@ export const ComputeDistanceMatrixBody = zod.object({
   "lat": zod.number().min(computeDistanceMatrixBodyDestinationsItemLatMin).max(computeDistanceMatrixBodyDestinationsItemLatMax),
   "lng": zod.number().min(computeDistanceMatrixBodyDestinationsItemLngMin).max(computeDistanceMatrixBodyDestinationsItemLngMax)
 })).min(1).max(computeDistanceMatrixBodyDestinationsMax),
-  "mode": zod.enum(['driving', 'cycling', 'walking'])
+  "mode": zod.enum(['driving', 'cycling', 'walking']),
+  "departureTime": zod.coerce.date().optional().describe('ISO 8601 timestamp used to pick a time-of-day traffic heuristic (rush hour vs off-peak, weekday vs weekend). Defaults to the current server time if omitted.\n')
 })
 
 export const computeDistanceMatrixResponseOriginsItemLatMin = -90;
@@ -99,9 +100,137 @@ export const ComputeDistanceMatrixResponse = zod.object({
   "elements": zod.array(zod.object({
   "status": zod.enum(['ok', 'no_route', 'point_too_far_from_road']),
   "distanceMeters": zod.number().nullable(),
-  "durationSeconds": zod.number().nullable()
+  "durationSeconds": zod.number().nullable().describe('Estimated travel time including the time-of-day traffic multiplier.'),
+  "durationSecondsNoTraffic": zod.number().nullable().describe('Estimated travel time with no traffic adjustment applied.')
 }))
-}))
+})),
+  "traffic": zod.object({
+  "model": zod.enum(['time_of_day_heuristic']),
+  "departureTime": zod.coerce.date(),
+  "isRushHour": zod.boolean()
 })
+})
+
+
+/**
+ * Stores an observed real-world trip (ride, food delivery, or package delivery) so future traffic models can be trained against real driving/cycling/walking times instead of the static time-of-day heuristic.
+ * @summary Record a completed trip's actual travel time
+ */
+export const recordTripSampleBodyOriginLatMin = -90;
+export const recordTripSampleBodyOriginLatMax = 90;
+
+export const recordTripSampleBodyOriginLngMin = -180;
+export const recordTripSampleBodyOriginLngMax = 180;
+
+export const recordTripSampleBodyDestinationLatMin = -90;
+export const recordTripSampleBodyDestinationLatMax = 90;
+
+export const recordTripSampleBodyDestinationLngMin = -180;
+export const recordTripSampleBodyDestinationLngMax = 180;
+
+export const recordTripSampleBodyActualDurationSecondsMin = 0;
+
+
+
+export const RecordTripSampleBody = zod.object({
+  "origin": zod.object({
+  "lat": zod.number().min(recordTripSampleBodyOriginLatMin).max(recordTripSampleBodyOriginLatMax),
+  "lng": zod.number().min(recordTripSampleBodyOriginLngMin).max(recordTripSampleBodyOriginLngMax)
+}),
+  "destination": zod.object({
+  "lat": zod.number().min(recordTripSampleBodyDestinationLatMin).max(recordTripSampleBodyDestinationLatMax),
+  "lng": zod.number().min(recordTripSampleBodyDestinationLngMin).max(recordTripSampleBodyDestinationLngMax)
+}),
+  "mode": zod.enum(['driving', 'cycling', 'walking']),
+  "departureTime": zod.coerce.date(),
+  "actualDurationSeconds": zod.number().min(recordTripSampleBodyActualDurationSecondsMin),
+  "actualDistanceMeters": zod.number().nullish(),
+  "tripType": zod.enum(['ride', 'food_delivery', 'package_delivery'])
+}).describe('A completed real-world trip (ride, food delivery, or package delivery) reported by the platform so future traffic\/speed models can be trained on actual observed travel times.\n')
+
+export const recordTripSampleResponseOneOriginLatMin = -90;
+export const recordTripSampleResponseOneOriginLatMax = 90;
+
+export const recordTripSampleResponseOneOriginLngMin = -180;
+export const recordTripSampleResponseOneOriginLngMax = 180;
+
+export const recordTripSampleResponseOneDestinationLatMin = -90;
+export const recordTripSampleResponseOneDestinationLatMax = 90;
+
+export const recordTripSampleResponseOneDestinationLngMin = -180;
+export const recordTripSampleResponseOneDestinationLngMax = 180;
+
+export const recordTripSampleResponseOneActualDurationSecondsMin = 0;
+
+
+
+export const RecordTripSampleResponse = zod.object({
+  "origin": zod.object({
+  "lat": zod.number().min(recordTripSampleResponseOneOriginLatMin).max(recordTripSampleResponseOneOriginLatMax),
+  "lng": zod.number().min(recordTripSampleResponseOneOriginLngMin).max(recordTripSampleResponseOneOriginLngMax)
+}),
+  "destination": zod.object({
+  "lat": zod.number().min(recordTripSampleResponseOneDestinationLatMin).max(recordTripSampleResponseOneDestinationLatMax),
+  "lng": zod.number().min(recordTripSampleResponseOneDestinationLngMin).max(recordTripSampleResponseOneDestinationLngMax)
+}),
+  "mode": zod.enum(['driving', 'cycling', 'walking']),
+  "departureTime": zod.coerce.date(),
+  "actualDurationSeconds": zod.number().min(recordTripSampleResponseOneActualDurationSecondsMin),
+  "actualDistanceMeters": zod.number().nullish(),
+  "tripType": zod.enum(['ride', 'food_delivery', 'package_delivery'])
+}).describe('A completed real-world trip (ride, food delivery, or package delivery) reported by the platform so future traffic\/speed models can be trained on actual observed travel times.\n').and(zod.object({
+  "id": zod.number(),
+  "createdAt": zod.coerce.date()
+}))
+
+
+/**
+ * Returns recently recorded trip samples, most recent first.
+ * @summary List recorded trip samples
+ */
+export const listTripSamplesQueryLimitDefault = 100;
+export const listTripSamplesQueryLimitMax = 500;
+
+
+
+export const ListTripSamplesQueryParams = zod.object({
+  "limit": zod.coerce.number().min(1).max(listTripSamplesQueryLimitMax).default(listTripSamplesQueryLimitDefault)
+})
+
+export const listTripSamplesResponseOneOriginLatMin = -90;
+export const listTripSamplesResponseOneOriginLatMax = 90;
+
+export const listTripSamplesResponseOneOriginLngMin = -180;
+export const listTripSamplesResponseOneOriginLngMax = 180;
+
+export const listTripSamplesResponseOneDestinationLatMin = -90;
+export const listTripSamplesResponseOneDestinationLatMax = 90;
+
+export const listTripSamplesResponseOneDestinationLngMin = -180;
+export const listTripSamplesResponseOneDestinationLngMax = 180;
+
+export const listTripSamplesResponseOneActualDurationSecondsMin = 0;
+
+
+
+export const ListTripSamplesResponseItem = zod.object({
+  "origin": zod.object({
+  "lat": zod.number().min(listTripSamplesResponseOneOriginLatMin).max(listTripSamplesResponseOneOriginLatMax),
+  "lng": zod.number().min(listTripSamplesResponseOneOriginLngMin).max(listTripSamplesResponseOneOriginLngMax)
+}),
+  "destination": zod.object({
+  "lat": zod.number().min(listTripSamplesResponseOneDestinationLatMin).max(listTripSamplesResponseOneDestinationLatMax),
+  "lng": zod.number().min(listTripSamplesResponseOneDestinationLngMin).max(listTripSamplesResponseOneDestinationLngMax)
+}),
+  "mode": zod.enum(['driving', 'cycling', 'walking']),
+  "departureTime": zod.coerce.date(),
+  "actualDurationSeconds": zod.number().min(listTripSamplesResponseOneActualDurationSecondsMin),
+  "actualDistanceMeters": zod.number().nullish(),
+  "tripType": zod.enum(['ride', 'food_delivery', 'package_delivery'])
+}).describe('A completed real-world trip (ride, food delivery, or package delivery) reported by the platform so future traffic\/speed models can be trained on actual observed travel times.\n').and(zod.object({
+  "id": zod.number(),
+  "createdAt": zod.coerce.date()
+}))
+export const ListTripSamplesResponse = zod.array(ListTripSamplesResponseItem)
 
 

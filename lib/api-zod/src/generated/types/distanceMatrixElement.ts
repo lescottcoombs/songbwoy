@@ -11,6 +11,14 @@ export interface DistanceMatrixElement {
   status: DistanceMatrixElementStatus;
   /** @nullable */
   distanceMeters: number | null;
-  /** @nullable */
+  /**
+     * Estimated travel time including the time-of-day traffic multiplier.
+     * @nullable
+     */
   durationSeconds: number | null;
+  /**
+     * Estimated travel time with no traffic adjustment applied.
+     * @nullable
+     */
+  durationSecondsNoTraffic: number | null;
 }

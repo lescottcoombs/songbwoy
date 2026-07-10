@@ -20,4 +20,6 @@ export interface DistanceMatrixInput {
      */
   destinations: Coordinate[];
   mode: TravelMode;
+  /** ISO 8601 timestamp used to pick a time-of-day traffic heuristic (rush hour vs off-peak, weekday vs weekend). Defaults to the current server time if omitted. */
+  departureTime?: Date;
 }

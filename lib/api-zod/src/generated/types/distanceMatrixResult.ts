@@ -7,6 +7,7 @@
  */
 import type { Coordinate } from './coordinate';
 import type { DistanceMatrixRow } from './distanceMatrixRow';
+import type { TrafficInfo } from './trafficInfo';
 import type { TravelMode } from './travelMode';
 
 export interface DistanceMatrixResult {
@@ -14,4 +15,5 @@ export interface DistanceMatrixResult {
   origins: Coordinate[];
   destinations: Coordinate[];
   rows: DistanceMatrixRow[];
+  traffic: TrafficInfo;
 }

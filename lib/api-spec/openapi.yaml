@@ -67,6 +67,56 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RoutingError"
+  /routing/trip-samples:
+    post:
+      operationId: recordTripSample
+      tags: [routing]
+      summary: Record a completed trip's actual travel time
+      description: >
+        Stores an observed real-world trip (ride, food delivery, or package delivery) so future
+        traffic models can be trained against real driving/cycling/walking times instead of the
+        static time-of-day heuristic.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TripSampleInput"
+      responses:
+        "201":
+          description: Trip sample recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TripSample"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+    get:
+      operationId: listTripSamples
+      tags: [routing]
+      summary: List recorded trip samples
+      description: Returns recently recorded trip samples, most recent first.
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 100
+      responses:
+        "200":
+          description: Trip samples
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TripSample"
 components:
   schemas:
     HealthStatus:
@@ -155,6 +205,12 @@ components:
             $ref: "#/components/schemas/Coordinate"
         mode:
           $ref: "#/components/schemas/TravelMode"
+        departureTime:
+          description: >
+            ISO 8601 timestamp used to pick a time-of-day traffic heuristic (rush hour vs
+            off-peak, weekday vs weekend). Defaults to the current server time if omitted.
+          type: string
+          format: date-time
       required: [origins, destinations, mode]
     DistanceMatrixElement:
       type: object
@@ -165,8 +221,12 @@ components:
         distanceMeters:
           type: ["number", "null"]
         durationSeconds:
+          description: Estimated travel time including the time-of-day traffic multiplier.
           type: ["number", "null"]
-      required: [status, distanceMeters, durationSeconds]
+        durationSecondsNoTraffic:
+          description: Estimated travel time with no traffic adjustment applied.
+          type: ["number", "null"]
+      required: [status, distanceMeters, durationSeconds, durationSecondsNoTraffic]
     DistanceMatrixRow:
       type: object
       properties:
@@ -175,6 +235,18 @@ components:
           items:
             $ref: "#/components/schemas/DistanceMatrixElement"
       required: [elements]
+    TrafficInfo:
+      type: object
+      properties:
+        model:
+          type: string
+          enum: [time_of_day_heuristic]
+        departureTime:
+          type: string
+          format: date-time
+        isRushHour:
+          type: boolean
+      required: [model, departureTime, isRushHour]
     DistanceMatrixResult:
       type: object
       properties:
@@ -192,5 +264,42 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/DistanceMatrixRow"
-      required: [mode, origins, destinations, rows]
+        traffic:
+          $ref: "#/components/schemas/TrafficInfo"
+      required: [mode, origins, destinations, rows, traffic]
+    TripSampleInput:
+      description: >
+        A completed real-world trip (ride, food delivery, or package delivery) reported by the
+        platform so future traffic/speed models can be trained on actual observed travel times.
+      type: object
+      properties:
+        origin:
+          $ref: "#/components/schemas/Coordinate"
+        destination:
+          $ref: "#/components/schemas/Coordinate"
+        mode:
+          $ref: "#/components/schemas/TravelMode"
+        departureTime:
+          type: string
+          format: date-time
+        actualDurationSeconds:
+          type: number
+          minimum: 0
+        actualDistanceMeters:
+          type: ["number", "null"]
+        tripType:
+          type: string
+          enum: [ride, food_delivery, package_delivery]
+      required: [origin, destination, mode, departureTime, actualDurationSeconds, tripType]
+    TripSample:
+      allOf:
+        - $ref: "#/components/schemas/TripSampleInput"
+        - type: object
+          properties:
+            id:
+              type: integer
+            createdAt:
+              type: string
+              format: date-time
+          required: [id, createdAt]
 

@@ -23,8 +23,11 @@ import type {
   DistanceMatrixInput,
   DistanceMatrixResult,
   HealthStatus,
+  ListTripSamplesParams,
   RoutingCoverage,
-  RoutingError
+  RoutingError,
+  TripSample,
+  TripSampleInput
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -281,4 +284,161 @@ export const useComputeDistanceMatrix = <TError = ErrorType<RoutingError>,
       > => {
       return useMutation(getComputeDistanceMatrixMutationOptions(options));
     }
+
+export const getRecordTripSampleUrl = () => {
+
+
+
+
+  return `/api/routing/trip-samples`
+}
+
+/**
+ * Stores an observed real-world trip (ride, food delivery, or package delivery) so future traffic models can be trained against real driving/cycling/walking times instead of the static time-of-day heuristic.
+ * @summary Record a completed trip's actual travel time
+ */
+export const recordTripSample = async (tripSampleInput: TripSampleInput, options?: RequestInit): Promise<TripSample> => {
+
+  return customFetch<TripSample>(getRecordTripSampleUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(tripSampleInput)
+  }
+);}
+
+
+
+
+
+export const getRecordTripSampleMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordTripSample>>, TError,{data: BodyType<TripSampleInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof recordTripSample>>, TError,{data: BodyType<TripSampleInput>}, TContext> => {
+
+const mutationKey = ['recordTripSample'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordTripSample>>, {data: BodyType<TripSampleInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  recordTripSample(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecordTripSampleMutationResult = NonNullable<Awaited<ReturnType<typeof recordTripSample>>>
+    export type RecordTripSampleMutationBody = BodyType<TripSampleInput>
+    export type RecordTripSampleMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Record a completed trip's actual travel time
+ */
+export const useRecordTripSample = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordTripSample>>, TError,{data: BodyType<TripSampleInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof recordTripSample>>,
+        TError,
+        {data: BodyType<TripSampleInput>},
+        TContext
+      > => {
+      return useMutation(getRecordTripSampleMutationOptions(options));
+    }
+
+export const getListTripSamplesUrl = (params?: ListTripSamplesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/routing/trip-samples?${stringifiedParams}` : `/api/routing/trip-samples`
+}
+
+/**
+ * Returns recently recorded trip samples, most recent first.
+ * @summary List recorded trip samples
+ */
+export const listTripSamples = async (params?: ListTripSamplesParams, options?: RequestInit): Promise<TripSample[]> => {
+
+  return customFetch<TripSample[]>(getListTripSamplesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListTripSamplesQueryKey = (params?: ListTripSamplesParams,) => {
+    return [
+    `/api/routing/trip-samples`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListTripSamplesQueryOptions = <TData = Awaited<ReturnType<typeof listTripSamples>>, TError = ErrorType<unknown>>(params?: ListTripSamplesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listTripSamples>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListTripSamplesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listTripSamples>>> = ({ signal }) => listTripSamples(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listTripSamples>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListTripSamplesQueryResult = NonNullable<Awaited<ReturnType<typeof listTripSamples>>>
+export type ListTripSamplesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List recorded trip samples
+ */
+
+export function useListTripSamples<TData = Awaited<ReturnType<typeof listTripSamples>>, TError = ErrorType<unknown>>(
+ params?: ListTripSamplesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listTripSamples>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListTripSamplesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
