@@ -7,7 +7,12 @@
  */
 import type { TripSampleInput } from './tripSampleInput';
 
-export type TripSample = TripSampleInput & {
+export type TripSample = TripSampleInput & ({
   id: number;
   createdAt: Date;
-};
+  /**
+     * What the offline routing engine estimated for this trip (no traffic adjustment) at the time it was recorded, for comparing against actualDurationSeconds.
+     * @nullable
+     */
+  estimatedDurationSecondsNoTraffic: number | null;
+});

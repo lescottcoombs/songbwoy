@@ -67,6 +67,72 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RoutingError"
+  /routing/directions:
+    post:
+      operationId: getDirections
+      tags: [routing]
+      summary: Get a single route with turn-by-turn steps
+      description: >
+        Computes one route between an origin and a destination, including the actual road/ferry
+        geometry and simplified turn-by-turn instructions. Useful for showing a driver/courier a
+        route, as opposed to the distance-matrix endpoint which only returns totals.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DirectionsInput"
+      responses:
+        "200":
+          description: Route found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DirectionsResult"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /routing/geocode:
+    get:
+      operationId: geocodeAddress
+      tags: [routing]
+      summary: Look up coordinates for a place name or address fragment
+      description: >
+        Offline place-name search over named roads and points of interest in the covered region.
+        Not a full address geocoder -- best for landmark/place-name lookups (e.g. "Kingstown
+        market", "Arnos Vale airport").
+      parameters:
+        - name: query
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 2
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 25
+            default: 5
+      responses:
+        "200":
+          description: Matching places
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GeocodeResult"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
   /routing/trip-samples:
     post:
       operationId: recordTripSample
@@ -153,6 +219,11 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/TravelMode"
+        ferryLegs:
+          description: Inter-island ferry legs layered on top of the road network for water crossings.
+          type: array
+          items:
+            $ref: "#/components/schemas/FerryLegInfo"
       required:
         - region
         - source
@@ -161,6 +232,19 @@ components:
         - nodeCount
         - edgeCount
         - supportedModes
+        - ferryLegs
+    FerryLegInfo:
+      type: object
+      properties:
+        from:
+          type: string
+        to:
+          type: string
+        durationSeconds:
+          type: number
+        notes:
+          type: string
+      required: [from, to, durationSeconds, notes]
     BoundingBox:
       type: object
       properties:
@@ -226,7 +310,10 @@ components:
         durationSecondsNoTraffic:
           description: Estimated travel time with no traffic adjustment applied.
           type: ["number", "null"]
-      required: [status, distanceMeters, durationSeconds, durationSecondsNoTraffic]
+        viaFerry:
+          description: True if the best route between this origin/destination pair crosses water on a ferry leg.
+          type: boolean
+      required: [status, distanceMeters, durationSeconds, durationSecondsNoTraffic, viaFerry]
     DistanceMatrixRow:
       type: object
       properties:
@@ -267,6 +354,71 @@ components:
         traffic:
           $ref: "#/components/schemas/TrafficInfo"
       required: [mode, origins, destinations, rows, traffic]
+    DirectionsInput:
+      type: object
+      properties:
+        origin:
+          $ref: "#/components/schemas/Coordinate"
+        destination:
+          $ref: "#/components/schemas/Coordinate"
+        mode:
+          $ref: "#/components/schemas/TravelMode"
+        departureTime:
+          type: string
+          format: date-time
+      required: [origin, destination, mode]
+    DirectionStep:
+      type: object
+      properties:
+        instruction:
+          type: string
+        distanceMeters:
+          type: number
+        durationSeconds:
+          type: number
+        isFerry:
+          type: boolean
+      required: [instruction, distanceMeters, durationSeconds, isFerry]
+    DirectionsResult:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [ok, no_route, point_too_far_from_road]
+        mode:
+          $ref: "#/components/schemas/TravelMode"
+        distanceMeters:
+          type: ["number", "null"]
+        durationSeconds:
+          type: ["number", "null"]
+        durationSecondsNoTraffic:
+          type: ["number", "null"]
+        viaFerry:
+          type: boolean
+        geometry:
+          description: Ordered polyline points from origin to destination, snapped to the road/ferry network.
+          type: array
+          items:
+            $ref: "#/components/schemas/Coordinate"
+        steps:
+          type: array
+          items:
+            $ref: "#/components/schemas/DirectionStep"
+        traffic:
+          $ref: "#/components/schemas/TrafficInfo"
+      required: [status, mode, distanceMeters, durationSeconds, durationSecondsNoTraffic, viaFerry, geometry, steps]
+    GeocodeResult:
+      type: object
+      properties:
+        name:
+          type: string
+        lat:
+          type: number
+        lng:
+          type: number
+        type:
+          type: string
+      required: [name, lat, lng, type]
     TripSampleInput:
       description: >
         A completed real-world trip (ride, food delivery, or package delivery) reported by the
@@ -301,5 +453,10 @@ components:
             createdAt:
               type: string
               format: date-time
-          required: [id, createdAt]
+            estimatedDurationSecondsNoTraffic:
+              description: >
+                What the offline routing engine estimated for this trip (no traffic adjustment) at
+                the time it was recorded, for comparing against actualDurationSeconds.
+              type: ["number", "null"]
+          required: [id, createdAt, estimatedDurationSecondsNoTraffic]
 

@@ -20,8 +20,12 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  DirectionsInput,
+  DirectionsResult,
   DistanceMatrixInput,
   DistanceMatrixResult,
+  GeocodeAddressParams,
+  GeocodeResult,
   HealthStatus,
   ListTripSamplesParams,
   RoutingCoverage,
@@ -284,6 +288,163 @@ export const useComputeDistanceMatrix = <TError = ErrorType<RoutingError>,
       > => {
       return useMutation(getComputeDistanceMatrixMutationOptions(options));
     }
+
+export const getGetDirectionsUrl = () => {
+
+
+
+
+  return `/api/routing/directions`
+}
+
+/**
+ * Computes one route between an origin and a destination, including the actual road/ferry geometry and simplified turn-by-turn instructions. Useful for showing a driver/courier a route, as opposed to the distance-matrix endpoint which only returns totals.
+ * @summary Get a single route with turn-by-turn steps
+ */
+export const getDirections = async (directionsInput: DirectionsInput, options?: RequestInit): Promise<DirectionsResult> => {
+
+  return customFetch<DirectionsResult>(getGetDirectionsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(directionsInput)
+  }
+);}
+
+
+
+
+
+export const getGetDirectionsMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getDirections>>, TError,{data: BodyType<DirectionsInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof getDirections>>, TError,{data: BodyType<DirectionsInput>}, TContext> => {
+
+const mutationKey = ['getDirections'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof getDirections>>, {data: BodyType<DirectionsInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  getDirections(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GetDirectionsMutationResult = NonNullable<Awaited<ReturnType<typeof getDirections>>>
+    export type GetDirectionsMutationBody = BodyType<DirectionsInput>
+    export type GetDirectionsMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Get a single route with turn-by-turn steps
+ */
+export const useGetDirections = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getDirections>>, TError,{data: BodyType<DirectionsInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof getDirections>>,
+        TError,
+        {data: BodyType<DirectionsInput>},
+        TContext
+      > => {
+      return useMutation(getGetDirectionsMutationOptions(options));
+    }
+
+export const getGeocodeAddressUrl = (params: GeocodeAddressParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/routing/geocode?${stringifiedParams}` : `/api/routing/geocode`
+}
+
+/**
+ * Offline place-name search over named roads and points of interest in the covered region. Not a full address geocoder -- best for landmark/place-name lookups (e.g. "Kingstown market", "Arnos Vale airport").
+ * @summary Look up coordinates for a place name or address fragment
+ */
+export const geocodeAddress = async (params: GeocodeAddressParams, options?: RequestInit): Promise<GeocodeResult[]> => {
+
+  return customFetch<GeocodeResult[]>(getGeocodeAddressUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGeocodeAddressQueryKey = (params?: GeocodeAddressParams,) => {
+    return [
+    `/api/routing/geocode`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGeocodeAddressQueryOptions = <TData = Awaited<ReturnType<typeof geocodeAddress>>, TError = ErrorType<RoutingError>>(params: GeocodeAddressParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof geocodeAddress>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGeocodeAddressQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof geocodeAddress>>> = ({ signal }) => geocodeAddress(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof geocodeAddress>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GeocodeAddressQueryResult = NonNullable<Awaited<ReturnType<typeof geocodeAddress>>>
+export type GeocodeAddressQueryError = ErrorType<RoutingError>
+
+
+/**
+ * @summary Look up coordinates for a place name or address fragment
+ */
+
+export function useGeocodeAddress<TData = Awaited<ReturnType<typeof geocodeAddress>>, TError = ErrorType<RoutingError>>(
+ params: GeocodeAddressParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof geocodeAddress>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGeocodeAddressQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getRecordTripSampleUrl = () => {
 

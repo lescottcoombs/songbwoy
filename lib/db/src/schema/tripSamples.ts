@@ -17,6 +17,7 @@ export const tripSamplesTable = pgTable("trip_samples", {
   departureTime: timestamp("departure_time", { withTimezone: true }).notNull(),
   actualDurationSeconds: doublePrecision("actual_duration_seconds").notNull(),
   actualDistanceMeters: doublePrecision("actual_distance_meters"),
+  estimatedDurationSecondsNoTraffic: doublePrecision("estimated_duration_seconds_no_traffic"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

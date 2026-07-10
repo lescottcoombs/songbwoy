@@ -1,1 +1,2 @@
 - [Overpass API fetch quirk](overpass-curl-406.md) — curl gets 406 from overpass-api.de in this sandbox; use wget or Node fetch instead.
+- [Offline routing: ferries + learned traffic](offline-routing-islands-traffic.md) — island chains need virtual ferry edges; traffic correction should blend learned data in gradually, not per-request DB hits.

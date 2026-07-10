@@ -1,5 +1,6 @@
 import networkData from "../../data/svg-road-network.json";
 import { logger } from "../logger";
+import { FERRY_LEGS } from "./ferryRoutes";
 
 export type TravelMode = "driving" | "cycling" | "walking";
 
@@ -31,6 +32,18 @@ export interface AdjacencyEdge {
   to: number;
   distanceMeters: number;
   durationSeconds: number;
+  isFerry?: boolean;
+}
+
+function haversine(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 6371000;
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.asin(Math.sqrt(a));
 }
 
 // km/h speed tables indexed by highway type name
@@ -105,19 +118,17 @@ function buildGraph(mode: TravelMode): ModeGraph {
         : flagBits.foot;
 
   const adjacency = new Map<number, AdjacencyEdge[]>();
-  const addEdge = (from: number, to: number, distanceMeters: number, highwayName: string) => {
-    const speedKmh = speedForMode(mode, highwayName);
-    const edge: AdjacencyEdge = {
-      to,
-      distanceMeters,
-      durationSeconds: durationSeconds(distanceMeters, speedKmh),
-    };
+  const pushEdge = (from: number, edge: AdjacencyEdge) => {
     let list = adjacency.get(from);
     if (!list) {
       list = [];
       adjacency.set(from, list);
     }
     list.push(edge);
+  };
+  const addEdge = (from: number, to: number, distanceMeters: number, highwayName: string) => {
+    const speedKmh = speedForMode(mode, highwayName);
+    pushEdge(from, { to, distanceMeters, durationSeconds: durationSeconds(distanceMeters, speedKmh) });
   };
 
   const edgeCount = network.edgeFrom.length;
@@ -140,6 +151,31 @@ function buildGraph(mode: TravelMode): ModeGraph {
     if (!forwardOnly) {
       addEdge(to, from, distanceMeters, highwayName);
     }
+  }
+
+  // Wire in inter-island ferry legs on top of the road graph. All three
+  // modes get them -- foot passengers, cyclists (bikes ride as luggage), and
+  // vehicles (mailboats generally carry cars) can all use these crossings.
+  const nearestInAdjacency = (lat: number, lng: number): number => {
+    let bestId = -1;
+    let bestDist = Infinity;
+    for (const nodeId of adjacency.keys()) {
+      const d = haversine(lat, lng, network.nodeLats[nodeId], network.nodeLons[nodeId]);
+      if (d < bestDist) {
+        bestDist = d;
+        bestId = nodeId;
+      }
+    }
+    return bestId;
+  };
+
+  for (const leg of FERRY_LEGS) {
+    const fromNode = nearestInAdjacency(leg.from.lat, leg.from.lng);
+    const toNode = nearestInAdjacency(leg.to.lat, leg.to.lng);
+    if (fromNode === -1 || toNode === -1 || fromNode === toNode) continue;
+    const distanceMeters = haversine(leg.from.lat, leg.from.lng, leg.to.lat, leg.to.lng);
+    pushEdge(fromNode, { to: toNode, distanceMeters, durationSeconds: leg.durationSeconds, isFerry: true });
+    pushEdge(toNode, { to: fromNode, distanceMeters, durationSeconds: leg.durationSeconds, isFerry: true });
   }
 
   return { adjacency };
@@ -186,17 +222,6 @@ export function getCoverageInfo() {
 
 const MAX_SNAP_DISTANCE_METERS = 3000;
 
-function haversine(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const R = 6371000;
-  const toRad = (d: number) => (d * Math.PI) / 180;
-  const dLat = toRad(lat2 - lat1);
-  const dLon = toRad(lon2 - lon1);
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-  return R * 2 * Math.asin(Math.sqrt(a));
-}
-
 /**
  * Finds the nearest network node to a given coordinate that has at least one
  * outgoing edge for the given mode. Returns null if nothing is within the
@@ -221,6 +246,10 @@ export function nearestNode(
     return null;
   }
   return { nodeId: bestId, distanceMeters: bestDist };
+}
+
+export function getNodeCoordinate(nodeId: number): { lat: number; lng: number } {
+  return { lat: network.nodeLats[nodeId], lng: network.nodeLons[nodeId] };
 }
 
 export function isWithinBoundingBox(lat: number, lng: number): boolean {

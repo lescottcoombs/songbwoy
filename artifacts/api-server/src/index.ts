@@ -1,10 +1,12 @@
 import app from "./app";
 import { logger } from "./lib/logger";
 import { warmGraphs } from "./lib/osm/graph";
+import { startLearnedTrafficRefresh } from "./lib/osm/traffic";
 
 // Pre-build the offline routing graphs at startup so the first request
 // doesn't pay the graph-construction cost.
 warmGraphs();
+startLearnedTrafficRefresh();
 
 const rawPort = process.env["PORT"];
 

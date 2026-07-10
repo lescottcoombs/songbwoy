@@ -9,10 +9,22 @@ import {
   RecordTripSampleResponse,
   ListTripSamplesResponse,
   ListTripSamplesQueryParams,
+  GetDirectionsBody,
+  GetDirectionsResponse,
+  GeocodeAddressQueryParams,
+  GeocodeAddressResponse,
 } from "@workspace/api-zod";
-import { getGraph, getCoverageInfo, nearestNode, type TravelMode } from "../lib/osm/graph";
-import { shortestPathsToTargets } from "../lib/osm/dijkstra";
-import { getTrafficContext, isUrbanCore } from "../lib/osm/traffic";
+import {
+  getGraph,
+  getCoverageInfo,
+  nearestNode,
+  getNodeCoordinate,
+  type TravelMode,
+} from "../lib/osm/graph";
+import { shortestPathsToTargets, reconstructPath } from "../lib/osm/dijkstra";
+import { getTrafficContext, isUrbanCore, applyLearnedCorrection } from "../lib/osm/traffic";
+import { FERRY_LEGS } from "../lib/osm/ferryRoutes";
+import { searchPlaces } from "../lib/osm/geocode";
 
 const router: IRouter = Router();
 
@@ -21,6 +33,12 @@ router.get("/routing/coverage", (_req, res) => {
   const data = GetRoutingCoverageResponse.parse({
     ...info,
     supportedModes: ["driving", "cycling", "walking"],
+    ferryLegs: FERRY_LEGS.map((leg) => ({
+      from: leg.from.name,
+      to: leg.to.name,
+      durationSeconds: leg.durationSeconds,
+      notes: leg.notes,
+    })),
   });
   res.json(data);
 });
@@ -56,6 +74,7 @@ router.post("/routing/distance-matrix", (req, res): void => {
           distanceMeters: null,
           durationSeconds: null,
           durationSecondsNoTraffic: null,
+          viaFerry: false,
         })),
       };
     }
@@ -75,25 +94,34 @@ router.post("/routing/distance-matrix", (req, res): void => {
           distanceMeters: null,
           durationSeconds: null,
           durationSecondsNoTraffic: null,
+          viaFerry: false,
         };
       }
-      const result = pathsToTargets.get(destination.nodeId);
+      const result = pathsToTargets.results.get(destination.nodeId);
       if (!result) {
         return {
           status: "no_route" as const,
           distanceMeters: null,
           durationSeconds: null,
           durationSecondsNoTraffic: null,
+          viaFerry: false,
         };
       }
 
       const destinationUrban = isUrbanCore(destinationCoord.lat, destinationCoord.lng);
       const traffic = getTrafficContext(travelMode, departureTime, originUrban, destinationUrban);
+      const multiplier = applyLearnedCorrection(
+        traffic.multiplier,
+        travelMode,
+        departureTime,
+        originUrban,
+        destinationUrban,
+      );
       if (traffic.isRushHour) sawRushHour = true;
       representativeTrafficIso = traffic.departureTime;
 
       const durationSecondsNoTraffic = result.durationSeconds;
-      const durationSeconds = durationSecondsNoTraffic * traffic.multiplier;
+      const durationSeconds = durationSecondsNoTraffic * multiplier;
 
       return {
         status: "ok" as const,
@@ -102,6 +130,7 @@ router.post("/routing/distance-matrix", (req, res): void => {
         ),
         durationSeconds: Math.round(durationSeconds),
         durationSecondsNoTraffic: Math.round(durationSecondsNoTraffic),
+        viaFerry: result.viaFerry,
       };
     });
 
@@ -131,6 +160,19 @@ router.post("/routing/trip-samples", async (req, res): Promise<void> => {
 
   const { origin, destination, mode, tripType, departureTime, actualDurationSeconds, actualDistanceMeters } =
     parsed.data;
+  const travelMode = mode as TravelMode;
+
+  // Compute what the offline engine would have estimated (no traffic) for
+  // this same trip, so it can be compared against the actual reported time.
+  let estimatedDurationSecondsNoTraffic: number | null = null;
+  const originNode = nearestNode(travelMode, origin.lat, origin.lng);
+  const destinationNode = nearestNode(travelMode, destination.lat, destination.lng);
+  if (originNode && destinationNode) {
+    const graph = getGraph(travelMode);
+    const { results } = shortestPathsToTargets(graph.adjacency, originNode.nodeId, [destinationNode.nodeId]);
+    const result = results.get(destinationNode.nodeId);
+    if (result) estimatedDurationSecondsNoTraffic = result.durationSeconds;
+  }
 
   const [sample] = await db
     .insert(tripSamplesTable)
@@ -144,6 +186,7 @@ router.post("/routing/trip-samples", async (req, res): Promise<void> => {
       departureTime: new Date(departureTime),
       actualDurationSeconds,
       actualDistanceMeters: actualDistanceMeters ?? null,
+      estimatedDurationSecondsNoTraffic,
     })
     .returning();
 
@@ -160,6 +203,7 @@ router.post("/routing/trip-samples", async (req, res): Promise<void> => {
       actualDistanceMeters: sample.actualDistanceMeters,
       id: sample.id,
       createdAt: sample.createdAt.toISOString(),
+      estimatedDurationSecondsNoTraffic: sample.estimatedDurationSecondsNoTraffic,
     }),
   );
 });
@@ -189,9 +233,144 @@ router.get("/routing/trip-samples", async (req, res): Promise<void> => {
         actualDistanceMeters: sample.actualDistanceMeters,
         id: sample.id,
         createdAt: sample.createdAt.toISOString(),
+        estimatedDurationSecondsNoTraffic: sample.estimatedDurationSecondsNoTraffic,
       })),
     ),
   );
+});
+
+router.post("/routing/directions", (req, res): void => {
+  const parsed = GetDirectionsBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const { origin, destination, mode, departureTime: departureTimeInput } = parsed.data;
+  const travelMode = mode as TravelMode;
+  const graph = getGraph(travelMode);
+  const departureTime = departureTimeInput ? new Date(departureTimeInput) : new Date();
+
+  const originNode = nearestNode(travelMode, origin.lat, origin.lng);
+  const destinationNode = nearestNode(travelMode, destination.lat, destination.lng);
+  if (!originNode || !destinationNode) {
+    res.json(
+      GetDirectionsResponse.parse({
+        status: "point_too_far_from_road",
+        mode: travelMode,
+        distanceMeters: null,
+        durationSeconds: null,
+        durationSecondsNoTraffic: null,
+        viaFerry: false,
+        geometry: [],
+        steps: [],
+      }),
+    );
+    return;
+  }
+
+  const { results, predecessor } = shortestPathsToTargets(graph.adjacency, originNode.nodeId, [
+    destinationNode.nodeId,
+  ]);
+  const result = results.get(destinationNode.nodeId);
+  const route = reconstructPath(predecessor, originNode.nodeId, destinationNode.nodeId);
+
+  if (!result || !route) {
+    res.json(
+      GetDirectionsResponse.parse({
+        status: "no_route",
+        mode: travelMode,
+        distanceMeters: null,
+        durationSeconds: null,
+        durationSecondsNoTraffic: null,
+        viaFerry: false,
+        geometry: [],
+        steps: [],
+      }),
+    );
+    return;
+  }
+
+  const originUrban = isUrbanCore(origin.lat, origin.lng);
+  const destinationUrban = isUrbanCore(destination.lat, destination.lng);
+  const traffic = getTrafficContext(travelMode, departureTime, originUrban, destinationUrban);
+  const multiplier = applyLearnedCorrection(traffic.multiplier, travelMode, departureTime, originUrban, destinationUrban);
+
+  const geometry = route.nodeIds.map((nodeId) => getNodeCoordinate(nodeId));
+
+  function bearing(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+    const toRad = (d: number) => (d * Math.PI) / 180;
+    const y = Math.sin(toRad(b.lng - a.lng)) * Math.cos(toRad(b.lat));
+    const x =
+      Math.cos(toRad(a.lat)) * Math.sin(toRad(b.lat)) -
+      Math.sin(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.cos(toRad(b.lng - a.lng));
+    return (Math.atan2(y, x) * 180) / Math.PI;
+  }
+
+  const steps: { instruction: string; distanceMeters: number; durationSeconds: number; isFerry: boolean }[] = [];
+  let prevBearing: number | null = null;
+  for (let i = 0; i < route.segmentIsFerry.length; i++) {
+    const from = geometry[i];
+    const to = geometry[i + 1];
+    const isFerry = route.segmentIsFerry[i];
+    const distanceMeters = route.segmentDistanceMeters[i];
+    const durationSeconds = route.segmentDurationSeconds[i] * (isFerry ? 1 : multiplier);
+
+    let instruction: string;
+    if (isFerry) {
+      instruction = "Board ferry across water crossing";
+      prevBearing = null;
+    } else {
+      const currentBearing = bearing(from, to);
+      if (prevBearing === null) {
+        instruction = "Head out";
+      } else {
+        let delta = currentBearing - prevBearing;
+        while (delta > 180) delta -= 360;
+        while (delta < -180) delta += 360;
+        if (delta > 25) instruction = "Turn right";
+        else if (delta < -25) instruction = "Turn left";
+        else instruction = "Continue straight";
+      }
+      prevBearing = currentBearing;
+    }
+
+    steps.push({ instruction, distanceMeters: Math.round(distanceMeters), durationSeconds: Math.round(durationSeconds), isFerry });
+  }
+
+  const durationSecondsNoTraffic = result.durationSeconds;
+  const durationSeconds =
+    durationSecondsNoTraffic === 0
+      ? 0
+      : steps.reduce((sum, s) => sum + s.durationSeconds, 0);
+
+  res.json(
+    GetDirectionsResponse.parse({
+      status: "ok",
+      mode: travelMode,
+      distanceMeters: Math.round(result.distanceMeters + originNode.distanceMeters + destinationNode.distanceMeters),
+      durationSeconds: Math.round(durationSeconds),
+      durationSecondsNoTraffic: Math.round(durationSecondsNoTraffic),
+      viaFerry: result.viaFerry,
+      geometry,
+      steps,
+      traffic: {
+        model: "time_of_day_heuristic",
+        departureTime: traffic.departureTime,
+        isRushHour: traffic.isRushHour,
+      },
+    }),
+  );
+});
+
+router.get("/routing/geocode", (req, res): void => {
+  const parsed = GeocodeAddressQueryParams.safeParse(req.query);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const matches = searchPlaces(parsed.data.query, parsed.data.limit);
+  res.json(GeocodeAddressResponse.parse(matches));
 });
 
 export default router;

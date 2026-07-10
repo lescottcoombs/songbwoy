@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { BoundingBox } from './boundingBox';
+import type { FerryLegInfo } from './ferryLegInfo';
 import type { TravelMode } from './travelMode';
 
 export interface RoutingCoverage {
@@ -16,4 +17,6 @@ export interface RoutingCoverage {
   nodeCount: number;
   edgeCount: number;
   supportedModes: TravelMode[];
+  /** Inter-island ferry legs layered on top of the road network for water crossings. */
+  ferryLegs: FerryLegInfo[];
 }

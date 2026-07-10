@@ -27,8 +27,12 @@ An offline, Google-Maps-free distance/duration matrix API for a delivery platfor
 - `artifacts/api-server/src/lib/osm/graph.ts` — loads the network, builds a per-mode (driving/cycling/walking) adjacency graph with access rules and speed profiles
 - `artifacts/api-server/src/lib/osm/dijkstra.ts` — multi-target shortest-path search used to build the matrix
 - `artifacts/api-server/src/lib/osm/traffic.ts` — static time-of-day/day-of-week traffic heuristic (rush hour + urban vs rural), applied to driving/cycling durations
-- `artifacts/api-server/src/routes/routing.ts` — `GET /api/routing/coverage`, `POST /api/routing/distance-matrix`, `POST/GET /api/routing/trip-samples`
-- `lib/db/src/schema/tripSamples.ts` — stores completed real-world trip times (rides/food/package deliveries) for a future learned traffic model
+- `artifacts/api-server/src/lib/osm/learnedTraffic.ts` — blends real trip-sample data into the static heuristic once enough samples exist for a time/area bucket
+- `artifacts/api-server/src/lib/osm/ferryRoutes.ts` — hardcoded inter-island ferry legs (approximate durations) wired into each mode's graph so island-hopping trips resolve instead of returning `no_route`
+- `artifacts/api-server/src/lib/osm/geocode.ts` + `src/data/svg-places.json` — offline place-name search (~2,500 named OSM points) for turning a place name into coordinates
+- `artifacts/api-server/src/routes/routing.ts` — `GET /api/routing/coverage`, `POST /api/routing/distance-matrix`, `POST /api/routing/directions`, `GET /api/routing/geocode`, `POST/GET /api/routing/trip-samples`
+- `lib/db/src/schema/tripSamples.ts` — stores completed real-world trip times (rides/food/package deliveries), including the engine's original estimate, to train the learned traffic correction
+- `scripts/osm-routing-data/fetch-svg-data.mjs` — committed pipeline to regenerate both data files from Overpass/Nominatim when the road network needs refreshing
 
 ## Architecture decisions
 
@@ -37,12 +41,19 @@ An offline, Google-Maps-free distance/duration matrix API for a delivery platfor
 - Each travel mode gets a separate adjacency graph (built once at server startup) because access rules (oneway, foot/bicycle/motor_vehicle tags) and speed profiles differ per mode.
 - Coordinates are "snapped" to the nearest network node (brute-force haversine, capped at 3km) before routing; points outside that radius return `point_too_far_from_road` instead of a route.
 - Traffic is modeled with a static time-of-day/day-of-week heuristic (rush-hour windows, urban core vs rural multipliers) instead of a live feed, to keep the service fully offline. `trip_samples` stores real completed trip times so this can later be replaced/corrected with a learned model without changing the API contract.
+- The learned correction (`learnedTraffic.ts`) refreshes from the database on a timer (every 10 min), not per-request, and only overrides the static heuristic once a time/area bucket has enough samples (blends in gradually, fully trusted at 50+ samples in the last 90 days).
+- Islands in the Grenadines have no road connection to each other in OSM, so a small hardcoded set of ferry legs (approximate real-world crossing times, not a live schedule) is layered onto the graph as virtual edges so island-hopping trips resolve instead of `no_route`.
+- The Nominatim bounding box for "Saint Vincent and the Grenadines" also includes Grenada's Carriacou/Petite Martinique (they're geographically close); the road/ferry data for those isn't linked into the SVG ferry network on purpose, since they're a different country's territory.
+- Geocoding is a simple offline substring/prefix search over ~2,500 named OSM points, not a structured address parser — good for place/landmark names, not house-number addresses.
 
 ## Product
 
 - A REST API that computes driving, cycling, and walking distance/duration matrices between any origins and destinations within Saint Vincent and the Grenadines, without depending on Google Maps or any live internet connection.
-- `GET /api/routing/coverage` reports the covered region and network size.
-- `POST /api/routing/distance-matrix` takes `origins`, `destinations`, and a `mode`, and returns a full matrix of `{status, distanceMeters, durationSeconds}` per origin/destination pair (mirrors the shape of Google's Distance Matrix API for easy swap-in).
+- `GET /api/routing/coverage` reports the covered region, network size, and the inter-island ferry legs available.
+- `POST /api/routing/distance-matrix` takes `origins`, `destinations`, a `mode`, and optional `departureTime`; returns a full matrix of `{status, distanceMeters, durationSeconds, durationSecondsNoTraffic, viaFerry}` per pair (mirrors the shape of Google's Distance Matrix API for easy swap-in).
+- `POST /api/routing/directions` returns one full route (geometry + turn-by-turn steps) between an origin and destination, for showing a driver/courier the actual path instead of just totals.
+- `GET /api/routing/geocode?query=...` does an offline place-name lookup (landmarks, named roads, businesses) to turn a typed place name into coordinates.
+- `POST /api/routing/trip-samples` lets the platform report a completed ride/food/package trip's actual travel time; `GET /api/routing/trip-samples` lists them. These feed the learned traffic correction over time.
 
 ## User preferences
 

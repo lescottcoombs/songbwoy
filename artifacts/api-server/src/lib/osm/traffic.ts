@@ -106,3 +106,5 @@ export function getTrafficContext(
 
   return { departureTime: iso, multiplier, isRushHour: multiplier > 1.0 };
 }
+
+export { applyLearnedCorrection, startLearnedTrafficRefresh } from "./learnedTraffic";

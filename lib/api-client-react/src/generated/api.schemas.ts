@@ -29,6 +29,13 @@ export const TravelMode = {
   walking: 'walking',
 } as const;
 
+export interface FerryLegInfo {
+  from: string;
+  to: string;
+  durationSeconds: number;
+  notes: string;
+}
+
 export interface RoutingCoverage {
   region: string;
   source: string;
@@ -37,6 +44,8 @@ export interface RoutingCoverage {
   nodeCount: number;
   edgeCount: number;
   supportedModes: TravelMode[];
+  /** Inter-island ferry legs layered on top of the road network for water crossings. */
+  ferryLegs: FerryLegInfo[];
 }
 
 export interface Coordinate {
@@ -91,6 +100,8 @@ export interface DistanceMatrixElement {
      * @nullable
      */
   durationSecondsNoTraffic: number | null;
+  /** True if the best route between this origin/destination pair crosses water on a ferry leg. */
+  viaFerry: boolean;
 }
 
 export interface DistanceMatrixRow {
@@ -118,6 +129,52 @@ export interface DistanceMatrixResult {
   traffic: TrafficInfo;
 }
 
+export interface DirectionsInput {
+  origin: Coordinate;
+  destination: Coordinate;
+  mode: TravelMode;
+  departureTime?: string;
+}
+
+export interface DirectionStep {
+  instruction: string;
+  distanceMeters: number;
+  durationSeconds: number;
+  isFerry: boolean;
+}
+
+export type DirectionsResultStatus = typeof DirectionsResultStatus[keyof typeof DirectionsResultStatus];
+
+
+export const DirectionsResultStatus = {
+  ok: 'ok',
+  no_route: 'no_route',
+  point_too_far_from_road: 'point_too_far_from_road',
+} as const;
+
+export interface DirectionsResult {
+  status: DirectionsResultStatus;
+  mode: TravelMode;
+  /** @nullable */
+  distanceMeters: number | null;
+  /** @nullable */
+  durationSeconds: number | null;
+  /** @nullable */
+  durationSecondsNoTraffic: number | null;
+  viaFerry: boolean;
+  /** Ordered polyline points from origin to destination, snapped to the road/ferry network. */
+  geometry: Coordinate[];
+  steps: DirectionStep[];
+  traffic?: TrafficInfo;
+}
+
+export interface GeocodeResult {
+  name: string;
+  lat: number;
+  lng: number;
+  type: string;
+}
+
 export type TripSampleInputTripType = typeof TripSampleInputTripType[keyof typeof TripSampleInputTripType];
 
 
@@ -142,9 +199,26 @@ export interface TripSampleInput {
   tripType: TripSampleInputTripType;
 }
 
-export type TripSample = TripSampleInput & {
+export type TripSample = TripSampleInput & ({
   id: number;
   createdAt: string;
+  /**
+     * What the offline routing engine estimated for this trip (no traffic adjustment) at the time it was recorded, for comparing against actualDurationSeconds.
+     * @nullable
+     */
+  estimatedDurationSecondsNoTraffic: number | null;
+});
+
+export type GeocodeAddressParams = {
+/**
+ * @minLength 2
+ */
+query: string;
+/**
+ * @minimum 1
+ * @maximum 25
+ */
+limit?: number;
 };
 
 export type ListTripSamplesParams = {

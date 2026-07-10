@@ -33,7 +33,13 @@ export const GetRoutingCoverageResponse = zod.object({
 }),
   "nodeCount": zod.number(),
   "edgeCount": zod.number(),
-  "supportedModes": zod.array(zod.enum(['driving', 'cycling', 'walking']))
+  "supportedModes": zod.array(zod.enum(['driving', 'cycling', 'walking'])),
+  "ferryLegs": zod.array(zod.object({
+  "from": zod.string(),
+  "to": zod.string(),
+  "durationSeconds": zod.number(),
+  "notes": zod.string()
+})).describe('Inter-island ferry legs layered on top of the road network for water crossings.')
 })
 
 
@@ -101,7 +107,8 @@ export const ComputeDistanceMatrixResponse = zod.object({
   "status": zod.enum(['ok', 'no_route', 'point_too_far_from_road']),
   "distanceMeters": zod.number().nullable(),
   "durationSeconds": zod.number().nullable().describe('Estimated travel time including the time-of-day traffic multiplier.'),
-  "durationSecondsNoTraffic": zod.number().nullable().describe('Estimated travel time with no traffic adjustment applied.')
+  "durationSecondsNoTraffic": zod.number().nullable().describe('Estimated travel time with no traffic adjustment applied.'),
+  "viaFerry": zod.boolean().describe('True if the best route between this origin\/destination pair crosses water on a ferry leg.')
 }))
 })),
   "traffic": zod.object({
@@ -110,6 +117,95 @@ export const ComputeDistanceMatrixResponse = zod.object({
   "isRushHour": zod.boolean()
 })
 })
+
+
+/**
+ * Computes one route between an origin and a destination, including the actual road/ferry geometry and simplified turn-by-turn instructions. Useful for showing a driver/courier a route, as opposed to the distance-matrix endpoint which only returns totals.
+ * @summary Get a single route with turn-by-turn steps
+ */
+export const getDirectionsBodyOriginLatMin = -90;
+export const getDirectionsBodyOriginLatMax = 90;
+
+export const getDirectionsBodyOriginLngMin = -180;
+export const getDirectionsBodyOriginLngMax = 180;
+
+export const getDirectionsBodyDestinationLatMin = -90;
+export const getDirectionsBodyDestinationLatMax = 90;
+
+export const getDirectionsBodyDestinationLngMin = -180;
+export const getDirectionsBodyDestinationLngMax = 180;
+
+
+
+export const GetDirectionsBody = zod.object({
+  "origin": zod.object({
+  "lat": zod.number().min(getDirectionsBodyOriginLatMin).max(getDirectionsBodyOriginLatMax),
+  "lng": zod.number().min(getDirectionsBodyOriginLngMin).max(getDirectionsBodyOriginLngMax)
+}),
+  "destination": zod.object({
+  "lat": zod.number().min(getDirectionsBodyDestinationLatMin).max(getDirectionsBodyDestinationLatMax),
+  "lng": zod.number().min(getDirectionsBodyDestinationLngMin).max(getDirectionsBodyDestinationLngMax)
+}),
+  "mode": zod.enum(['driving', 'cycling', 'walking']),
+  "departureTime": zod.coerce.date().optional()
+})
+
+export const getDirectionsResponseGeometryItemLatMin = -90;
+export const getDirectionsResponseGeometryItemLatMax = 90;
+
+export const getDirectionsResponseGeometryItemLngMin = -180;
+export const getDirectionsResponseGeometryItemLngMax = 180;
+
+
+
+export const GetDirectionsResponse = zod.object({
+  "status": zod.enum(['ok', 'no_route', 'point_too_far_from_road']),
+  "mode": zod.enum(['driving', 'cycling', 'walking']),
+  "distanceMeters": zod.number().nullable(),
+  "durationSeconds": zod.number().nullable(),
+  "durationSecondsNoTraffic": zod.number().nullable(),
+  "viaFerry": zod.boolean(),
+  "geometry": zod.array(zod.object({
+  "lat": zod.number().min(getDirectionsResponseGeometryItemLatMin).max(getDirectionsResponseGeometryItemLatMax),
+  "lng": zod.number().min(getDirectionsResponseGeometryItemLngMin).max(getDirectionsResponseGeometryItemLngMax)
+})).describe('Ordered polyline points from origin to destination, snapped to the road\/ferry network.'),
+  "steps": zod.array(zod.object({
+  "instruction": zod.string(),
+  "distanceMeters": zod.number(),
+  "durationSeconds": zod.number(),
+  "isFerry": zod.boolean()
+})),
+  "traffic": zod.object({
+  "model": zod.enum(['time_of_day_heuristic']),
+  "departureTime": zod.coerce.date(),
+  "isRushHour": zod.boolean()
+}).optional()
+})
+
+
+/**
+ * Offline place-name search over named roads and points of interest in the covered region. Not a full address geocoder -- best for landmark/place-name lookups (e.g. "Kingstown market", "Arnos Vale airport").
+ * @summary Look up coordinates for a place name or address fragment
+ */
+export const geocodeAddressQueryQueryMin = 2;
+
+export const geocodeAddressQueryLimitDefault = 5;
+export const geocodeAddressQueryLimitMax = 25;
+
+
+
+export const GeocodeAddressQueryParams = zod.object({
+  "query": zod.coerce.string().min(geocodeAddressQueryQueryMin),
+  "limit": zod.coerce.number().min(1).max(geocodeAddressQueryLimitMax).default(geocodeAddressQueryLimitDefault)
+})
+
+export const GeocodeAddressResponseItem = zod.object({
+  "name": zod.string(),
+  "lat": zod.number(),
+  "lng": zod.number(),
+  "type": zod.string()
+})
+export const GeocodeAddressResponse = zod.array(GeocodeAddressResponseItem)
 
 
 /**
@@ -180,7 +276,8 @@ export const RecordTripSampleResponse = zod.object({
   "tripType": zod.enum(['ride', 'food_delivery', 'package_delivery'])
 }).describe('A completed real-world trip (ride, food delivery, or package delivery) reported by the platform so future traffic\/speed models can be trained on actual observed travel times.\n').and(zod.object({
   "id": zod.number(),
-  "createdAt": zod.coerce.date()
+  "createdAt": zod.coerce.date(),
+  "estimatedDurationSecondsNoTraffic": zod.number().nullable().describe('What the offline routing engine estimated for this trip (no traffic adjustment) at the time it was recorded, for comparing against actualDurationSeconds.\n')
 }))
 
 
@@ -229,7 +326,8 @@ export const ListTripSamplesResponseItem = zod.object({
   "tripType": zod.enum(['ride', 'food_delivery', 'package_delivery'])
 }).describe('A completed real-world trip (ride, food delivery, or package delivery) reported by the platform so future traffic\/speed models can be trained on actual observed travel times.\n').and(zod.object({
   "id": zod.number(),
-  "createdAt": zod.coerce.date()
+  "createdAt": zod.coerce.date(),
+  "estimatedDurationSecondsNoTraffic": zod.number().nullable().describe('What the offline routing engine estimated for this trip (no traffic adjustment) at the time it was recorded, for comparing against actualDurationSeconds.\n')
 }))
 export const ListTripSamplesResponse = zod.array(ListTripSamplesResponseItem)
 

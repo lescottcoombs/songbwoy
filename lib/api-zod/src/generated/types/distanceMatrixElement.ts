@@ -21,4 +21,6 @@ export interface DistanceMatrixElement {
      * @nullable
      */
   durationSecondsNoTraffic: number | null;
+  /** True if the best route between this origin/destination pair crosses water on a ferry leg. */
+  viaFerry: boolean;
 }
