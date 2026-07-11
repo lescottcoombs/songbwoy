@@ -1,2 +1,3 @@
 - [Overpass API fetch quirk](overpass-curl-406.md) — curl gets 406 from overpass-api.de in this sandbox; use wget or Node fetch instead.
 - [Offline routing: ferries + learned traffic](offline-routing-islands-traffic.md) — island chains need virtual ferry edges; traffic correction should blend learned data in gradually, not per-request DB hits.
+- [One-off DB scripts in pnpm monorepo](pnpm-oneoff-db-scripts.md) — a standalone .mjs script can't import a workspace package like @workspace/db unless it lives in a package that declares it as a dependency.

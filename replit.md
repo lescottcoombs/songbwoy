@@ -33,6 +33,9 @@ An offline, Google-Maps-free distance/duration matrix API for a delivery platfor
 - `artifacts/api-server/src/routes/routing.ts` — `GET /api/routing/coverage`, `POST /api/routing/distance-matrix`, `POST /api/routing/directions`, `GET /api/routing/geocode`, `POST/GET /api/routing/trip-samples`
 - `lib/db/src/schema/tripSamples.ts` — stores completed real-world trip times (rides/food/package deliveries), including the engine's original estimate, to train the learned traffic correction
 - `scripts/osm-routing-data/fetch-svg-data.mjs` — committed pipeline to regenerate both data files from Overpass/Nominatim when the road network needs refreshing
+- `lib/db/src/schema/businesses.ts` — merchant directory table (`businesses`): bulk-seeded from OSM (`source="osm"`) plus rows added directly by merchants signing up (`source="merchant_registered"`)
+- `artifacts/api-server/src/routes/businesses.ts` — `GET/POST /api/businesses`, `PATCH /api/businesses/:id`: search (name/category/proximity), merchant self-registration, and edits/verification
+- `scripts/osm-routing-data/fetch-businesses.mjs` + `scripts/src/osm-routing-data/seed-businesses.ts` — one-time/periodic pipeline: fetch business POIs (shops/amenities/offices/crafts/lodging) from Overpass, review the JSON, then upsert into `businesses` (matches by OSM id, never touches merchant-registered rows)
 
 ## Architecture decisions
 
@@ -54,6 +57,7 @@ An offline, Google-Maps-free distance/duration matrix API for a delivery platfor
 - `POST /api/routing/directions` returns one full route (geometry + turn-by-turn steps) between an origin and destination, for showing a driver/courier the actual path instead of just totals.
 - `GET /api/routing/geocode?query=...` does an offline place-name lookup (landmarks, named roads, businesses) to turn a typed place name into coordinates.
 - `POST /api/routing/trip-samples` lets the platform report a completed ride/food/package trip's actual travel time; `GET /api/routing/trip-samples` lists them. These feed the learned traffic correction over time.
+- `GET /api/businesses` (search by name/category/proximity), `POST /api/businesses` (merchant self-registration), `PATCH /api/businesses/:id` (edit/verify/deactivate) — a merchant directory for food/package delivery, seeded from ~990 OSM-tagged businesses and meant to be extended as real merchants sign up.
 
 ## User preferences
 
@@ -63,6 +67,7 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 - To recover the raw OSM data if it ever needs to be regenerated: fetch Overpass with `wget`/Node `fetch`, not `curl` — this environment's `curl` gets a 406 from `overpass-api.de` (TLS fingerprint issue), while `wget` and Node work fine.
 - The road network only covers Saint Vincent and the Grenadines (bounding box roughly 12.40–13.58°N, -61.66– -60.91°E). Requests for coordinates outside this box will return `point_too_far_from_road`.
+- OSM business data is incomplete by nature (~990 named/tagged businesses found; not every real shop is mapped, and phone/address/hours are only populated for a minority). Treat it as a seed, not a source of truth — `verified` and `source="merchant_registered"` exist so real merchant-submitted data can supersede it.
 
 ## Pointers
 

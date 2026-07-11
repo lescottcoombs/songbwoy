@@ -12,6 +12,8 @@ tags:
     description: Health operations
   - name: routing
     description: Offline OpenStreetMap-based distance and duration matrix
+  - name: businesses
+    description: Merchant/business directory for Saint Vincent & the Grenadines
 paths:
   /healthz:
     get:
@@ -183,6 +185,127 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/TripSample"
+  /businesses:
+    get:
+      operationId: listBusinesses
+      tags: [businesses]
+      summary: Search/list businesses in the merchant directory
+      description: >
+        Returns businesses (shops, restaurants, pharmacies, etc.) seeded from OpenStreetMap and/or
+        registered directly by merchants. Supports free-text name search, category filtering, and
+        proximity filtering (near + radiusMeters).
+      parameters:
+        - name: query
+          in: query
+          schema:
+            type: string
+        - name: category
+          in: query
+          description: Exact category value, e.g. "shop:supermarket" or "amenity:restaurant".
+          schema:
+            type: string
+        - name: near
+          in: query
+          description: "Latitude,longitude pair to filter/sort by proximity, e.g. \"13.156,-61.228\"."
+          schema:
+            type: string
+        - name: radiusMeters
+          in: query
+          description: Only used together with `near`. Defaults to 5000.
+          schema:
+            type: number
+            minimum: 1
+        - name: verifiedOnly
+          in: query
+          schema:
+            type: boolean
+            default: false
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 100
+      responses:
+        "200":
+          description: Matching businesses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Business"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+    post:
+      operationId: registerBusiness
+      tags: [businesses]
+      summary: Register a new business/merchant
+      description: >
+        Adds a business directly to the directory (source="merchant_registered"), e.g. when a
+        merchant signs up to use rides/food/package delivery. Rows added this way take precedence
+        over OSM-derived rows for the same real-world place.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BusinessInput"
+      responses:
+        "201":
+          description: Business registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Business"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /businesses/{id}:
+    patch:
+      operationId: updateBusiness
+      tags: [businesses]
+      summary: Update a business
+      description: Partial update, e.g. to correct details, mark verified, or deactivate a listing.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BusinessUpdateInput"
+      responses:
+        "200":
+          description: Business updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Business"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "404":
+          description: Business not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
 components:
   schemas:
     HealthStatus:
@@ -459,4 +582,89 @@ components:
                 the time it was recorded, for comparing against actualDurationSeconds.
               type: ["number", "null"]
           required: [id, createdAt, estimatedDurationSecondsNoTraffic]
+    BusinessSource:
+      type: string
+      enum: [osm, merchant_registered, google_places]
+    BusinessInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        category:
+          description: >
+            Free-form category tag. OSM-seeded rows use "shop:*"/"amenity:*"/"office:*"/"craft:*"/
+            "tourism:*" (e.g. "shop:supermarket", "amenity:restaurant"); merchant-registered rows
+            can use any short slug, e.g. "restaurant", "pharmacy".
+          type: string
+          minLength: 1
+        lat:
+          type: number
+          minimum: -90
+          maximum: 90
+        lng:
+          type: number
+          minimum: -180
+          maximum: 180
+        address:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        website:
+          type: ["string", "null"]
+        openingHours:
+          type: ["string", "null"]
+      required: [name, category, lat, lng]
+    BusinessUpdateInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        category:
+          type: string
+          minLength: 1
+        lat:
+          type: number
+          minimum: -90
+          maximum: 90
+        lng:
+          type: number
+          minimum: -180
+          maximum: 180
+        address:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        website:
+          type: ["string", "null"]
+        openingHours:
+          type: ["string", "null"]
+        verified:
+          type: boolean
+        isActive:
+          type: boolean
+    Business:
+      allOf:
+        - $ref: "#/components/schemas/BusinessInput"
+        - type: object
+          properties:
+            id:
+              type: integer
+            source:
+              $ref: "#/components/schemas/BusinessSource"
+            externalId:
+              type: ["string", "null"]
+            verified:
+              type: boolean
+            isActive:
+              type: boolean
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+          required:
+            [id, source, externalId, verified, isActive, createdAt, updatedAt]
 

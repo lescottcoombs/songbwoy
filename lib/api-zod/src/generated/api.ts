@@ -332,3 +332,170 @@ export const ListTripSamplesResponseItem = zod.object({
 export const ListTripSamplesResponse = zod.array(ListTripSamplesResponseItem)
 
 
+/**
+ * Returns businesses (shops, restaurants, pharmacies, etc.) seeded from OpenStreetMap and/or registered directly by merchants. Supports free-text name search, category filtering, and proximity filtering (near + radiusMeters).
+ * @summary Search/list businesses in the merchant directory
+ */
+
+export const listBusinessesQueryVerifiedOnlyDefault = false;
+export const listBusinessesQueryLimitDefault = 100;
+export const listBusinessesQueryLimitMax = 500;
+
+
+
+export const ListBusinessesQueryParams = zod.object({
+  "query": zod.coerce.string().optional(),
+  "category": zod.coerce.string().optional().describe('Exact category value, e.g. \"shop:supermarket\" or \"amenity:restaurant\".'),
+  "near": zod.coerce.string().optional().describe('Latitude,longitude pair to filter\/sort by proximity, e.g. \"13.156,-61.228\".'),
+  "radiusMeters": zod.coerce.number().min(1).optional().describe('Only used together with `near`. Defaults to 5000.'),
+  "verifiedOnly": zod.coerce.boolean().default(listBusinessesQueryVerifiedOnlyDefault),
+  "limit": zod.coerce.number().min(1).max(listBusinessesQueryLimitMax).default(listBusinessesQueryLimitDefault)
+})
+
+
+
+export const listBusinessesResponseOneLatMin = -90;
+export const listBusinessesResponseOneLatMax = 90;
+
+export const listBusinessesResponseOneLngMin = -180;
+export const listBusinessesResponseOneLngMax = 180;
+
+
+
+export const ListBusinessesResponseItem = zod.object({
+  "name": zod.string().min(1),
+  "category": zod.string().min(1).describe('Free-form category tag. OSM-seeded rows use \"shop:\*\"\/\"amenity:\*\"\/\"office:\*\"\/\"craft:\*\"\/ \"tourism:\*\" (e.g. \"shop:supermarket\", \"amenity:restaurant\"); merchant-registered rows can use any short slug, e.g. \"restaurant\", \"pharmacy\".\n'),
+  "lat": zod.number().min(listBusinessesResponseOneLatMin).max(listBusinessesResponseOneLatMax),
+  "lng": zod.number().min(listBusinessesResponseOneLngMin).max(listBusinessesResponseOneLngMax),
+  "address": zod.string().nullish(),
+  "phone": zod.string().nullish(),
+  "website": zod.string().nullish(),
+  "openingHours": zod.string().nullish()
+}).and(zod.object({
+  "id": zod.number(),
+  "source": zod.enum(['osm', 'merchant_registered', 'google_places']),
+  "externalId": zod.string().nullable(),
+  "verified": zod.boolean(),
+  "isActive": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+export const ListBusinessesResponse = zod.array(ListBusinessesResponseItem)
+
+
+/**
+ * Adds a business directly to the directory (source="merchant_registered"), e.g. when a merchant signs up to use rides/food/package delivery. Rows added this way take precedence over OSM-derived rows for the same real-world place.
+ * @summary Register a new business/merchant
+ */
+
+
+export const registerBusinessBodyLatMin = -90;
+export const registerBusinessBodyLatMax = 90;
+
+export const registerBusinessBodyLngMin = -180;
+export const registerBusinessBodyLngMax = 180;
+
+
+
+export const RegisterBusinessBody = zod.object({
+  "name": zod.string().min(1),
+  "category": zod.string().min(1).describe('Free-form category tag. OSM-seeded rows use \"shop:\*\"\/\"amenity:\*\"\/\"office:\*\"\/\"craft:\*\"\/ \"tourism:\*\" (e.g. \"shop:supermarket\", \"amenity:restaurant\"); merchant-registered rows can use any short slug, e.g. \"restaurant\", \"pharmacy\".\n'),
+  "lat": zod.number().min(registerBusinessBodyLatMin).max(registerBusinessBodyLatMax),
+  "lng": zod.number().min(registerBusinessBodyLngMin).max(registerBusinessBodyLngMax),
+  "address": zod.string().nullish(),
+  "phone": zod.string().nullish(),
+  "website": zod.string().nullish(),
+  "openingHours": zod.string().nullish()
+})
+
+
+
+export const registerBusinessResponseOneLatMin = -90;
+export const registerBusinessResponseOneLatMax = 90;
+
+export const registerBusinessResponseOneLngMin = -180;
+export const registerBusinessResponseOneLngMax = 180;
+
+
+
+export const RegisterBusinessResponse = zod.object({
+  "name": zod.string().min(1),
+  "category": zod.string().min(1).describe('Free-form category tag. OSM-seeded rows use \"shop:\*\"\/\"amenity:\*\"\/\"office:\*\"\/\"craft:\*\"\/ \"tourism:\*\" (e.g. \"shop:supermarket\", \"amenity:restaurant\"); merchant-registered rows can use any short slug, e.g. \"restaurant\", \"pharmacy\".\n'),
+  "lat": zod.number().min(registerBusinessResponseOneLatMin).max(registerBusinessResponseOneLatMax),
+  "lng": zod.number().min(registerBusinessResponseOneLngMin).max(registerBusinessResponseOneLngMax),
+  "address": zod.string().nullish(),
+  "phone": zod.string().nullish(),
+  "website": zod.string().nullish(),
+  "openingHours": zod.string().nullish()
+}).and(zod.object({
+  "id": zod.number(),
+  "source": zod.enum(['osm', 'merchant_registered', 'google_places']),
+  "externalId": zod.string().nullable(),
+  "verified": zod.boolean(),
+  "isActive": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+
+
+/**
+ * Partial update, e.g. to correct details, mark verified, or deactivate a listing.
+ * @summary Update a business
+ */
+export const UpdateBusinessParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+
+export const updateBusinessBodyLatMin = -90;
+export const updateBusinessBodyLatMax = 90;
+
+export const updateBusinessBodyLngMin = -180;
+export const updateBusinessBodyLngMax = 180;
+
+
+
+export const UpdateBusinessBody = zod.object({
+  "name": zod.string().min(1).optional(),
+  "category": zod.string().min(1).optional(),
+  "lat": zod.number().min(updateBusinessBodyLatMin).max(updateBusinessBodyLatMax).optional(),
+  "lng": zod.number().min(updateBusinessBodyLngMin).max(updateBusinessBodyLngMax).optional(),
+  "address": zod.string().nullish(),
+  "phone": zod.string().nullish(),
+  "website": zod.string().nullish(),
+  "openingHours": zod.string().nullish(),
+  "verified": zod.boolean().optional(),
+  "isActive": zod.boolean().optional()
+})
+
+
+
+export const updateBusinessResponseOneLatMin = -90;
+export const updateBusinessResponseOneLatMax = 90;
+
+export const updateBusinessResponseOneLngMin = -180;
+export const updateBusinessResponseOneLngMax = 180;
+
+
+
+export const UpdateBusinessResponse = zod.object({
+  "name": zod.string().min(1),
+  "category": zod.string().min(1).describe('Free-form category tag. OSM-seeded rows use \"shop:\*\"\/\"amenity:\*\"\/\"office:\*\"\/\"craft:\*\"\/ \"tourism:\*\" (e.g. \"shop:supermarket\", \"amenity:restaurant\"); merchant-registered rows can use any short slug, e.g. \"restaurant\", \"pharmacy\".\n'),
+  "lat": zod.number().min(updateBusinessResponseOneLatMin).max(updateBusinessResponseOneLatMax),
+  "lng": zod.number().min(updateBusinessResponseOneLngMin).max(updateBusinessResponseOneLngMax),
+  "address": zod.string().nullish(),
+  "phone": zod.string().nullish(),
+  "website": zod.string().nullish(),
+  "openingHours": zod.string().nullish()
+}).and(zod.object({
+  "id": zod.number(),
+  "source": zod.enum(['osm', 'merchant_registered', 'google_places']),
+  "externalId": zod.string().nullable(),
+  "verified": zod.boolean(),
+  "isActive": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+
+

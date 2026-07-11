@@ -7,6 +7,10 @@
  */
 
 export * from './boundingBox';
+export * from './business';
+export * from './businessInput';
+export * from './businessSource';
+export * from './businessUpdateInput';
 export * from './coordinate';
 export * from './directionsInput';
 export * from './directionsResult';
@@ -21,6 +25,7 @@ export * from './ferryLegInfo';
 export * from './geocodeAddressParams';
 export * from './geocodeResult';
 export * from './healthStatus';
+export * from './listBusinessesParams';
 export * from './listTripSamplesParams';
 export * from './routingCoverage';
 export * from './routingError';

@@ -20,6 +20,9 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  Business,
+  BusinessInput,
+  BusinessUpdateInput,
   DirectionsInput,
   DirectionsResult,
   DistanceMatrixInput,
@@ -27,6 +30,7 @@ import type {
   GeocodeAddressParams,
   GeocodeResult,
   HealthStatus,
+  ListBusinessesParams,
   ListTripSamplesParams,
   RoutingCoverage,
   RoutingError,
@@ -602,4 +606,234 @@ export function useListTripSamples<TData = Awaited<ReturnType<typeof listTripSam
 
 
 
+
+export const getListBusinessesUrl = (params?: ListBusinessesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/businesses?${stringifiedParams}` : `/api/businesses`
+}
+
+/**
+ * Returns businesses (shops, restaurants, pharmacies, etc.) seeded from OpenStreetMap and/or registered directly by merchants. Supports free-text name search, category filtering, and proximity filtering (near + radiusMeters).
+ * @summary Search/list businesses in the merchant directory
+ */
+export const listBusinesses = async (params?: ListBusinessesParams, options?: RequestInit): Promise<Business[]> => {
+
+  return customFetch<Business[]>(getListBusinessesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListBusinessesQueryKey = (params?: ListBusinessesParams,) => {
+    return [
+    `/api/businesses`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListBusinessesQueryOptions = <TData = Awaited<ReturnType<typeof listBusinesses>>, TError = ErrorType<RoutingError>>(params?: ListBusinessesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listBusinesses>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListBusinessesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listBusinesses>>> = ({ signal }) => listBusinesses(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listBusinesses>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListBusinessesQueryResult = NonNullable<Awaited<ReturnType<typeof listBusinesses>>>
+export type ListBusinessesQueryError = ErrorType<RoutingError>
+
+
+/**
+ * @summary Search/list businesses in the merchant directory
+ */
+
+export function useListBusinesses<TData = Awaited<ReturnType<typeof listBusinesses>>, TError = ErrorType<RoutingError>>(
+ params?: ListBusinessesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listBusinesses>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListBusinessesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRegisterBusinessUrl = () => {
+
+
+
+
+  return `/api/businesses`
+}
+
+/**
+ * Adds a business directly to the directory (source="merchant_registered"), e.g. when a merchant signs up to use rides/food/package delivery. Rows added this way take precedence over OSM-derived rows for the same real-world place.
+ * @summary Register a new business/merchant
+ */
+export const registerBusiness = async (businessInput: BusinessInput, options?: RequestInit): Promise<Business> => {
+
+  return customFetch<Business>(getRegisterBusinessUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(businessInput)
+  }
+);}
+
+
+
+
+
+export const getRegisterBusinessMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerBusiness>>, TError,{data: BodyType<BusinessInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof registerBusiness>>, TError,{data: BodyType<BusinessInput>}, TContext> => {
+
+const mutationKey = ['registerBusiness'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof registerBusiness>>, {data: BodyType<BusinessInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  registerBusiness(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RegisterBusinessMutationResult = NonNullable<Awaited<ReturnType<typeof registerBusiness>>>
+    export type RegisterBusinessMutationBody = BodyType<BusinessInput>
+    export type RegisterBusinessMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Register a new business/merchant
+ */
+export const useRegisterBusiness = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerBusiness>>, TError,{data: BodyType<BusinessInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof registerBusiness>>,
+        TError,
+        {data: BodyType<BusinessInput>},
+        TContext
+      > => {
+      return useMutation(getRegisterBusinessMutationOptions(options));
+    }
+
+export const getUpdateBusinessUrl = (id: number,) => {
+
+
+
+
+  return `/api/businesses/${id}`
+}
+
+/**
+ * Partial update, e.g. to correct details, mark verified, or deactivate a listing.
+ * @summary Update a business
+ */
+export const updateBusiness = async (id: number,
+    businessUpdateInput: BusinessUpdateInput, options?: RequestInit): Promise<Business> => {
+
+  return customFetch<Business>(getUpdateBusinessUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(businessUpdateInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateBusinessMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateBusiness>>, TError,{id: number;data: BodyType<BusinessUpdateInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateBusiness>>, TError,{id: number;data: BodyType<BusinessUpdateInput>}, TContext> => {
+
+const mutationKey = ['updateBusiness'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateBusiness>>, {id: number;data: BodyType<BusinessUpdateInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateBusiness(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateBusinessMutationResult = NonNullable<Awaited<ReturnType<typeof updateBusiness>>>
+    export type UpdateBusinessMutationBody = BodyType<BusinessUpdateInput>
+    export type UpdateBusinessMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Update a business
+ */
+export const useUpdateBusiness = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateBusiness>>, TError,{id: number;data: BodyType<BusinessUpdateInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateBusiness>>,
+        TError,
+        {id: number;data: BodyType<BusinessUpdateInput>},
+        TContext
+      > => {
+      return useMutation(getUpdateBusinessMutationOptions(options));
+    }
 

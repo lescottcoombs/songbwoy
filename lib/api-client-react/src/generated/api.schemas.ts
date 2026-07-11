@@ -209,6 +209,81 @@ export type TripSample = TripSampleInput & ({
   estimatedDurationSecondsNoTraffic: number | null;
 });
 
+export type BusinessSource = typeof BusinessSource[keyof typeof BusinessSource];
+
+
+export const BusinessSource = {
+  osm: 'osm',
+  merchant_registered: 'merchant_registered',
+  google_places: 'google_places',
+} as const;
+
+export interface BusinessInput {
+  /** @minLength 1 */
+  name: string;
+  /**
+     * Free-form category tag. OSM-seeded rows use "shop:*"/"amenity:*"/"office:*"/"craft:*"/ "tourism:*" (e.g. "shop:supermarket", "amenity:restaurant"); merchant-registered rows can use any short slug, e.g. "restaurant", "pharmacy".
+     * @minLength 1
+     */
+  category: string;
+  /**
+     * @minimum -90
+     * @maximum 90
+     */
+  lat: number;
+  /**
+     * @minimum -180
+     * @maximum 180
+     */
+  lng: number;
+  /** @nullable */
+  address?: string | null;
+  /** @nullable */
+  phone?: string | null;
+  /** @nullable */
+  website?: string | null;
+  /** @nullable */
+  openingHours?: string | null;
+}
+
+export interface BusinessUpdateInput {
+  /** @minLength 1 */
+  name?: string;
+  /** @minLength 1 */
+  category?: string;
+  /**
+     * @minimum -90
+     * @maximum 90
+     */
+  lat?: number;
+  /**
+     * @minimum -180
+     * @maximum 180
+     */
+  lng?: number;
+  /** @nullable */
+  address?: string | null;
+  /** @nullable */
+  phone?: string | null;
+  /** @nullable */
+  website?: string | null;
+  /** @nullable */
+  openingHours?: string | null;
+  verified?: boolean;
+  isActive?: boolean;
+}
+
+export type Business = BusinessInput & ({
+  id: number;
+  source: BusinessSource;
+  /** @nullable */
+  externalId: string | null;
+  verified: boolean;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+});
+
 export type GeocodeAddressParams = {
 /**
  * @minLength 2
@@ -222,6 +297,29 @@ limit?: number;
 };
 
 export type ListTripSamplesParams = {
+/**
+ * @minimum 1
+ * @maximum 500
+ */
+limit?: number;
+};
+
+export type ListBusinessesParams = {
+query?: string;
+/**
+ * Exact category value, e.g. "shop:supermarket" or "amenity:restaurant".
+ */
+category?: string;
+/**
+ * Latitude,longitude pair to filter/sort by proximity, e.g. "13.156,-61.228".
+ */
+near?: string;
+/**
+ * Only used together with `near`. Defaults to 5000.
+ * @minimum 1
+ */
+radiusMeters?: number;
+verifiedOnly?: boolean;
 /**
  * @minimum 1
  * @maximum 500

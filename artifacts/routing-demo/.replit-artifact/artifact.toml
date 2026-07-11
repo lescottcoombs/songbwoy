@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "SVG Routing Demo"
+version = "1.0.0"
+id = "artifacts/routing-demo"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23825
+
+[services.development]
+run = "pnpm --filter @workspace/routing-demo run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/routing-demo", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/routing-demo/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23825"
+BASE_PATH = "/"
