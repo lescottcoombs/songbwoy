@@ -79,7 +79,7 @@
 
   --border: 220 15% 90%;
   --input: 220 15% 90%;
-  --ring: 13 100% 55%; /* International orange */
+  --ring: 162 100% 43%; /* Brand green #00dc98 */
 
   --card: 0 0% 100%;
   --card-foreground: 224 40% 12%;
@@ -89,8 +89,8 @@
   --popover-foreground: 224 40% 12%;
   --popover-border: 220 15% 90%;
 
-  --primary: 13 100% 55%; /* International Orange */
-  --primary-foreground: 0 0% 100%;
+  --primary: 162 100% 43%; /* Brand green #00dc98 */
+  --primary-foreground: 224 40% 12%;
 
   --secondary: 220 30% 95%;
   --secondary-foreground: 224 40% 12%;
@@ -105,7 +105,7 @@
   --destructive-foreground: 0 0% 100%;
 
   /* Status Colors */
-  --chart-1: 13 100% 55%; /* Orange */
+  --chart-1: 162 100% 43%; /* Brand green */
   --chart-2: 43 100% 50%; /* Amber */
   --chart-3: 160 85% 40%; /* Mint */
   --chart-4: 210 90% 50%; /* Blue */
@@ -114,11 +114,11 @@
   --sidebar: 224 40% 12%;
   --sidebar-foreground: 220 20% 90%;
   --sidebar-border: 224 40% 12%;
-  --sidebar-primary: 13 100% 55%;
-  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-primary: 162 100% 43%;
+  --sidebar-primary-foreground: 224 40% 12%;
   --sidebar-accent: 224 35% 20%;
   --sidebar-accent-foreground: 0 0% 100%;
-  --sidebar-ring: 13 100% 55%;
+  --sidebar-ring: 162 100% 43%;
 
   --app-font-sans: 'Outfit', sans-serif;
   --app-font-mono: 'JetBrains Mono', monospace;
@@ -155,7 +155,7 @@
 
   --border: 224 35% 20%;
   --input: 224 35% 20%;
-  --ring: 13 100% 55%;
+  --ring: 162 100% 43%;
 
   --card: 224 40% 14%;
   --card-foreground: 220 20% 96%;
@@ -165,8 +165,8 @@
   --popover-foreground: 220 20% 96%;
   --popover-border: 224 35% 20%;
 
-  --primary: 13 100% 55%;
-  --primary-foreground: 0 0% 100%;
+  --primary: 162 100% 43%;
+  --primary-foreground: 224 40% 12%;
 
   --secondary: 224 35% 20%;
   --secondary-foreground: 220 20% 96%;
@@ -180,7 +180,7 @@
   --destructive: 350 85% 55%;
   --destructive-foreground: 0 0% 100%;
 
-  --chart-1: 13 100% 55%;
+  --chart-1: 162 100% 43%;
   --chart-2: 43 100% 50%;
   --chart-3: 160 85% 40%;
   --chart-4: 210 90% 50%;

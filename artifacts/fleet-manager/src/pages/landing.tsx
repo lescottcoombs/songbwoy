@@ -34,7 +34,7 @@ export default function LandingPage() {
 
       <main className="flex-1 flex flex-col items-center justify-center p-6 text-center">
         <div className="max-w-3xl space-y-8">
-          <div className="inline-block px-3 py-1 rounded-full bg-orange-100 text-orange-800 text-sm font-semibold tracking-wide uppercase">
+          <div className="inline-block px-3 py-1 rounded-full bg-primary/10 text-primary text-sm font-semibold tracking-wide uppercase">
             Internal Operations Only
           </div>
           <h1 className="text-5xl md:text-7xl font-extrabold tracking-tight text-gray-900 leading-tight">

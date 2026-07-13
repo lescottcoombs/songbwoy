@@ -41,7 +41,7 @@ const clerkAppearance = {
     logoImageUrl: `${window.location.origin}${basePath}/logo.svg`,
   },
   variables: {
-    colorPrimary: "hsl(13 100% 55%)",
+    colorPrimary: "hsl(162 100% 43%)",
     colorForeground: "hsl(224 40% 12%)",
     colorMutedForeground: "hsl(220 10% 45%)",
     colorDanger: "hsl(350 85% 55%)",
