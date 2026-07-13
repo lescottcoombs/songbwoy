@@ -32,7 +32,7 @@ import type {
   HealthStatus,
   ListBusinessesParams,
   ListTripSamplesParams,
-  RoutingCoverage,
+  RoutingCoverageOverview,
   RoutingError,
   TripSample,
   TripSampleInput
@@ -152,12 +152,12 @@ export const getGetRoutingCoverageUrl = () => {
 }
 
 /**
- * Returns the region, bounding box, and network size covered by the offline routing data
+ * Returns every territory currently covered by the offline routing data (each with its own region, bounding box, and network size), plus the travel modes supported everywhere.
  * @summary Get routing coverage info
  */
-export const getRoutingCoverage = async ( options?: RequestInit): Promise<RoutingCoverage> => {
+export const getRoutingCoverage = async ( options?: RequestInit): Promise<RoutingCoverageOverview> => {
 
-  return customFetch<RoutingCoverage>(getGetRoutingCoverageUrl(),
+  return customFetch<RoutingCoverageOverview>(getGetRoutingCoverageUrl(),
   {
     ...options,
     method: 'GET'

@@ -20,6 +20,26 @@ export interface BoundingBox {
   east: number;
 }
 
+export interface FerryLegInfo {
+  from: string;
+  to: string;
+  durationSeconds: number;
+  notes: string;
+}
+
+export interface TerritoryCoverage {
+  /** Stable slug identifying this territory, e.g. "svg", "barbados". */
+  territory: string;
+  region: string;
+  source: string;
+  generatedAt: string;
+  boundingBox: BoundingBox;
+  nodeCount: number;
+  edgeCount: number;
+  /** Inter-island ferry legs layered on top of the road network for water crossings. */
+  ferryLegs: FerryLegInfo[];
+}
+
 export type TravelMode = typeof TravelMode[keyof typeof TravelMode];
 
 
@@ -29,23 +49,12 @@ export const TravelMode = {
   walking: 'walking',
 } as const;
 
-export interface FerryLegInfo {
-  from: string;
-  to: string;
-  durationSeconds: number;
-  notes: string;
-}
-
-export interface RoutingCoverage {
-  region: string;
-  source: string;
-  generatedAt: string;
-  boundingBox: BoundingBox;
-  nodeCount: number;
-  edgeCount: number;
+/**
+ * Every territory currently covered by the offline routing data. Coordinates outside all listed territories' bounding boxes return point_too_far_from_road / no_route.
+ */
+export interface RoutingCoverageOverview {
   supportedModes: TravelMode[];
-  /** Inter-island ferry legs layered on top of the road network for water crossings. */
-  ferryLegs: FerryLegInfo[];
+  territories: TerritoryCoverage[];
 }
 
 export interface Coordinate {
@@ -173,6 +182,8 @@ export interface GeocodeResult {
   lat: number;
   lng: number;
   type: string;
+  /** Slug of the territory this place belongs to, e.g. "svg", "barbados". */
+  territory: string;
 }
 
 export type TripSampleInputTripType = typeof TripSampleInputTripType[keyof typeof TripSampleInputTripType];
@@ -275,6 +286,8 @@ export interface BusinessUpdateInput {
 
 export type Business = BusinessInput & ({
   id: number;
+  /** Slug of the territory this business falls within, e.g. "svg", "barbados". Derived automatically from lat/lng -- not settable by the client. */
+  territory: string;
   source: BusinessSource;
   /** @nullable */
   externalId: string | null;
@@ -310,6 +323,10 @@ query?: string;
  * Exact category value, e.g. "shop:supermarket" or "amenity:restaurant".
  */
 category?: string;
+/**
+ * Restrict results to one territory slug, e.g. "svg" or "barbados".
+ */
+territory?: string;
 /**
  * Latitude,longitude pair to filter/sort by proximity, e.g. "13.156,-61.228".
  */

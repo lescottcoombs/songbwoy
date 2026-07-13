@@ -17,13 +17,14 @@ export default function Home() {
               <Server className="h-6 w-6 text-primary-foreground" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold tracking-tight">SVG Routing API</h1>
+              <h1 className="text-3xl font-bold tracking-tight">Caribbean Routing API</h1>
               <p className="text-primary-foreground/70 text-sm font-medium mt-1">Platform Engineering Showcase</p>
             </div>
           </div>
           <p className="text-lg text-primary-foreground/80 max-w-3xl leading-relaxed">
-            Offline OpenStreetMap-based routing for Saint Vincent & the Grenadines. 
-            No Google Maps dependency. Entire network cached and served locally with traffic heuristics.
+            Offline OpenStreetMap-based routing across Caribbean territories, launched one at a time
+            as the platform expands. No Google Maps dependency. Every territory's network is cached
+            and served locally with traffic heuristics.
           </p>
         </div>
       </header>

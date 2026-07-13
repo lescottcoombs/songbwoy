@@ -13,6 +13,10 @@ query?: string;
  */
 category?: string;
 /**
+ * Restrict results to one territory slug, e.g. "svg" or "barbados".
+ */
+territory?: string;
+/**
  * Latitude,longitude pair to filter/sort by proximity, e.g. "13.156,-61.228".
  */
 near?: string;

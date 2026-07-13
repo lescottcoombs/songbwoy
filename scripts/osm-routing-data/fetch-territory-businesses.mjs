@@ -1,18 +1,21 @@
 #!/usr/bin/env node
 /**
  * Fetches business/merchant POIs (shops, restaurants, pharmacies, banks,
- * offices, lodging, etc.) for Saint Vincent & the Grenadines from Overpass
- * and writes them to scripts/osm-routing-data/businesses.osm.json.
+ * offices, lodging, etc.) for one territory from Overpass and writes them to
+ * scripts/osm-routing-data/<slug>-businesses.osm.json.
  *
  * This is a one-time/periodic *extract* step, separate from seeding: review
- * the output, then run `node scripts/osm-routing-data/seed-businesses.mjs`
+ * the output, then run:
+ *   pnpm --filter @workspace/scripts exec tsx src/osm-routing-data/seed-businesses.ts <slug>
  * to upsert it into the `businesses` table (source="osm").
  *
- * IMPORTANT: use this script's own fetch (Node's global fetch), not `curl`
- * from the shell -- overpass-api.de returns HTTP 406 to curl in this
- * sandbox (TLS/UA fingerprint issue). Node's fetch and `wget` both work.
+ * IMPORTANT: Overpass needs an explicit User-Agent and a form-encoded body
+ * (`data=<query>`) -- a bare POST body intermittently gets HTTP 406 from
+ * overpass-api.de in this sandbox, and curl fails outright regardless of
+ * headers. Node's fetch with these headers has been reliable.
  *
- * Run with: node scripts/osm-routing-data/fetch-businesses.mjs
+ * Run with: node scripts/osm-routing-data/fetch-territory-businesses.mjs "<Region Name>" <slug>
+ * e.g.:     node scripts/osm-routing-data/fetch-territory-businesses.mjs "Barbados" barbados
  */
 
 import { writeFile } from "node:fs/promises";
@@ -20,11 +23,22 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const OUT_FILE = path.join(__dirname, "businesses.osm.json");
+
+const REGION_NAME = process.argv[2];
+const SLUG = process.argv[3];
+
+if (!REGION_NAME || !SLUG) {
+  console.error(
+    'Usage: node scripts/osm-routing-data/fetch-territory-businesses.mjs "<Region Name>" <slug>',
+  );
+  process.exitCode = 1;
+  throw new Error("Missing required arguments");
+}
+
+const OUT_FILE = path.join(__dirname, `${SLUG}-businesses.osm.json`);
 
 const OVERPASS_URL = "https://overpass-api.de/api/interpreter";
 const NOMINATIM_URL = "https://nominatim.openstreetmap.org/search";
-const REGION_NAME = "Saint Vincent and the Grenadines";
 
 // Only lodging-type tourism tags count as a "business" here -- viewpoints,
 // attractions, picnic sites etc. are not merchants.
@@ -41,7 +55,7 @@ const TOURISM_BUSINESS_TYPES = new Set([
 
 async function fetchBoundingBox(regionName) {
   const url = `${NOMINATIM_URL}?q=${encodeURIComponent(regionName)}&format=json&limit=1`;
-  const res = await fetch(url, { headers: { "User-Agent": "svg-routing-data-fetch/1.0" } });
+  const res = await fetch(url, { headers: { "User-Agent": "caribbean-routing-data-fetch/1.0" } });
   if (!res.ok) throw new Error(`Nominatim request failed: ${res.status}`);
   const [result] = await res.json();
   if (!result) throw new Error(`No Nominatim result for "${regionName}"`);
@@ -53,7 +67,7 @@ async function overpassQuery(query) {
   const res = await fetch(OVERPASS_URL, {
     method: "POST",
     headers: {
-      "User-Agent": "svg-routing-data-fetch/1.0",
+      "User-Agent": "caribbean-routing-data-fetch/1.0",
       "Content-Type": "application/x-www-form-urlencoded",
     },
     body: `data=${encodeURIComponent(query)}`,
@@ -157,15 +171,25 @@ async function buildBusinesses(bbox) {
       phone: tags.phone || tags["contact:phone"] || null,
       website: tags.website || tags["contact:website"] || null,
       openingHours: tags.opening_hours || null,
+      territory: SLUG,
       externalId: key,
     });
   }
   return businesses;
 }
 
-async function main() {
+async function resolveBoundingBox() {
+  if (process.env.TERRITORY_BBOX) {
+    const [south, west, north, east] = process.env.TERRITORY_BBOX.split(",").map(Number);
+    console.log("Using TERRITORY_BBOX override, skipping Nominatim lookup.");
+    return { south, west, north, east };
+  }
   console.log(`Looking up bounding box for "${REGION_NAME}"...`);
-  const bbox = await fetchBoundingBox(REGION_NAME);
+  return fetchBoundingBox(REGION_NAME);
+}
+
+async function main() {
+  const bbox = await resolveBoundingBox();
   console.log("Bounding box:", bbox);
 
   const businesses = await buildBusinesses(bbox);
@@ -177,7 +201,9 @@ async function main() {
 
   await writeFile(OUT_FILE, JSON.stringify(businesses, null, 2));
   console.log(`Wrote ${OUT_FILE}`);
-  console.log("Review the file, then run: node scripts/osm-routing-data/seed-businesses.mjs");
+  console.log(
+    `Review the file, then run: pnpm --filter @workspace/scripts exec tsx src/osm-routing-data/seed-businesses.ts ${SLUG}`,
+  );
 }
 
 main().catch((err) => {

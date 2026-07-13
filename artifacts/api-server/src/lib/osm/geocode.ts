@@ -1,20 +1,32 @@
-import placesData from "../../data/svg-places.json";
+import svgPlacesData from "../../data/territories/svg/places.json";
+import barbadosPlacesData from "../../data/territories/barbados/places.json";
 
-interface Place {
+interface RawPlace {
   name: string;
   lat: number;
   lng: number;
   type: string;
 }
 
-const places = placesData as Place[];
+export interface Place extends RawPlace {
+  territory: string;
+}
+
+const PLACES_BY_TERRITORY: Record<string, RawPlace[]> = {
+  svg: svgPlacesData as RawPlace[],
+  barbados: barbadosPlacesData as RawPlace[],
+};
+
+const places: Place[] = Object.entries(PLACES_BY_TERRITORY).flatMap(([territory, territoryPlaces]) =>
+  territoryPlaces.map((p) => ({ ...p, territory })),
+);
 
 /**
- * Offline place-name search over ~2,500 named OSM points (towns, landmarks,
- * shops, amenities, named roads) fetched once for this region. This is a
- * substring/prefix matcher, not a full geocoder -- it won't parse a
- * structured street address like "12 Main St, Kingstown". Good enough for
- * "type a place name, get coordinates" lookups.
+ * Offline place-name search over named OSM points (towns, landmarks, shops,
+ * amenities, named roads) fetched once per covered territory, searched
+ * together. This is a substring/prefix matcher, not a full geocoder -- it
+ * won't parse a structured street address like "12 Main St, Kingstown".
+ * Good enough for "type a place name, get coordinates" lookups.
  */
 export function searchPlaces(query: string, limit: number): Place[] {
   const q = query.trim().toLowerCase();

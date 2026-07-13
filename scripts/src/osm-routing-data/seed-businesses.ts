@@ -1,13 +1,15 @@
 #!/usr/bin/env tsx
 /**
- * Upserts scripts/osm-routing-data/businesses.osm.json (produced by
- * fetch-businesses.mjs) into the `businesses` table as source="osm" rows.
+ * Upserts scripts/osm-routing-data/<territory>-businesses.osm.json (produced
+ * by fetch-territory-businesses.mjs) into the `businesses` table as
+ * source="osm" rows, tagged with the given territory slug.
  *
  * Safe to re-run: matches existing rows by externalId (the OSM element id)
  * and updates them in place, so it never duplicates OSM-sourced rows and
  * never touches merchant_registered/google_places rows.
  *
- * Run with: pnpm --filter @workspace/scripts exec tsx src/osm-routing-data/seed-businesses.ts
+ * Run with: pnpm --filter @workspace/scripts exec tsx src/osm-routing-data/seed-businesses.ts <territory>
+ * e.g.:     pnpm --filter @workspace/scripts exec tsx src/osm-routing-data/seed-businesses.ts barbados
  */
 
 import { readFile } from "node:fs/promises";
@@ -17,7 +19,17 @@ import { eq, and } from "drizzle-orm";
 import { db, businessesTable, pool } from "@workspace/db";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const IN_FILE = path.join(__dirname, "../../osm-routing-data/businesses.osm.json");
+
+const TERRITORY = process.argv[2];
+if (!TERRITORY) {
+  console.error(
+    "Usage: pnpm --filter @workspace/scripts exec tsx src/osm-routing-data/seed-businesses.ts <territory>",
+  );
+  process.exitCode = 1;
+  throw new Error("Missing required <territory> argument");
+}
+
+const IN_FILE = path.join(__dirname, `../../osm-routing-data/${TERRITORY}-businesses.osm.json`);
 
 interface OsmBusiness {
   name: string;
@@ -57,6 +69,7 @@ async function main() {
           phone: b.phone,
           website: b.website,
           openingHours: b.openingHours,
+          territory: TERRITORY,
           updatedAt: new Date(),
         })
         .where(eq(businessesTable.id, existing.id));
@@ -71,6 +84,7 @@ async function main() {
         phone: b.phone,
         website: b.website,
         openingHours: b.openingHours,
+        territory: TERRITORY,
         source: "osm",
         externalId: b.externalId,
         verified: false,

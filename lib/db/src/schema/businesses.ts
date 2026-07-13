@@ -2,10 +2,11 @@ import { pgTable, serial, doublePrecision, text, boolean, timestamp } from "driz
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
-// Business/merchant directory for Saint Vincent & the Grenadines.
+// Business/merchant directory, spanning every Caribbean territory the routing
+// data covers (see artifacts/api-server/src/lib/osm/territories.ts).
 //
-// Seeded in bulk from OpenStreetMap (source="osm") so the app launches with
-// broad coverage, but rows are meant to be owned and improved over time:
+// Seeded in bulk from OpenStreetMap (source="osm") so each territory launches
+// with broad coverage, but rows are meant to be owned and improved over time:
 //   - a merchant signing up for rides/food/package delivery registers here
 //     directly (source="merchant_registered"), which should be treated as
 //     more authoritative than an OSM-derived row for the same place.
@@ -22,6 +23,7 @@ export const businessesTable = pgTable("businesses", {
   phone: text("phone"),
   website: text("website"),
   openingHours: text("opening_hours"),
+  territory: text("territory").notNull(), // slug, e.g. "svg", "barbados" -- see territories.ts
   source: text("source").notNull(), // "osm" | "merchant_registered" | "google_places"
   externalId: text("external_id"), // e.g. OSM "node/123456", null for merchant-registered rows
   verified: boolean("verified").notNull().default(false),

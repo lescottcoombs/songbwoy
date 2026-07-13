@@ -18,10 +18,13 @@ export const HealthCheckResponse = zod.object({
 
 
 /**
- * Returns the region, bounding box, and network size covered by the offline routing data
+ * Returns every territory currently covered by the offline routing data (each with its own region, bounding box, and network size), plus the travel modes supported everywhere.
  * @summary Get routing coverage info
  */
 export const GetRoutingCoverageResponse = zod.object({
+  "supportedModes": zod.array(zod.enum(['driving', 'cycling', 'walking'])),
+  "territories": zod.array(zod.object({
+  "territory": zod.string().describe('Stable slug identifying this territory, e.g. \"svg\", \"barbados\".'),
   "region": zod.string(),
   "source": zod.string(),
   "generatedAt": zod.coerce.date(),
@@ -33,14 +36,14 @@ export const GetRoutingCoverageResponse = zod.object({
 }),
   "nodeCount": zod.number(),
   "edgeCount": zod.number(),
-  "supportedModes": zod.array(zod.enum(['driving', 'cycling', 'walking'])),
   "ferryLegs": zod.array(zod.object({
   "from": zod.string(),
   "to": zod.string(),
   "durationSeconds": zod.number(),
   "notes": zod.string()
 })).describe('Inter-island ferry legs layered on top of the road network for water crossings.')
-})
+}))
+}).describe('Every territory currently covered by the offline routing data. Coordinates outside all listed territories\' bounding boxes return point_too_far_from_road \/ no_route.\n')
 
 
 /**
@@ -203,7 +206,8 @@ export const GeocodeAddressResponseItem = zod.object({
   "name": zod.string(),
   "lat": zod.number(),
   "lng": zod.number(),
-  "type": zod.string()
+  "type": zod.string(),
+  "territory": zod.string().describe('Slug of the territory this place belongs to, e.g. \"svg\", \"barbados\".')
 })
 export const GeocodeAddressResponse = zod.array(GeocodeAddressResponseItem)
 
@@ -346,6 +350,7 @@ export const listBusinessesQueryLimitMax = 500;
 export const ListBusinessesQueryParams = zod.object({
   "query": zod.coerce.string().optional(),
   "category": zod.coerce.string().optional().describe('Exact category value, e.g. \"shop:supermarket\" or \"amenity:restaurant\".'),
+  "territory": zod.coerce.string().optional().describe('Restrict results to one territory slug, e.g. \"svg\" or \"barbados\".'),
   "near": zod.coerce.string().optional().describe('Latitude,longitude pair to filter\/sort by proximity, e.g. \"13.156,-61.228\".'),
   "radiusMeters": zod.coerce.number().min(1).optional().describe('Only used together with `near`. Defaults to 5000.'),
   "verifiedOnly": zod.coerce.boolean().default(listBusinessesQueryVerifiedOnlyDefault),
@@ -373,6 +378,7 @@ export const ListBusinessesResponseItem = zod.object({
   "openingHours": zod.string().nullish()
 }).and(zod.object({
   "id": zod.number(),
+  "territory": zod.string().describe('Slug of the territory this business falls within, e.g. \"svg\", \"barbados\". Derived automatically from lat\/lng -- not settable by the client.\n'),
   "source": zod.enum(['osm', 'merchant_registered', 'google_places']),
   "externalId": zod.string().nullable(),
   "verified": zod.boolean(),
@@ -429,6 +435,7 @@ export const RegisterBusinessResponse = zod.object({
   "openingHours": zod.string().nullish()
 }).and(zod.object({
   "id": zod.number(),
+  "territory": zod.string().describe('Slug of the territory this business falls within, e.g. \"svg\", \"barbados\". Derived automatically from lat\/lng -- not settable by the client.\n'),
   "source": zod.enum(['osm', 'merchant_registered', 'google_places']),
   "externalId": zod.string().nullable(),
   "verified": zod.boolean(),
@@ -490,6 +497,7 @@ export const UpdateBusinessResponse = zod.object({
   "openingHours": zod.string().nullish()
 }).and(zod.object({
   "id": zod.number(),
+  "territory": zod.string().describe('Slug of the territory this business falls within, e.g. \"svg\", \"barbados\". Derived automatically from lat\/lng -- not settable by the client.\n'),
   "source": zod.enum(['osm', 'merchant_registered', 'google_places']),
   "externalId": zod.string().nullable(),
   "verified": zod.boolean(),

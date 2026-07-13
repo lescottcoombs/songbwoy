@@ -17,28 +17,34 @@ import {
 import {
   getGraph,
   getCoverageInfo,
-  nearestNode,
+  resolveTerritoryForPoint,
   getNodeCoordinate,
   type TravelMode,
 } from "../lib/osm/graph";
+import { listTerritorySlugs, getTerritory } from "../lib/osm/territories";
 import { shortestPathsToTargets, reconstructPath } from "../lib/osm/dijkstra";
 import { getTrafficContext, isUrbanCore, applyLearnedCorrection } from "../lib/osm/traffic";
-import { FERRY_LEGS } from "../lib/osm/ferryRoutes";
 import { searchPlaces } from "../lib/osm/geocode";
 
 const router: IRouter = Router();
 
 router.get("/routing/coverage", (_req, res) => {
-  const info = getCoverageInfo();
+  const territories = listTerritorySlugs().map((slug) => {
+    const info = getCoverageInfo(slug);
+    const ferryLegs = getTerritory(slug)!.ferryLegs;
+    return {
+      ...info,
+      ferryLegs: ferryLegs.map((leg) => ({
+        from: leg.from.name,
+        to: leg.to.name,
+        durationSeconds: leg.durationSeconds,
+        notes: leg.notes,
+      })),
+    };
+  });
   const data = GetRoutingCoverageResponse.parse({
-    ...info,
     supportedModes: ["driving", "cycling", "walking"],
-    ferryLegs: FERRY_LEGS.map((leg) => ({
-      from: leg.from.name,
-      to: leg.to.name,
-      durationSeconds: leg.durationSeconds,
-      notes: leg.notes,
-    })),
+    territories,
   });
   res.json(data);
 });
@@ -52,15 +58,10 @@ router.post("/routing/distance-matrix", (req, res): void => {
 
   const { origins, destinations, mode, departureTime: departureTimeInput } = parsed.data;
   const travelMode = mode as TravelMode;
-  const graph = getGraph(travelMode);
   const departureTime = departureTimeInput ? new Date(departureTimeInput) : new Date();
 
-  const snappedOrigins = origins.map((c) => nearestNode(travelMode, c.lat, c.lng));
-  const snappedDestinations = destinations.map((c) => nearestNode(travelMode, c.lat, c.lng));
-  const destinationNodeIds = snappedDestinations
-    .filter((s): s is { nodeId: number; distanceMeters: number } => s !== null)
-    .map((s) => s.nodeId);
-  const uniqueDestinationNodeIds = Array.from(new Set(destinationNodeIds));
+  const snappedOrigins = origins.map((c) => resolveTerritoryForPoint(travelMode, c.lat, c.lng));
+  const snappedDestinations = destinations.map((c) => resolveTerritoryForPoint(travelMode, c.lat, c.lng));
 
   let sawRushHour = false;
   let representativeTrafficIso = departureTime.toISOString();
@@ -79,6 +80,14 @@ router.post("/routing/distance-matrix", (req, res): void => {
       };
     }
 
+    // Only destinations in the same territory as this origin are reachable --
+    // there are no roads/ferries connecting different countries.
+    const destinationNodeIdsSameTerritory = snappedDestinations
+      .filter((s): s is { territory: string; nodeId: number; distanceMeters: number } => s !== null && s.territory === origin.territory)
+      .map((s) => s.nodeId);
+    const uniqueDestinationNodeIds = Array.from(new Set(destinationNodeIdsSameTerritory));
+
+    const graph = getGraph(origin.territory, travelMode);
     const pathsToTargets = shortestPathsToTargets(
       graph.adjacency,
       origin.nodeId,
@@ -91,6 +100,15 @@ router.post("/routing/distance-matrix", (req, res): void => {
       if (!destination) {
         return {
           status: "point_too_far_from_road" as const,
+          distanceMeters: null,
+          durationSeconds: null,
+          durationSecondsNoTraffic: null,
+          viaFerry: false,
+        };
+      }
+      if (destination.territory !== origin.territory) {
+        return {
+          status: "no_route" as const,
           distanceMeters: null,
           durationSeconds: null,
           durationSecondsNoTraffic: null,
@@ -165,10 +183,10 @@ router.post("/routing/trip-samples", async (req, res): Promise<void> => {
   // Compute what the offline engine would have estimated (no traffic) for
   // this same trip, so it can be compared against the actual reported time.
   let estimatedDurationSecondsNoTraffic: number | null = null;
-  const originNode = nearestNode(travelMode, origin.lat, origin.lng);
-  const destinationNode = nearestNode(travelMode, destination.lat, destination.lng);
-  if (originNode && destinationNode) {
-    const graph = getGraph(travelMode);
+  const originNode = resolveTerritoryForPoint(travelMode, origin.lat, origin.lng);
+  const destinationNode = resolveTerritoryForPoint(travelMode, destination.lat, destination.lng);
+  if (originNode && destinationNode && originNode.territory === destinationNode.territory) {
+    const graph = getGraph(originNode.territory, travelMode);
     const { results } = shortestPathsToTargets(graph.adjacency, originNode.nodeId, [destinationNode.nodeId]);
     const result = results.get(destinationNode.nodeId);
     if (result) estimatedDurationSecondsNoTraffic = result.durationSeconds;
@@ -248,11 +266,10 @@ router.post("/routing/directions", (req, res): void => {
 
   const { origin, destination, mode, departureTime: departureTimeInput } = parsed.data;
   const travelMode = mode as TravelMode;
-  const graph = getGraph(travelMode);
   const departureTime = departureTimeInput ? new Date(departureTimeInput) : new Date();
 
-  const originNode = nearestNode(travelMode, origin.lat, origin.lng);
-  const destinationNode = nearestNode(travelMode, destination.lat, destination.lng);
+  const originNode = resolveTerritoryForPoint(travelMode, origin.lat, origin.lng);
+  const destinationNode = resolveTerritoryForPoint(travelMode, destination.lat, destination.lng);
   if (!originNode || !destinationNode) {
     res.json(
       GetDirectionsResponse.parse({
@@ -269,6 +286,23 @@ router.post("/routing/directions", (req, res): void => {
     return;
   }
 
+  if (originNode.territory !== destinationNode.territory) {
+    res.json(
+      GetDirectionsResponse.parse({
+        status: "no_route",
+        mode: travelMode,
+        distanceMeters: null,
+        durationSeconds: null,
+        durationSecondsNoTraffic: null,
+        viaFerry: false,
+        geometry: [],
+        steps: [],
+      }),
+    );
+    return;
+  }
+
+  const graph = getGraph(originNode.territory, travelMode);
   const { results, predecessor } = shortestPathsToTargets(graph.adjacency, originNode.nodeId, [
     destinationNode.nodeId,
   ]);
@@ -296,7 +330,7 @@ router.post("/routing/directions", (req, res): void => {
   const traffic = getTrafficContext(travelMode, departureTime, originUrban, destinationUrban);
   const multiplier = applyLearnedCorrection(traffic.multiplier, travelMode, departureTime, originUrban, destinationUrban);
 
-  const geometry = route.nodeIds.map((nodeId) => getNodeCoordinate(nodeId));
+  const geometry = route.nodeIds.map((nodeId) => getNodeCoordinate(originNode.territory, nodeId));
 
   function bearing(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
     const toRad = (d: number) => (d * Math.PI) / 180;

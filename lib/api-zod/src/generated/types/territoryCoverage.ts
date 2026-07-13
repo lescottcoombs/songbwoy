@@ -7,16 +7,16 @@
  */
 import type { BoundingBox } from './boundingBox';
 import type { FerryLegInfo } from './ferryLegInfo';
-import type { TravelMode } from './travelMode';
 
-export interface RoutingCoverage {
+export interface TerritoryCoverage {
+  /** Stable slug identifying this territory, e.g. "svg", "barbados". */
+  territory: string;
   region: string;
   source: string;
   generatedAt: Date;
   boundingBox: BoundingBox;
   nodeCount: number;
   edgeCount: number;
-  supportedModes: TravelMode[];
   /** Inter-island ferry legs layered on top of the road network for water crossings. */
   ferryLegs: FerryLegInfo[];
 }

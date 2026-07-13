@@ -1,32 +1,8 @@
-import networkData from "../../data/svg-road-network.json";
 import { logger } from "../logger";
-import { FERRY_LEGS } from "./ferryRoutes";
+import { TERRITORIES, listTerritorySlugs, type RawNetwork } from "./territories";
+import type { FerryLeg } from "./ferryRoutes";
 
 export type TravelMode = "driving" | "cycling" | "walking";
-
-interface RawNetwork {
-  region: string;
-  source: string;
-  generatedAt: string;
-  boundingBox: { south: number; west: number; north: number; east: number };
-  highwayTypes: string[];
-  flagBits: {
-    foot: number;
-    bicycle: number;
-    motor: number;
-    oneway: number;
-    onewayBicycleExempt: number;
-  };
-  nodeLats: number[];
-  nodeLons: number[];
-  edgeFrom: number[];
-  edgeTo: number[];
-  edgeDist: number[];
-  edgeHighway: number[];
-  edgeFlags: number[];
-}
-
-const network = networkData as unknown as RawNetwork;
 
 export interface AdjacencyEdge {
   to: number;
@@ -106,9 +82,15 @@ function durationSeconds(distanceMeters: number, speedKmh: number): number {
 
 interface ModeGraph {
   adjacency: Map<number, AdjacencyEdge[]>;
+  network: RawNetwork;
 }
 
-function buildGraph(mode: TravelMode): ModeGraph {
+function buildGraph(territory: string, mode: TravelMode): ModeGraph {
+  const def = TERRITORIES[territory];
+  if (!def) {
+    throw new Error(`Unknown territory: "${territory}"`);
+  }
+  const network = def.network;
   const { flagBits, highwayTypes } = network;
   const modeFlag =
     mode === "driving"
@@ -153,9 +135,10 @@ function buildGraph(mode: TravelMode): ModeGraph {
     }
   }
 
-  // Wire in inter-island ferry legs on top of the road graph. All three
-  // modes get them -- foot passengers, cyclists (bikes ride as luggage), and
-  // vehicles (mailboats generally carry cars) can all use these crossings.
+  // Wire in this territory's inter-island ferry legs (if any) on top of the
+  // road graph. All three modes get them -- foot passengers, cyclists (bikes
+  // ride as luggage), and vehicles (mailboats generally carry cars) can all
+  // use these crossings.
   const nearestInAdjacency = (lat: number, lng: number): number => {
     let bestId = -1;
     let bestDist = Infinity;
@@ -169,7 +152,8 @@ function buildGraph(mode: TravelMode): ModeGraph {
     return bestId;
   };
 
-  for (const leg of FERRY_LEGS) {
+  const ferryLegs: FerryLeg[] = def.ferryLegs;
+  for (const leg of ferryLegs) {
     const fromNode = nearestInAdjacency(leg.from.lat, leg.from.lng);
     const toNode = nearestInAdjacency(leg.to.lat, leg.to.lng);
     if (fromNode === -1 || toNode === -1 || fromNode === toNode) continue;
@@ -178,61 +162,74 @@ function buildGraph(mode: TravelMode): ModeGraph {
     pushEdge(toNode, { to: fromNode, distanceMeters, durationSeconds: leg.durationSeconds, isFerry: true });
   }
 
-  return { adjacency };
+  return { adjacency, network };
 }
 
-const graphCache = new Map<TravelMode, ModeGraph>();
+const graphCache = new Map<string, ModeGraph>();
 
-export function getGraph(mode: TravelMode): ModeGraph {
-  let graph = graphCache.get(mode);
+function cacheKey(territory: string, mode: TravelMode): string {
+  return `${territory}:${mode}`;
+}
+
+export function getGraph(territory: string, mode: TravelMode): ModeGraph {
+  const key = cacheKey(territory, mode);
+  let graph = graphCache.get(key);
   if (!graph) {
     const start = Date.now();
-    graph = buildGraph(mode);
+    graph = buildGraph(territory, mode);
     logger.info(
-      { mode, nodes: graph.adjacency.size, ms: Date.now() - start },
-      "Built offline routing graph for mode",
+      { territory, mode, nodes: graph.adjacency.size, ms: Date.now() - start },
+      "Built offline routing graph for territory/mode",
     );
-    graphCache.set(mode, graph);
+    graphCache.set(key, graph);
   }
   return graph;
 }
 
 export function warmGraphs(): void {
-  (["driving", "cycling", "walking"] as const).forEach((mode) => getGraph(mode));
+  const modes: TravelMode[] = ["driving", "cycling", "walking"];
+  for (const territory of listTerritorySlugs()) {
+    for (const mode of modes) getGraph(territory, mode);
+  }
 }
 
-export function nodeCount(): number {
-  return network.nodeLats.length;
+export function nodeCount(territory: string): number {
+  return TERRITORIES[territory].network.nodeLats.length;
 }
 
-export function edgeCount(): number {
-  return network.edgeFrom.length;
+export function edgeCount(territory: string): number {
+  return TERRITORIES[territory].network.edgeFrom.length;
 }
 
-export function getCoverageInfo() {
+export function getCoverageInfo(territory: string) {
+  const network = TERRITORIES[territory].network;
   return {
+    territory,
     region: network.region,
     source: network.source,
     generatedAt: network.generatedAt,
     boundingBox: network.boundingBox,
-    nodeCount: nodeCount(),
-    edgeCount: edgeCount(),
+    nodeCount: nodeCount(territory),
+    edgeCount: edgeCount(territory),
   };
 }
 
 const MAX_SNAP_DISTANCE_METERS = 3000;
 
 /**
- * Finds the nearest network node to a given coordinate that has at least one
- * outgoing edge for the given mode. Returns null if nothing is within the
- * snap radius (point is outside the covered region or unreachable).
+ * Finds the nearest network node to a given coordinate within one territory
+ * that has at least one outgoing edge for the given mode. Returns null if
+ * nothing is within the snap radius (point is outside this territory's
+ * covered region or unreachable).
  */
 export function nearestNode(
+  territory: string,
   mode: TravelMode,
   lat: number,
   lng: number,
 ): { nodeId: number; distanceMeters: number } | null {
-  const graph = getGraph(mode);
+  const graph = getGraph(territory, mode);
+  const network = graph.network;
   let bestId = -1;
   let bestDist = Infinity;
   for (const nodeId of graph.adjacency.keys()) {
@@ -248,16 +245,50 @@ export function nearestNode(
   return { nodeId: bestId, distanceMeters: bestDist };
 }
 
-export function getNodeCoordinate(nodeId: number): { lat: number; lng: number } {
+/**
+ * Finds which registered territory (if any) a coordinate snaps into for a
+ * given travel mode, trying every territory and keeping the closest match.
+ * Returns null if the point is outside the snap radius of every territory.
+ */
+export function resolveTerritoryForPoint(
+  mode: TravelMode,
+  lat: number,
+  lng: number,
+): { territory: string; nodeId: number; distanceMeters: number } | null {
+  let best: { territory: string; nodeId: number; distanceMeters: number } | null = null;
+  for (const territory of listTerritorySlugs()) {
+    const snap = nearestNode(territory, mode, lat, lng);
+    if (snap && (!best || snap.distanceMeters < best.distanceMeters)) {
+      best = { territory, nodeId: snap.nodeId, distanceMeters: snap.distanceMeters };
+    }
+  }
+  return best;
+}
+
+export function getNodeCoordinate(territory: string, nodeId: number): { lat: number; lng: number } {
+  const network = TERRITORIES[territory].network;
   return { lat: network.nodeLats[nodeId], lng: network.nodeLons[nodeId] };
 }
 
-export function isWithinBoundingBox(lat: number, lng: number): boolean {
-  const { boundingBox } = network;
+export function isWithinBoundingBox(territory: string, lat: number, lng: number): boolean {
+  const { boundingBox } = TERRITORIES[territory].network;
   return (
     lat >= boundingBox.south &&
     lat <= boundingBox.north &&
     lng >= boundingBox.west &&
     lng <= boundingBox.east
   );
+}
+
+/**
+ * Finds which registered territory's bounding box contains a coordinate, for
+ * cases (like business registration) where we just need "which country is
+ * this in" rather than a road-network snap. Returns null if the point falls
+ * outside every registered territory's bounding box.
+ */
+export function resolveTerritoryForCoordinate(lat: number, lng: number): string | null {
+  for (const territory of listTerritorySlugs()) {
+    if (isWithinBoundingBox(territory, lat, lng)) return territory;
+  }
+  return null;
 }

@@ -13,7 +13,7 @@ tags:
   - name: routing
     description: Offline OpenStreetMap-based distance and duration matrix
   - name: businesses
-    description: Merchant/business directory for Saint Vincent & the Grenadines
+    description: Merchant/business directory across all covered Caribbean territories
 paths:
   /healthz:
     get:
@@ -33,14 +33,16 @@ paths:
       operationId: getRoutingCoverage
       tags: [routing]
       summary: Get routing coverage info
-      description: Returns the region, bounding box, and network size covered by the offline routing data
+      description: >
+        Returns every territory currently covered by the offline routing data (each with its own
+        region, bounding box, and network size), plus the travel modes supported everywhere.
       responses:
         "200":
           description: Coverage info
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/RoutingCoverage"
+                $ref: "#/components/schemas/RoutingCoverageOverview"
   /routing/distance-matrix:
     post:
       operationId: computeDistanceMatrix
@@ -204,6 +206,11 @@ paths:
           description: Exact category value, e.g. "shop:supermarket" or "amenity:restaurant".
           schema:
             type: string
+        - name: territory
+          in: query
+          description: Restrict results to one territory slug, e.g. "svg" or "barbados".
+          schema:
+            type: string
         - name: near
           in: query
           description: "Latitude,longitude pair to filter/sort by proximity, e.g. \"13.156,-61.228\"."
@@ -322,9 +329,12 @@ components:
           type: string
       required:
         - error
-    RoutingCoverage:
+    TerritoryCoverage:
       type: object
       properties:
+        territory:
+          description: Stable slug identifying this territory, e.g. "svg", "barbados".
+          type: string
         region:
           type: string
         source:
@@ -338,24 +348,37 @@ components:
           type: integer
         edgeCount:
           type: integer
-        supportedModes:
-          type: array
-          items:
-            $ref: "#/components/schemas/TravelMode"
         ferryLegs:
           description: Inter-island ferry legs layered on top of the road network for water crossings.
           type: array
           items:
             $ref: "#/components/schemas/FerryLegInfo"
       required:
+        - territory
         - region
         - source
         - generatedAt
         - boundingBox
         - nodeCount
         - edgeCount
-        - supportedModes
         - ferryLegs
+    RoutingCoverageOverview:
+      type: object
+      description: >
+        Every territory currently covered by the offline routing data. Coordinates outside all
+        listed territories' bounding boxes return point_too_far_from_road / no_route.
+      properties:
+        supportedModes:
+          type: array
+          items:
+            $ref: "#/components/schemas/TravelMode"
+        territories:
+          type: array
+          items:
+            $ref: "#/components/schemas/TerritoryCoverage"
+      required:
+        - supportedModes
+        - territories
     FerryLegInfo:
       type: object
       properties:
@@ -541,7 +564,10 @@ components:
           type: number
         type:
           type: string
-      required: [name, lat, lng, type]
+        territory:
+          description: Slug of the territory this place belongs to, e.g. "svg", "barbados".
+          type: string
+      required: [name, lat, lng, type, territory]
     TripSampleInput:
       description: >
         A completed real-world trip (ride, food delivery, or package delivery) reported by the
@@ -651,6 +677,11 @@ components:
           properties:
             id:
               type: integer
+            territory:
+              description: >
+                Slug of the territory this business falls within, e.g. "svg", "barbados".
+                Derived automatically from lat/lng -- not settable by the client.
+              type: string
             source:
               $ref: "#/components/schemas/BusinessSource"
             externalId:
@@ -666,5 +697,5 @@ components:
               type: string
               format: date-time
           required:
-            [id, source, externalId, verified, isActive, createdAt, updatedAt]
+            [id, territory, source, externalId, verified, isActive, createdAt, updatedAt]
 

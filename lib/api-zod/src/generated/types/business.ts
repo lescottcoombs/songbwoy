@@ -10,6 +10,8 @@ import type { BusinessSource } from './businessSource';
 
 export type Business = BusinessInput & ({
   id: number;
+  /** Slug of the territory this business falls within, e.g. "svg", "barbados". Derived automatically from lat/lng -- not settable by the client. */
+  territory: string;
   source: BusinessSource;
   /** @nullable */
   externalId: string | null;

@@ -11,6 +11,7 @@ import {
   UpdateBusinessResponse,
 } from "@workspace/api-zod";
 import { haversineMeters, parseNear } from "../lib/business";
+import { resolveTerritoryForCoordinate } from "../lib/osm/graph";
 
 const router: IRouter = Router();
 
@@ -25,6 +26,7 @@ function serializeBusiness(row: typeof businessesTable.$inferSelect) {
     phone: row.phone,
     website: row.website,
     openingHours: row.openingHours,
+    territory: row.territory,
     source: row.source as "osm" | "merchant_registered" | "google_places",
     externalId: row.externalId,
     verified: row.verified,
@@ -40,7 +42,7 @@ router.get("/businesses", async (req, res): Promise<void> => {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const { query, category, near, radiusMeters, verifiedOnly, limit } = parsed.data;
+  const { query, category, territory, near, radiusMeters, verifiedOnly, limit } = parsed.data;
 
   const nearPoint = parseNear(near);
   if (near && !nearPoint) {
@@ -56,6 +58,9 @@ router.get("/businesses", async (req, res): Promise<void> => {
   }
   if (category) {
     rows = rows.filter((r) => r.category === category);
+  }
+  if (territory) {
+    rows = rows.filter((r) => r.territory === territory);
   }
   if (verifiedOnly) {
     rows = rows.filter((r) => r.verified);
@@ -82,6 +87,14 @@ router.post("/businesses", async (req, res): Promise<void> => {
   }
   const input = parsed.data;
 
+  const territory = resolveTerritoryForCoordinate(input.lat, input.lng);
+  if (!territory) {
+    res.status(400).json({
+      error: `Coordinates (${input.lat}, ${input.lng}) are outside all covered territories`,
+    });
+    return;
+  }
+
   const [row] = await db
     .insert(businessesTable)
     .values({
@@ -93,6 +106,7 @@ router.post("/businesses", async (req, res): Promise<void> => {
       phone: input.phone ?? null,
       website: input.website ?? null,
       openingHours: input.openingHours ?? null,
+      territory,
       source: "merchant_registered",
       externalId: null,
       verified: false,

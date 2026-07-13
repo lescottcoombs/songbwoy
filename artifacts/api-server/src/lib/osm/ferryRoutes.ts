@@ -37,7 +37,7 @@ const UNION_ISLAND: FerryTerminal = { name: "Clifton, Union Island", lat: 12.598
 const PALM_ISLAND: FerryTerminal = { name: "Palm Island", lat: 12.5217, lng: -61.3861 };
 const PETIT_ST_VINCENT: FerryTerminal = { name: "Petit St Vincent", lat: 12.5366, lng: -61.3831 };
 
-export const FERRY_LEGS: FerryLeg[] = [
+export const SVG_FERRY_LEGS: FerryLeg[] = [
   { from: KINGSTOWN, to: BEQUIA, durationSeconds: 3600, notes: "Approx. mailboat/ferry time, ~1h" },
   { from: KINGSTOWN, to: MUSTIQUE, durationSeconds: 9000, notes: "Approx. mailboat time, ~2h30m" },
   { from: KINGSTOWN, to: CANOUAN, durationSeconds: 10800, notes: "Approx. mailboat time, ~3h" },
@@ -49,3 +49,9 @@ export const FERRY_LEGS: FerryLeg[] = [
   { from: UNION_ISLAND, to: PALM_ISLAND, durationSeconds: 900, notes: "Water taxi, ~15m" },
   { from: UNION_ISLAND, to: PETIT_ST_VINCENT, durationSeconds: 1800, notes: "Water taxi, ~30m" },
 ];
+
+// Barbados is a single island with no internal inter-island water crossings,
+// so it has no ferry legs of its own. Kept as an explicit empty array (rather
+// than omitting the territory from the map) so every territory in
+// territories.ts has a uniform shape.
+export const BARBADOS_FERRY_LEGS: FerryLeg[] = [];

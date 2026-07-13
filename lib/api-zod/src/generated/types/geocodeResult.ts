@@ -11,4 +11,6 @@ export interface GeocodeResult {
   lat: number;
   lng: number;
   type: string;
+  /** Slug of the territory this place belongs to, e.g. "svg", "barbados". */
+  territory: string;
 }

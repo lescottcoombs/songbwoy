@@ -1,34 +1,56 @@
 #!/usr/bin/env node
 /**
- * Regenerates the offline routing data used by artifacts/api-server:
- *   - artifacts/api-server/src/data/svg-road-network.json (road graph)
- *   - artifacts/api-server/src/data/svg-places.json (geocoding place names)
+ * Regenerates the offline routing data for one territory, used by artifacts/api-server:
+ *   - artifacts/api-server/src/data/territories/<slug>/road-network.json (road graph)
+ *   - artifacts/api-server/src/data/territories/<slug>/places.json (geocoding place names)
  *
- * Run with: node scripts/osm-routing-data/fetch-svg-data.mjs
+ * Run with: node scripts/osm-routing-data/fetch-territory-data.mjs "<Region Name>" <slug>
+ * e.g.:     node scripts/osm-routing-data/fetch-territory-data.mjs "Barbados" barbados
  *
- * IMPORTANT: use this script's own fetch (Node's global fetch), not `curl`
- * from the shell -- overpass-api.de returns HTTP 406 to curl in this
- * sandbox (TLS/UA fingerprint issue). Node's fetch and `wget` both work.
+ * IMPORTANT: Overpass needs an explicit User-Agent and a form-encoded body
+ * (`data=<query>`, Content-Type: application/x-www-form-urlencoded) -- a bare
+ * POST body intermittently gets HTTP 406 from overpass-api.de in this
+ * sandbox, and curl fails outright regardless of headers. Node's fetch with
+ * these headers has been reliable.
  *
- * Re-run this whenever the region needs updating (new roads, expanding to a
- * new country, etc). It makes network calls to Nominatim + Overpass, so it
- * is NOT part of the normal build -- it's a manual data-refresh tool.
+ * Re-run this whenever a territory's data needs updating, or to add a new
+ * territory when the platform launches operations there. It makes network
+ * calls to Nominatim + Overpass, so it is NOT part of the normal build --
+ * it's a manual data-refresh tool.
+ *
+ * After running, wire the new territory into
+ * artifacts/api-server/src/lib/osm/territories.ts (see the comment at the
+ * top of that file for the exact steps).
  */
 
-import { writeFile } from "node:fs/promises";
+import { writeFile, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = path.join(__dirname, "../../artifacts/api-server/src/data");
 
-const REGION_NAME = "Saint Vincent and the Grenadines";
+const REGION_NAME = process.argv[2];
+const SLUG = process.argv[3];
+
+if (!REGION_NAME || !SLUG) {
+  console.error(
+    'Usage: node scripts/osm-routing-data/fetch-territory-data.mjs "<Region Name>" <slug>',
+  );
+  process.exitCode = 1;
+  throw new Error("Missing required arguments");
+}
+
+const OUT_DIR = path.join(
+  __dirname,
+  "../../artifacts/api-server/src/data/territories",
+  SLUG,
+);
 const OVERPASS_URL = "https://overpass-api.de/api/interpreter";
 const NOMINATIM_URL = "https://nominatim.openstreetmap.org/search";
 
 async function fetchBoundingBox(regionName) {
   const url = `${NOMINATIM_URL}?q=${encodeURIComponent(regionName)}&format=json&limit=1`;
-  const res = await fetch(url, { headers: { "User-Agent": "svg-routing-data-fetch/1.0" } });
+  const res = await fetch(url, { headers: { "User-Agent": "caribbean-routing-data-fetch/1.0" } });
   if (!res.ok) throw new Error(`Nominatim request failed: ${res.status}`);
   const [result] = await res.json();
   if (!result) throw new Error(`No Nominatim result for "${regionName}"`);
@@ -37,7 +59,14 @@ async function fetchBoundingBox(regionName) {
 }
 
 async function overpassQuery(query) {
-  const res = await fetch(OVERPASS_URL, { method: "POST", body: query });
+  const res = await fetch(OVERPASS_URL, {
+    method: "POST",
+    headers: {
+      "User-Agent": "caribbean-routing-data-fetch/1.0",
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: `data=${encodeURIComponent(query)}`,
+  });
   if (!res.ok) throw new Error(`Overpass request failed: ${res.status}`);
   return res.json();
 }
@@ -188,20 +217,31 @@ async function buildPlaces(bbox) {
   return places;
 }
 
-async function main() {
+async function resolveBoundingBox() {
+  if (process.env.TERRITORY_BBOX) {
+    const [south, west, north, east] = process.env.TERRITORY_BBOX.split(",").map(Number);
+    console.log("Using TERRITORY_BBOX override, skipping Nominatim lookup.");
+    return { south, west, north, east };
+  }
   console.log(`Looking up bounding box for "${REGION_NAME}"...`);
-  const bbox = await fetchBoundingBox(REGION_NAME);
+  return fetchBoundingBox(REGION_NAME);
+}
+
+async function main() {
+  await mkdir(OUT_DIR, { recursive: true });
+
+  const bbox = await resolveBoundingBox();
   console.log("Bounding box:", bbox);
 
   const network = await buildRoadNetwork(bbox);
   console.log(`Road network: ${network.nodeLats.length} nodes, ${network.edgeFrom.length} edges`);
-  await writeFile(path.join(DATA_DIR, "svg-road-network.json"), JSON.stringify(network));
+  await writeFile(path.join(OUT_DIR, "road-network.json"), JSON.stringify(network));
 
   const places = await buildPlaces(bbox);
   console.log(`Places: ${places.length}`);
-  await writeFile(path.join(DATA_DIR, "svg-places.json"), JSON.stringify(places));
+  await writeFile(path.join(OUT_DIR, "places.json"), JSON.stringify(places));
 
-  console.log("Done. Review the diff, then restart the API Server workflow.");
+  console.log(`Done. Review ${OUT_DIR}, then wire "${SLUG}" into territories.ts and restart the API Server workflow.`);
 }
 
 main().catch((err) => {
