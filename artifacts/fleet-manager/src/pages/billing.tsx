@@ -61,9 +61,12 @@ export default function Billing() {
   const { isHeadOffice } = useOrgContext();
   const permissions = usePermissions();
   const queryClient = useQueryClient();
-  // Backend only allows head-office admins to mutate subscriptions (PATCH is 403 for anyone
-  // else) -- mirror that here so regional admins never see controls that would just fail.
-  const canManage = permissions.canManageBilling && isHeadOffice;
+  // Head-office admins get the full manage dialog (plan/status/cancel/notes). A regional org's
+  // own admin can self-serve just a plan change for their own org -- mirror the backend's field
+  // restrictions here so nobody sees a control that would just 403.
+  const canManageFull = permissions.canManageBilling && isHeadOffice;
+  const canManageOwnPlan = permissions.canManageBilling && !isHeadOffice;
+  const canManage = canManageFull || canManageOwnPlan;
 
   const { data: plans = [], isLoading: isLoadingPlans } = useListBillingPlans();
   const { data: subscriptions = [], isLoading: isLoadingSubs } = useListOrgSubscriptions({
@@ -82,7 +85,9 @@ export default function Billing() {
           <p className="text-muted-foreground mt-1">
             {isHeadOffice
               ? "Subscription status for your organization and every regional org beneath it -- the fee for using this platform, separate from ride/rental fares. Failed payments now escalate and notify admins automatically; you no longer need to watch this screen for a status change."
-              : "Your organization's subscription to the fleet-manager platform."}
+              : canManageOwnPlan
+                ? "Your organization's subscription to the fleet-manager platform. You can change your plan yourself; status and cancellation are managed by head office."
+                : "Your organization's subscription to the fleet-manager platform."}
           </p>
         </div>
 
@@ -176,7 +181,7 @@ export default function Billing() {
                       {canManage && (
                         <TableCell className="text-right">
                           <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setManagingSub(sub)}>
-                            <Settings size={14} /> Manage
+                            <Settings size={14} /> {canManageFull ? "Manage" : "Change plan"}
                           </Button>
                         </TableCell>
                       )}
@@ -193,6 +198,7 @@ export default function Billing() {
         <ManageSubscriptionDialog
           subscription={managingSub}
           plans={plans}
+          restrictToPlanOnly={!canManageFull}
           onClose={() => setManagingSub(null)}
           onSaved={() => {
             queryClient.invalidateQueries({ queryKey: getListOrgSubscriptionsQueryKey() });
@@ -220,10 +226,12 @@ function SummaryStat({
 }
 
 function ManageSubscriptionDialog({
-  subscription, plans, onClose, onSaved,
+  subscription, plans, restrictToPlanOnly = false, onClose, onSaved,
 }: {
   subscription: OrgSubscription;
   plans: { id: number; name: string; priceCents: number; billingInterval: string }[];
+  /** True for a regional org's own admin -- only the plan field is editable; status, cancellation, and notes are head-office only. */
+  restrictToPlanOnly?: boolean;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -243,14 +251,20 @@ function ManageSubscriptionDialog({
         orgId: subscription.orgId,
         data: {
           planId: Number(planId) !== subscription.plan.id ? Number(planId) : undefined,
-          status: status !== subscription.status ? status : undefined,
-          cancelAtPeriodEnd: cancelAtPeriodEnd !== subscription.cancelAtPeriodEnd ? cancelAtPeriodEnd : undefined,
-          notes: notes !== (subscription.notes ?? "") ? notes : undefined,
+          ...(restrictToPlanOnly
+            ? {}
+            : {
+                status: status !== subscription.status ? status : undefined,
+                cancelAtPeriodEnd: cancelAtPeriodEnd !== subscription.cancelAtPeriodEnd ? cancelAtPeriodEnd : undefined,
+                notes: notes !== (subscription.notes ?? "") ? notes : undefined,
+              }),
         },
       },
       {
         onSuccess: () => {
-          toast.success(`Subscription updated for ${subscription.orgName}`);
+          toast.success(
+            restrictToPlanOnly ? "Your plan was updated" : `Subscription updated for ${subscription.orgName}`,
+          );
           onSaved();
         },
         onError: (err: any) => toast.error(err.message),
@@ -264,7 +278,9 @@ function ManageSubscriptionDialog({
         <DialogHeader>
           <DialogTitle>{subscription.orgName} subscription</DialogTitle>
           <DialogDescription>
-            Manage plan and status manually until this is wired up to a live payment provider.
+            {restrictToPlanOnly
+              ? "Change your organization's plan. Status, cancellation, and notes are managed by head office."
+              : "Manage plan and status manually until this is wired up to a live payment provider."}
           </DialogDescription>
         </DialogHeader>
 
@@ -283,35 +299,39 @@ function ManageSubscriptionDialog({
             </Select>
           </div>
 
-          <div className="space-y-1.5">
-            <Label>Status</Label>
-            <Select value={status} onValueChange={(v) => setStatus(v as SubscriptionStatus)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {(["trialing", "active", "past_due", "suspended", "canceled"] as SubscriptionStatus[]).map((s) => (
-                  <SelectItem key={s} value={s}>{STATUS_LABELS[s]}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          {!restrictToPlanOnly && (
+            <>
+              <div className="space-y-1.5">
+                <Label>Status</Label>
+                <Select value={status} onValueChange={(v) => setStatus(v as SubscriptionStatus)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {(["trialing", "active", "past_due", "suspended", "canceled"] as SubscriptionStatus[]).map((s) => (
+                      <SelectItem key={s} value={s}>{STATUS_LABELS[s]}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
 
-          <div className="flex items-center justify-between rounded-md border p-3">
-            <div>
-              <Label>Cancel at period end</Label>
-              <p className="text-xs text-muted-foreground">Keeps access until the current period ends, then cancels.</p>
-            </div>
-            <Switch checked={cancelAtPeriodEnd} onCheckedChange={setCancelAtPeriodEnd} />
-          </div>
+              <div className="flex items-center justify-between rounded-md border p-3">
+                <div>
+                  <Label>Cancel at period end</Label>
+                  <p className="text-xs text-muted-foreground">Keeps access until the current period ends, then cancels.</p>
+                </div>
+                <Switch checked={cancelAtPeriodEnd} onCheckedChange={setCancelAtPeriodEnd} />
+              </div>
 
-          <div className="space-y-1.5">
-            <Label>Notes</Label>
-            <Textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Why was this changed manually, e.g. invoice paid by wire outside Stripe"
-              rows={2}
-            />
-          </div>
+              <div className="space-y-1.5">
+                <Label>Notes</Label>
+                <Textarea
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Why was this changed manually, e.g. invoice paid by wire outside Stripe"
+                  rows={2}
+                />
+              </div>
+            </>
+          )}
 
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground uppercase tracking-wide">Recent activity</Label>

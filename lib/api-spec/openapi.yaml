@@ -1704,9 +1704,12 @@ paths:
       tags: [fleet-billing]
       summary: Update an organization's subscription (plan/status/notes)
       description: >
-        Head-office admin only. Used to record a plan change or manually mark an org
+        Head-office admins may update any field for any org in their reach -- plan, status,
+        cancel-at-period-end, or notes -- to record a plan change or manually mark an org
         active/suspended based on the payment provider's state until a live provider is
-        connected and webhooks take over.
+        connected and webhooks take over. A regional org's own admin may self-serve a plan
+        change for their own org (planId only); status, cancellation, and notes remain
+        head-office only.
       parameters:
         - name: orgId
           in: path

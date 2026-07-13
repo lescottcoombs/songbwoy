@@ -216,9 +216,22 @@ router.patch("/fleet/billing/subscriptions/:orgId", requireStaff, requireRole("a
   const { orgId } = paramsParsed.data;
   const input = bodyParsed.data;
 
-  if (!req.isHeadOffice) {
-    res.status(403).json({ error: "Only head-office staff manage subscription billing" });
-    return;
+  // Head-office admins may manage any org in their reach with the full set of fields. A regional
+  // org's own admin may self-serve a plan change for their own org only -- status, cancellation,
+  // and notes stay head-office territory (e.g. suspending for nonpayment shouldn't be something an
+  // org can undo on itself).
+  const isSelfServe = !req.isHeadOffice;
+  if (isSelfServe) {
+    if (orgId !== req.staff!.orgId) {
+      res.status(403).json({ error: "You may only manage your own organization's subscription" });
+      return;
+    }
+    if (input.status !== undefined || input.cancelAtPeriodEnd !== undefined || input.notes !== undefined) {
+      res.status(403).json({
+        error: "Regional admins may only change their plan -- status, cancellation, and notes are head-office only",
+      });
+      return;
+    }
   }
   if (!req.allowedOrgIds!.includes(orgId)) {
     res.status(403).json({ error: `Organization ${orgId} is outside your reach` });
@@ -269,7 +282,9 @@ router.patch("/fleet/billing/subscriptions/:orgId", requireStaff, requireRole("a
     .returning();
 
   const events: string[] = [];
-  if (newPlan && newPlan.id !== existing.planId) events.push(`Plan changed to "${newPlan.name}"`);
+  if (newPlan && newPlan.id !== existing.planId) {
+    events.push(`Plan changed to "${newPlan.name}"${isSelfServe ? " (self-service)" : ""}`);
+  }
   if (input.status !== undefined && input.status !== existing.status) events.push(`Status changed to "${input.status}"`);
   if (input.notes !== undefined && input.notes !== existing.notes) events.push(input.notes ? `Note: ${input.notes}` : "Note cleared");
   if (events.length > 0) {
