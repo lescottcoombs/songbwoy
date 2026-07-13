@@ -1803,6 +1803,225 @@ export const UpdateBookingResponse = zod.object({
 
 
 /**
+ * Public. Returns every leaf organization (a region with no sub-organizations, e.g. one per country) so a rider can pick where they want to rent before browsing vehicles.
+ * @summary List regions a rider can browse
+ */
+export const ListRiderOrgsResponseItem = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "slug": zod.string()
+}).describe('A region a rider can browse (a leaf organization -- one with no sub-organizations).')
+export const ListRiderOrgsResponse = zod.array(ListRiderOrgsResponseItem)
+
+
+/**
+ * Public. Lists vehicles in the given region, defaulting to only currently-available units, with a rider-friendly price label and whether the vehicle is unlocked instantly or reserved ahead of time.
+ * @summary Browse available vehicles in a region
+ */
+export const ListRiderVehiclesQueryParams = zod.object({
+  "orgId": zod.coerce.number(),
+  "category": zod.enum(['escooter', 'ebike', 'car', 'truck', 'equipment']).optional(),
+  "status": zod.enum(['available', 'in_ride', 'low_battery', 'maintenance', 'out_of_service']).optional().describe('Defaults to \"available\" -- pass explicitly to see other statuses.')
+})
+
+export const ListRiderVehiclesResponseItem = zod.object({
+  "id": zod.number(),
+  "orgId": zod.number(),
+  "code": zod.string(),
+  "category": zod.enum(['escooter', 'ebike', 'car', 'truck', 'equipment']).describe('Which rental vertical this asset belongs to. escooter\/ebike are billed per-minute via short rides; car\/truck\/equipment are billed hourly\/daily via bookings.\n'),
+  "status": zod.enum(['available', 'in_ride', 'low_battery', 'maintenance', 'out_of_service']),
+  "batteryPercent": zod.number(),
+  "lat": zod.number(),
+  "lng": zod.number(),
+  "ownership": zod.enum(['in_house', 'partner']).describe('Whether this asset is the org\'s own in-house fleet or supplied by an external partner.'),
+  "attributes": zod.record(zod.string(), zod.union([zod.string(),zod.number(),zod.boolean()]).nullable()),
+  "bookingType": zod.enum(['instant', 'reserve']).describe('Whether a vehicle is unlocked immediately or reserved ahead of time.'),
+  "priceLabel": zod.string().describe('Rider-friendly price string derived from the vehicle\'s assigned rate plan, e.g. \"$0.25\/min\" for a ride or \"$45\/day\" for a booking. \"Contact staff\" when the vehicle has no rate plan assigned yet.\n')
+})
+export const ListRiderVehiclesResponse = zod.array(ListRiderVehiclesResponseItem)
+
+
+/**
+ * @summary Unlock an e-scooter/e-bike and start a ride
+ */
+
+export const startRiderRideBodyStartLatMin = -90;
+export const startRiderRideBodyStartLatMax = 90;
+
+export const startRiderRideBodyStartLngMin = -180;
+export const startRiderRideBodyStartLngMax = 180;
+
+
+
+export const StartRiderRideBody = zod.object({
+  "vehicleId": zod.number(),
+  "riderName": zod.string().min(1),
+  "startLat": zod.number().min(startRiderRideBodyStartLatMin).max(startRiderRideBodyStartLatMax),
+  "startLng": zod.number().min(startRiderRideBodyStartLngMin).max(startRiderRideBodyStartLngMax)
+})
+
+export const StartRiderRideResponse = zod.object({
+  "id": zod.number(),
+  "orgId": zod.number(),
+  "vehicleId": zod.number(),
+  "vehicleCode": zod.string(),
+  "riderName": zod.string(),
+  "status": zod.enum(['in_progress', 'completed', 'cancelled']),
+  "startLat": zod.number(),
+  "startLng": zod.number(),
+  "endLat": zod.number().nullable(),
+  "endLng": zod.number().nullable(),
+  "startedAt": zod.coerce.date(),
+  "endedAt": zod.coerce.date().nullable(),
+  "distanceMeters": zod.number().nullable(),
+  "durationSeconds": zod.number().nullable(),
+  "fare": zod.number().nullable()
+})
+
+
+/**
+ * Computes the fare server-side from the vehicle's rate plan (unlock fee + per-minute rate x elapsed minutes) rather than trusting a client-supplied amount.
+ * @summary End a ride and settle the fare
+ */
+export const EndRiderRideParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const endRiderRideBodyEndLatMin = -90;
+export const endRiderRideBodyEndLatMax = 90;
+
+export const endRiderRideBodyEndLngMin = -180;
+export const endRiderRideBodyEndLngMax = 180;
+
+
+
+export const EndRiderRideBody = zod.object({
+  "endLat": zod.number().min(endRiderRideBodyEndLatMin).max(endRiderRideBodyEndLatMax).optional(),
+  "endLng": zod.number().min(endRiderRideBodyEndLngMin).max(endRiderRideBodyEndLngMax).optional()
+})
+
+export const EndRiderRideResponse = zod.object({
+  "id": zod.number(),
+  "orgId": zod.number(),
+  "vehicleId": zod.number(),
+  "vehicleCode": zod.string(),
+  "riderName": zod.string(),
+  "status": zod.enum(['in_progress', 'completed', 'cancelled']),
+  "startLat": zod.number(),
+  "startLng": zod.number(),
+  "endLat": zod.number().nullable(),
+  "endLng": zod.number().nullable(),
+  "startedAt": zod.coerce.date(),
+  "endedAt": zod.coerce.date().nullable(),
+  "distanceMeters": zod.number().nullable(),
+  "durationSeconds": zod.number().nullable(),
+  "fare": zod.number().nullable()
+})
+
+
+/**
+ * Public. Rate type and rate are derived automatically from the vehicle's assigned rate plan and the requested window's duration -- the rider only picks the vehicle and dates.
+ * @summary Reserve a car/truck/equipment rental
+ */
+
+
+
+export const CreateRiderBookingBody = zod.object({
+  "vehicleId": zod.number(),
+  "riderName": zod.string().min(1),
+  "startAt": zod.coerce.date(),
+  "plannedEndAt": zod.coerce.date()
+})
+
+export const CreateRiderBookingResponse = zod.object({
+  "id": zod.number(),
+  "orgId": zod.number(),
+  "vehicleId": zod.number(),
+  "vehicleCode": zod.string(),
+  "customerName": zod.string(),
+  "status": zod.enum(['reserved', 'active', 'completed', 'cancelled']),
+  "rateType": zod.enum(['hourly', 'daily']),
+  "rate": zod.number(),
+  "startAt": zod.coerce.date(),
+  "plannedEndAt": zod.coerce.date(),
+  "actualReturnAt": zod.coerce.date().nullable(),
+  "totalCost": zod.number().nullable(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Cancel a reserved booking
+ */
+export const CancelRiderBookingParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const CancelRiderBookingResponse = zod.object({
+  "id": zod.number(),
+  "orgId": zod.number(),
+  "vehicleId": zod.number(),
+  "vehicleCode": zod.string(),
+  "customerName": zod.string(),
+  "status": zod.enum(['reserved', 'active', 'completed', 'cancelled']),
+  "rateType": zod.enum(['hourly', 'daily']),
+  "rate": zod.number(),
+  "startAt": zod.coerce.date(),
+  "plannedEndAt": zod.coerce.date(),
+  "actualReturnAt": zod.coerce.date().nullable(),
+  "totalCost": zod.number().nullable(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * Public. Filters by an exact rider/customer display name (case-insensitive).
+ * @summary Get a rider's own rides and bookings
+ */
+
+
+
+export const GetMyRentalsQueryParams = zod.object({
+  "riderName": zod.coerce.string().min(1)
+})
+
+export const GetMyRentalsResponse = zod.object({
+  "rides": zod.array(zod.object({
+  "id": zod.number(),
+  "orgId": zod.number(),
+  "vehicleId": zod.number(),
+  "vehicleCode": zod.string(),
+  "riderName": zod.string(),
+  "status": zod.enum(['in_progress', 'completed', 'cancelled']),
+  "startLat": zod.number(),
+  "startLng": zod.number(),
+  "endLat": zod.number().nullable(),
+  "endLng": zod.number().nullable(),
+  "startedAt": zod.coerce.date(),
+  "endedAt": zod.coerce.date().nullable(),
+  "distanceMeters": zod.number().nullable(),
+  "durationSeconds": zod.number().nullable(),
+  "fare": zod.number().nullable()
+})),
+  "bookings": zod.array(zod.object({
+  "id": zod.number(),
+  "orgId": zod.number(),
+  "vehicleId": zod.number(),
+  "vehicleCode": zod.string(),
+  "customerName": zod.string(),
+  "status": zod.enum(['reserved', 'active', 'completed', 'cancelled']),
+  "rateType": zod.enum(['hourly', 'daily']),
+  "rate": zod.number(),
+  "startAt": zod.coerce.date(),
+  "plannedEndAt": zod.coerce.date(),
+  "actualReturnAt": zod.coerce.date().nullable(),
+  "totalCost": zod.number().nullable(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
  * @summary List available platform subscription plans
  */
 export const ListBillingPlansResponseItem = zod.object({
@@ -1852,7 +2071,7 @@ export const ListOrgSubscriptionsResponse = zod.array(ListOrgSubscriptionsRespon
 
 
 /**
- * Head-office admin only. Used to record a plan change or manually mark an org active/suspended based on the payment provider's state until a live provider is connected and webhooks take over.
+ * Head-office admins may update any field for any org in their reach -- plan, status, cancel-at-period-end, or notes -- to record a plan change or manually mark an org active/suspended based on the payment provider's state until a live provider is connected and webhooks take over. A regional org's own admin may self-serve a plan change for their own org (planId only); status, cancellation, and notes remain head-office only.
  * @summary Update an organization's subscription (plan/status/notes)
  */
 export const UpdateOrgSubscriptionParams = zod.object({

@@ -1139,6 +1139,86 @@ export interface BillingWebhookInput {
   message: string;
 }
 
+/**
+ * A region a rider can browse (a leaf organization -- one with no sub-organizations).
+ */
+export interface RiderOrg {
+  id: number;
+  name: string;
+  slug: string;
+}
+
+/**
+ * Whether a vehicle is unlocked immediately or reserved ahead of time.
+ */
+export type RiderBookingType = typeof RiderBookingType[keyof typeof RiderBookingType];
+
+
+export const RiderBookingType = {
+  instant: 'instant',
+  reserve: 'reserve',
+} as const;
+
+export type RiderVehicleAttributes = {[key: string]: string | number | boolean | null};
+
+export interface RiderVehicle {
+  id: number;
+  orgId: number;
+  code: string;
+  category: VehicleCategory;
+  status: VehicleStatus;
+  batteryPercent: number;
+  lat: number;
+  lng: number;
+  ownership: VehicleOwnership;
+  attributes: RiderVehicleAttributes;
+  bookingType: RiderBookingType;
+  /** Rider-friendly price string derived from the vehicle's assigned rate plan, e.g. "$0.25/min" for a ride or "$45/day" for a booking. "Contact staff" when the vehicle has no rate plan assigned yet. */
+  priceLabel: string;
+}
+
+export interface RiderRideStartInput {
+  vehicleId: number;
+  /** @minLength 1 */
+  riderName: string;
+  /**
+     * @minimum -90
+     * @maximum 90
+     */
+  startLat: number;
+  /**
+     * @minimum -180
+     * @maximum 180
+     */
+  startLng: number;
+}
+
+export interface RiderRideEndInput {
+  /**
+     * @minimum -90
+     * @maximum 90
+     */
+  endLat?: number;
+  /**
+     * @minimum -180
+     * @maximum 180
+     */
+  endLng?: number;
+}
+
+export interface RiderBookingInput {
+  vehicleId: number;
+  /** @minLength 1 */
+  riderName: string;
+  startAt: string;
+  plannedEndAt: string;
+}
+
+export interface MyRentals {
+  rides: Ride[];
+  bookings: Booking[];
+}
+
 export type GeocodeAddressParams = {
 /**
  * @minLength 2
@@ -1222,5 +1302,21 @@ status?: BookingStatus;
  * @maximum 500
  */
 limit?: number;
+};
+
+export type ListRiderVehiclesParams = {
+orgId: number;
+category?: VehicleCategory;
+/**
+ * Defaults to "available" -- pass explicitly to see other statuses.
+ */
+status?: VehicleStatus;
+};
+
+export type GetMyRentalsParams = {
+/**
+ * @minLength 1
+ */
+riderName: string;
 };
 

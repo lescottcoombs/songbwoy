@@ -32,6 +32,10 @@ tags:
     description: >
       Platform subscription billing -- what an organization pays to use the fleet-manager
       software itself, separate from ride/rental fares its own operations collect.
+  - name: rider
+    description: >
+      Public, unauthenticated surface for the VONZUU Rentals rider app -- demo-login riders
+      browsing vehicles, unlocking rides, and reserving bookings. No Clerk session required.
 paths:
   /healthz:
     get:
@@ -1655,6 +1659,195 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RoutingError"
+  /rider/orgs:
+    get:
+      operationId: listRiderOrgs
+      tags: [rider]
+      summary: List regions a rider can browse
+      description: >
+        Public. Returns every leaf organization (a region with no sub-organizations, e.g. one
+        per country) so a rider can pick where they want to rent before browsing vehicles.
+      responses:
+        "200":
+          description: Regions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RiderOrg"
+  /rider/vehicles:
+    get:
+      operationId: listRiderVehicles
+      tags: [rider]
+      summary: Browse available vehicles in a region
+      description: >
+        Public. Lists vehicles in the given region, defaulting to only currently-available
+        units, with a rider-friendly price label and whether the vehicle is unlocked instantly
+        or reserved ahead of time.
+      parameters:
+        - name: orgId
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: category
+          in: query
+          schema:
+            $ref: "#/components/schemas/VehicleCategory"
+        - name: status
+          in: query
+          description: Defaults to "available" -- pass explicitly to see other statuses.
+          schema:
+            $ref: "#/components/schemas/VehicleStatus"
+      responses:
+        "200":
+          description: Vehicles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RiderVehicle"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /rider/rides:
+    post:
+      operationId: startRiderRide
+      tags: [rider]
+      summary: Unlock an e-scooter/e-bike and start a ride
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RiderRideStartInput"
+      responses:
+        "201":
+          description: Ride started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ride"
+        "400":
+          description: Invalid request, e.g. vehicle not eligible or already in a ride
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /rider/rides/{id}/end:
+    patch:
+      operationId: endRiderRide
+      tags: [rider]
+      summary: End a ride and settle the fare
+      description: >
+        Computes the fare server-side from the vehicle's rate plan (unlock fee + per-minute
+        rate x elapsed minutes) rather than trusting a client-supplied amount.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RiderRideEndInput"
+      responses:
+        "200":
+          description: Ride ended
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ride"
+        "404":
+          description: Ride not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /rider/bookings:
+    post:
+      operationId: createRiderBooking
+      tags: [rider]
+      summary: Reserve a car/truck/equipment rental
+      description: >
+        Public. Rate type and rate are derived automatically from the vehicle's assigned rate
+        plan and the requested window's duration -- the rider only picks the vehicle and dates.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RiderBookingInput"
+      responses:
+        "201":
+          description: Booking reserved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+        "400":
+          description: Invalid request, e.g. vehicle not eligible or has no rate plan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "409":
+          description: Vehicle already booked for an overlapping window
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /rider/bookings/{id}/cancel:
+    patch:
+      operationId: cancelRiderBooking
+      tags: [rider]
+      summary: Cancel a reserved booking
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Booking cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+        "404":
+          description: Booking not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /rider/my-rentals:
+    get:
+      operationId: getMyRentals
+      tags: [rider]
+      summary: Get a rider's own rides and bookings
+      description: Public. Filters by an exact rider/customer display name (case-insensitive).
+      parameters:
+        - name: riderName
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        "200":
+          description: This rider's rides and bookings, most recent first
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MyRentals"
   /fleet/billing/plans:
     get:
       operationId: listBillingPlans
@@ -3253,4 +3446,110 @@ components:
         message:
           type: string
       required: [eventType, message]
+    RiderOrg:
+      type: object
+      description: A region a rider can browse (a leaf organization -- one with no sub-organizations).
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        slug:
+          type: string
+      required: [id, name, slug]
+    RiderBookingType:
+      type: string
+      description: Whether a vehicle is unlocked immediately or reserved ahead of time.
+      enum: [instant, reserve]
+    RiderVehicle:
+      type: object
+      properties:
+        id:
+          type: integer
+        orgId:
+          type: integer
+        code:
+          type: string
+        category:
+          $ref: "#/components/schemas/VehicleCategory"
+        status:
+          $ref: "#/components/schemas/VehicleStatus"
+        batteryPercent:
+          type: integer
+        lat:
+          type: number
+        lng:
+          type: number
+        ownership:
+          $ref: "#/components/schemas/VehicleOwnership"
+        attributes:
+          type: object
+          additionalProperties:
+            type: ["string", "number", "boolean", "null"]
+        bookingType:
+          $ref: "#/components/schemas/RiderBookingType"
+        priceLabel:
+          description: >
+            Rider-friendly price string derived from the vehicle's assigned rate plan, e.g.
+            "$0.25/min" for a ride or "$45/day" for a booking. "Contact staff" when the vehicle
+            has no rate plan assigned yet.
+          type: string
+      required:
+        [id, orgId, code, category, status, batteryPercent, lat, lng, ownership, attributes,
+         bookingType, priceLabel]
+    RiderRideStartInput:
+      type: object
+      properties:
+        vehicleId:
+          type: integer
+        riderName:
+          type: string
+          minLength: 1
+        startLat:
+          type: number
+          minimum: -90
+          maximum: 90
+        startLng:
+          type: number
+          minimum: -180
+          maximum: 180
+      required: [vehicleId, riderName, startLat, startLng]
+    RiderRideEndInput:
+      type: object
+      properties:
+        endLat:
+          type: number
+          minimum: -90
+          maximum: 90
+        endLng:
+          type: number
+          minimum: -180
+          maximum: 180
+    RiderBookingInput:
+      type: object
+      properties:
+        vehicleId:
+          type: integer
+        riderName:
+          type: string
+          minLength: 1
+        startAt:
+          type: string
+          format: date-time
+        plannedEndAt:
+          type: string
+          format: date-time
+      required: [vehicleId, riderName, startAt, plannedEndAt]
+    MyRentals:
+      type: object
+      properties:
+        rides:
+          type: array
+          items:
+            $ref: "#/components/schemas/Ride"
+        bookings:
+          type: array
+          items:
+            $ref: "#/components/schemas/Booking"
+      required: [rides, bookings]
 

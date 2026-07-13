@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/rentals/"
+title = "VONZUU Rentals"
+version = "1.0.0"
+id = "artifacts/rentals"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/rentals/" ]
+localPort = 18302
+
+[services.development]
+run = "pnpm --filter @workspace/rentals run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/rentals", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/rentals/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18302"
+BASE_PATH = "/rentals/"

@@ -16,6 +16,7 @@ import fleetBookingsRouter from "./fleetBookings";
 import fleetSummaryRouter from "./fleetSummary";
 import fleetBillingRouter from "./fleetBilling";
 import fleetSessionRouter from "./fleetSession";
+import fleetRiderRouter from "./fleetRider";
 
 const router: IRouter = Router();
 
@@ -36,5 +37,6 @@ router.use(fleetPartnerPortalRouter);
 router.use(fleetBookingsRouter);
 router.use(fleetSummaryRouter);
 router.use(fleetBillingRouter);
+router.use(fleetRiderRouter);
 
 export default router;

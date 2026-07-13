@@ -40,17 +40,20 @@ import type {
   FleetSummary,
   GeocodeAddressParams,
   GeocodeResult,
+  GetMyRentalsParams,
   HealthStatus,
   ListBillingNotificationsResult,
   ListBookingsParams,
   ListBusinessesParams,
   ListMaintenanceLogsParams,
+  ListRiderVehiclesParams,
   ListRidesParams,
   ListTripSamplesParams,
   ListVehiclesParams,
   MaintenanceLog,
   MaintenanceLogInput,
   MarkAllBillingNotificationsReadResult,
+  MyRentals,
   OrgRollupSummary,
   OrgSubscription,
   OrgSubscriptionUpdateInput,
@@ -69,6 +72,11 @@ import type {
   Ride,
   RideInput,
   RideUpdateInput,
+  RiderBookingInput,
+  RiderOrg,
+  RiderRideEndInput,
+  RiderRideStartInput,
+  RiderVehicle,
   RoutingCoverageOverview,
   RoutingError,
   SessionInfo,
@@ -3887,6 +3895,541 @@ export const useUpdateBooking = <TError = ErrorType<RoutingError>,
       return useMutation(getUpdateBookingMutationOptions(options));
     }
 
+export const getListRiderOrgsUrl = () => {
+
+
+
+
+  return `/api/rider/orgs`
+}
+
+/**
+ * Public. Returns every leaf organization (a region with no sub-organizations, e.g. one per country) so a rider can pick where they want to rent before browsing vehicles.
+ * @summary List regions a rider can browse
+ */
+export const listRiderOrgs = async ( options?: RequestInit): Promise<RiderOrg[]> => {
+
+  return customFetch<RiderOrg[]>(getListRiderOrgsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListRiderOrgsQueryKey = () => {
+    return [
+    `/api/rider/orgs`
+    ] as const;
+    }
+
+
+export const getListRiderOrgsQueryOptions = <TData = Awaited<ReturnType<typeof listRiderOrgs>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listRiderOrgs>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListRiderOrgsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listRiderOrgs>>> = ({ signal }) => listRiderOrgs({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRiderOrgs>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListRiderOrgsQueryResult = NonNullable<Awaited<ReturnType<typeof listRiderOrgs>>>
+export type ListRiderOrgsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List regions a rider can browse
+ */
+
+export function useListRiderOrgs<TData = Awaited<ReturnType<typeof listRiderOrgs>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listRiderOrgs>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListRiderOrgsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListRiderVehiclesUrl = (params: ListRiderVehiclesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/rider/vehicles?${stringifiedParams}` : `/api/rider/vehicles`
+}
+
+/**
+ * Public. Lists vehicles in the given region, defaulting to only currently-available units, with a rider-friendly price label and whether the vehicle is unlocked instantly or reserved ahead of time.
+ * @summary Browse available vehicles in a region
+ */
+export const listRiderVehicles = async (params: ListRiderVehiclesParams, options?: RequestInit): Promise<RiderVehicle[]> => {
+
+  return customFetch<RiderVehicle[]>(getListRiderVehiclesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListRiderVehiclesQueryKey = (params?: ListRiderVehiclesParams,) => {
+    return [
+    `/api/rider/vehicles`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListRiderVehiclesQueryOptions = <TData = Awaited<ReturnType<typeof listRiderVehicles>>, TError = ErrorType<RoutingError>>(params: ListRiderVehiclesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listRiderVehicles>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListRiderVehiclesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listRiderVehicles>>> = ({ signal }) => listRiderVehicles(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRiderVehicles>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListRiderVehiclesQueryResult = NonNullable<Awaited<ReturnType<typeof listRiderVehicles>>>
+export type ListRiderVehiclesQueryError = ErrorType<RoutingError>
+
+
+/**
+ * @summary Browse available vehicles in a region
+ */
+
+export function useListRiderVehicles<TData = Awaited<ReturnType<typeof listRiderVehicles>>, TError = ErrorType<RoutingError>>(
+ params: ListRiderVehiclesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listRiderVehicles>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListRiderVehiclesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getStartRiderRideUrl = () => {
+
+
+
+
+  return `/api/rider/rides`
+}
+
+/**
+ * @summary Unlock an e-scooter/e-bike and start a ride
+ */
+export const startRiderRide = async (riderRideStartInput: RiderRideStartInput, options?: RequestInit): Promise<Ride> => {
+
+  return customFetch<Ride>(getStartRiderRideUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(riderRideStartInput)
+  }
+);}
+
+
+
+
+
+export const getStartRiderRideMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startRiderRide>>, TError,{data: BodyType<RiderRideStartInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof startRiderRide>>, TError,{data: BodyType<RiderRideStartInput>}, TContext> => {
+
+const mutationKey = ['startRiderRide'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startRiderRide>>, {data: BodyType<RiderRideStartInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  startRiderRide(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StartRiderRideMutationResult = NonNullable<Awaited<ReturnType<typeof startRiderRide>>>
+    export type StartRiderRideMutationBody = BodyType<RiderRideStartInput>
+    export type StartRiderRideMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Unlock an e-scooter/e-bike and start a ride
+ */
+export const useStartRiderRide = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startRiderRide>>, TError,{data: BodyType<RiderRideStartInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof startRiderRide>>,
+        TError,
+        {data: BodyType<RiderRideStartInput>},
+        TContext
+      > => {
+      return useMutation(getStartRiderRideMutationOptions(options));
+    }
+
+export const getEndRiderRideUrl = (id: number,) => {
+
+
+
+
+  return `/api/rider/rides/${id}/end`
+}
+
+/**
+ * Computes the fare server-side from the vehicle's rate plan (unlock fee + per-minute rate x elapsed minutes) rather than trusting a client-supplied amount.
+ * @summary End a ride and settle the fare
+ */
+export const endRiderRide = async (id: number,
+    riderRideEndInput?: RiderRideEndInput, options?: RequestInit): Promise<Ride> => {
+
+  return customFetch<Ride>(getEndRiderRideUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(riderRideEndInput)
+  }
+);}
+
+
+
+
+
+export const getEndRiderRideMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof endRiderRide>>, TError,{id: number;data?: BodyType<RiderRideEndInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof endRiderRide>>, TError,{id: number;data?: BodyType<RiderRideEndInput>}, TContext> => {
+
+const mutationKey = ['endRiderRide'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof endRiderRide>>, {id: number;data?: BodyType<RiderRideEndInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  endRiderRide(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EndRiderRideMutationResult = NonNullable<Awaited<ReturnType<typeof endRiderRide>>>
+    export type EndRiderRideMutationBody = BodyType<RiderRideEndInput> | undefined
+    export type EndRiderRideMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary End a ride and settle the fare
+ */
+export const useEndRiderRide = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof endRiderRide>>, TError,{id: number;data?: BodyType<RiderRideEndInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof endRiderRide>>,
+        TError,
+        {id: number;data?: BodyType<RiderRideEndInput>},
+        TContext
+      > => {
+      return useMutation(getEndRiderRideMutationOptions(options));
+    }
+
+export const getCreateRiderBookingUrl = () => {
+
+
+
+
+  return `/api/rider/bookings`
+}
+
+/**
+ * Public. Rate type and rate are derived automatically from the vehicle's assigned rate plan and the requested window's duration -- the rider only picks the vehicle and dates.
+ * @summary Reserve a car/truck/equipment rental
+ */
+export const createRiderBooking = async (riderBookingInput: RiderBookingInput, options?: RequestInit): Promise<Booking> => {
+
+  return customFetch<Booking>(getCreateRiderBookingUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(riderBookingInput)
+  }
+);}
+
+
+
+
+
+export const getCreateRiderBookingMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createRiderBooking>>, TError,{data: BodyType<RiderBookingInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createRiderBooking>>, TError,{data: BodyType<RiderBookingInput>}, TContext> => {
+
+const mutationKey = ['createRiderBooking'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createRiderBooking>>, {data: BodyType<RiderBookingInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createRiderBooking(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateRiderBookingMutationResult = NonNullable<Awaited<ReturnType<typeof createRiderBooking>>>
+    export type CreateRiderBookingMutationBody = BodyType<RiderBookingInput>
+    export type CreateRiderBookingMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Reserve a car/truck/equipment rental
+ */
+export const useCreateRiderBooking = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createRiderBooking>>, TError,{data: BodyType<RiderBookingInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createRiderBooking>>,
+        TError,
+        {data: BodyType<RiderBookingInput>},
+        TContext
+      > => {
+      return useMutation(getCreateRiderBookingMutationOptions(options));
+    }
+
+export const getCancelRiderBookingUrl = (id: number,) => {
+
+
+
+
+  return `/api/rider/bookings/${id}/cancel`
+}
+
+/**
+ * @summary Cancel a reserved booking
+ */
+export const cancelRiderBooking = async (id: number, options?: RequestInit): Promise<Booking> => {
+
+  return customFetch<Booking>(getCancelRiderBookingUrl(id),
+  {
+    ...options,
+    method: 'PATCH'
+
+
+  }
+);}
+
+
+
+
+
+export const getCancelRiderBookingMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelRiderBooking>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelRiderBooking>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['cancelRiderBooking'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelRiderBooking>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  cancelRiderBooking(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelRiderBookingMutationResult = NonNullable<Awaited<ReturnType<typeof cancelRiderBooking>>>
+
+    export type CancelRiderBookingMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Cancel a reserved booking
+ */
+export const useCancelRiderBooking = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelRiderBooking>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof cancelRiderBooking>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getCancelRiderBookingMutationOptions(options));
+    }
+
+export const getGetMyRentalsUrl = (params: GetMyRentalsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/rider/my-rentals?${stringifiedParams}` : `/api/rider/my-rentals`
+}
+
+/**
+ * Public. Filters by an exact rider/customer display name (case-insensitive).
+ * @summary Get a rider's own rides and bookings
+ */
+export const getMyRentals = async (params: GetMyRentalsParams, options?: RequestInit): Promise<MyRentals> => {
+
+  return customFetch<MyRentals>(getGetMyRentalsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMyRentalsQueryKey = (params?: GetMyRentalsParams,) => {
+    return [
+    `/api/rider/my-rentals`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetMyRentalsQueryOptions = <TData = Awaited<ReturnType<typeof getMyRentals>>, TError = ErrorType<unknown>>(params: GetMyRentalsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMyRentals>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyRentalsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyRentals>>> = ({ signal }) => getMyRentals(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyRentals>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMyRentalsQueryResult = NonNullable<Awaited<ReturnType<typeof getMyRentals>>>
+export type GetMyRentalsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get a rider's own rides and bookings
+ */
+
+export function useGetMyRentals<TData = Awaited<ReturnType<typeof getMyRentals>>, TError = ErrorType<unknown>>(
+ params: GetMyRentalsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMyRentals>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMyRentalsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const getListBillingPlansUrl = () => {
 
 
@@ -4051,7 +4594,7 @@ export const getUpdateOrgSubscriptionUrl = (orgId: number,) => {
 }
 
 /**
- * Head-office admin only. Used to record a plan change or manually mark an org active/suspended based on the payment provider's state until a live provider is connected and webhooks take over.
+ * Head-office admins may update any field for any org in their reach -- plan, status, cancel-at-period-end, or notes -- to record a plan change or manually mark an org active/suspended based on the payment provider's state until a live provider is connected and webhooks take over. A regional org's own admin may self-serve a plan change for their own org (planId only); status, cancellation, and notes remain head-office only.
  * @summary Update an organization's subscription (plan/status/notes)
  */
 export const updateOrgSubscription = async (orgId: number,

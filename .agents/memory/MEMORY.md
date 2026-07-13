@@ -11,3 +11,5 @@
 - [Category-specific vehicle fields via JSONB attributes](vehicle-attributes-jsonb.md) — per-category vehicle fields live in a JSONB `attributes` column + app-code validation, not new columns per attribute.
 - [Stale/missing package symlinks in a workspace member's node_modules](pnpm-stale-package-symlinks.md) — a dep's symlink can go missing for just one package even with an up-to-date lockfile; try `pnpm install` before chasing a resolver bug.
 - [In-app notifications for billing dunning](in-app-dunning-notifications.md) — per-recipient notification rows are an acceptable "real" dunning channel when no email provider is connected; keep a sweep job for time-based escalation.
+- [Public rider-facing API alongside staff backend](rider-facing-public-api-pattern.md) — add a separate unauthenticated route tag reusing existing tables; derive org/price/fare server-side, never trust client input.
+- [React Query cache key mismatch](react-query-cache-key-mismatch.md) — invalidateQueries with a hand-typed key silently no-ops; always use the generated getXQueryKey helper.
