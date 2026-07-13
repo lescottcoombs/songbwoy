@@ -28,6 +28,10 @@ tags:
     description: Fleet maintenance logs and alerts
   - name: fleet-rides
     description: Fleet ride/trip history
+  - name: fleet-billing
+    description: >
+      Platform subscription billing -- what an organization pays to use the fleet-manager
+      software itself, separate from ride/rental fares its own operations collect.
 paths:
   /healthz:
     get:
@@ -1356,6 +1360,182 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RoutingError"
+  /fleet/billing/plans:
+    get:
+      operationId: listBillingPlans
+      tags: [fleet-billing]
+      summary: List available platform subscription plans
+      responses:
+        "200":
+          description: Plans
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BillingPlan"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/billing/subscriptions:
+    get:
+      operationId: listOrgSubscriptions
+      tags: [fleet-billing]
+      summary: List platform subscription status for visible organizations
+      description: >
+        Head-office-level staff see every descendant org's subscription (auto-provisioned as
+        "trialing" the first time an org is seen here); regional staff see just their own org.
+      responses:
+        "200":
+          description: Subscriptions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OrgSubscription"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/billing/subscriptions/{orgId}:
+    patch:
+      operationId: updateOrgSubscription
+      tags: [fleet-billing]
+      summary: Update an organization's subscription (plan/status/notes)
+      description: >
+        Head-office admin only. Used to record a plan change or manually mark an org
+        active/suspended based on the payment provider's state until a live provider is
+        connected and webhooks take over.
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrgSubscriptionUpdateInput"
+      responses:
+        "200":
+          description: Subscription updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrgSubscription"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "403":
+          description: Not head-office admin, or org is outside the caller's reach
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "404":
+          description: Organization not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/billing/subscriptions/{orgId}/events:
+    get:
+      operationId: listBillingEvents
+      tags: [fleet-billing]
+      summary: List billing lifecycle events for an organization
+      description: >
+        Most-recent-first ledger of subscription events -- manual head-office actions today, and
+        payment-provider webhook events once a provider is connected.
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Billing events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BillingEvent"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "403":
+          description: Org is outside the caller's reach
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/billing/webhook:
+    post:
+      operationId: receiveBillingWebhook
+      tags: [fleet-billing]
+      summary: Receive a subscription lifecycle event from a payment provider
+      description: >
+        Provider-agnostic placeholder for webhook-driven status sync. Disabled (503) until
+        BILLING_WEBHOOK_SECRET is configured, since no live payment provider is wired up yet --
+        once one is connected, its webhook events can be adapted into this same shape.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BillingWebhookInput"
+      responses:
+        "200":
+          description: Event processed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BillingEvent"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "401":
+          description: Missing or incorrect webhook secret
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "404":
+          description: Organization not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "503":
+          description: Webhook not configured (no BILLING_WEBHOOK_SECRET set)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
 components:
   schemas:
     HealthStatus:
@@ -2376,4 +2556,123 @@ components:
           items:
             $ref: "#/components/schemas/OrgFleetSummary"
       required: [combined, byOrg]
+    BillingInterval:
+      type: string
+      enum: [month, year]
+    SubscriptionStatus:
+      type: string
+      enum: [trialing, active, past_due, suspended, canceled]
+    BillingPlan:
+      type: object
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        name:
+          type: string
+        priceCents:
+          type: integer
+        billingInterval:
+          $ref: "#/components/schemas/BillingInterval"
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, code, name, priceCents, billingInterval, isActive, createdAt]
+    OrgSubscription:
+      type: object
+      properties:
+        id:
+          type: integer
+        orgId:
+          type: integer
+        orgName:
+          type: string
+        plan:
+          $ref: "#/components/schemas/BillingPlan"
+        status:
+          $ref: "#/components/schemas/SubscriptionStatus"
+        currentPeriodStart:
+          type: string
+          format: date-time
+        currentPeriodEnd:
+          type: ["string", "null"]
+          format: date-time
+        cancelAtPeriodEnd:
+          type: boolean
+        externalCustomerId:
+          type: ["string", "null"]
+        externalSubscriptionId:
+          type: ["string", "null"]
+        lastPaymentStatus:
+          type: ["string", "null"]
+        lastPaymentAt:
+          type: ["string", "null"]
+          format: date-time
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        [id, orgId, orgName, plan, status, currentPeriodStart, currentPeriodEnd, cancelAtPeriodEnd,
+         externalCustomerId, externalSubscriptionId, lastPaymentStatus, lastPaymentAt, notes,
+         createdAt, updatedAt]
+    OrgSubscriptionUpdateInput:
+      type: object
+      properties:
+        planId:
+          type: integer
+        status:
+          $ref: "#/components/schemas/SubscriptionStatus"
+        cancelAtPeriodEnd:
+          type: boolean
+        notes:
+          type: ["string", "null"]
+      description: At least one field must be provided.
+    BillingEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+        orgId:
+          type: integer
+        eventType:
+          type: string
+        message:
+          type: string
+        source:
+          type: string
+          enum: [manual, webhook]
+        occurredAt:
+          type: string
+          format: date-time
+      required: [id, orgId, eventType, message, source, occurredAt]
+    BillingWebhookInput:
+      type: object
+      description: >
+        Generic shape a real provider's webhook payload can be adapted into. `orgId` is resolved
+        either directly or by looking up `externalSubscriptionId` against a previously-linked
+        subscription.
+      properties:
+        orgId:
+          type: integer
+        externalSubscriptionId:
+          type: string
+        externalCustomerId:
+          type: string
+        eventType:
+          type: string
+          enum:
+            [subscription_created, payment_succeeded, payment_failed, subscription_cancelled]
+        status:
+          $ref: "#/components/schemas/SubscriptionStatus"
+        message:
+          type: string
+      required: [eventType, message]
 

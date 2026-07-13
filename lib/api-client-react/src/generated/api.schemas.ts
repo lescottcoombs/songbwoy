@@ -848,6 +848,109 @@ export interface OrgRollupSummary {
   byOrg: OrgFleetSummary[];
 }
 
+export type BillingInterval = typeof BillingInterval[keyof typeof BillingInterval];
+
+
+export const BillingInterval = {
+  month: 'month',
+  year: 'year',
+} as const;
+
+export type SubscriptionStatus = typeof SubscriptionStatus[keyof typeof SubscriptionStatus];
+
+
+export const SubscriptionStatus = {
+  trialing: 'trialing',
+  active: 'active',
+  past_due: 'past_due',
+  suspended: 'suspended',
+  canceled: 'canceled',
+} as const;
+
+export interface BillingPlan {
+  id: number;
+  code: string;
+  name: string;
+  priceCents: number;
+  billingInterval: BillingInterval;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface OrgSubscription {
+  id: number;
+  orgId: number;
+  orgName: string;
+  plan: BillingPlan;
+  status: SubscriptionStatus;
+  currentPeriodStart: string;
+  /** @nullable */
+  currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+  /** @nullable */
+  externalCustomerId: string | null;
+  /** @nullable */
+  externalSubscriptionId: string | null;
+  /** @nullable */
+  lastPaymentStatus: string | null;
+  /** @nullable */
+  lastPaymentAt: string | null;
+  /** @nullable */
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * At least one field must be provided.
+ */
+export interface OrgSubscriptionUpdateInput {
+  planId?: number;
+  status?: SubscriptionStatus;
+  cancelAtPeriodEnd?: boolean;
+  /** @nullable */
+  notes?: string | null;
+}
+
+export type BillingEventSource = typeof BillingEventSource[keyof typeof BillingEventSource];
+
+
+export const BillingEventSource = {
+  manual: 'manual',
+  webhook: 'webhook',
+} as const;
+
+export interface BillingEvent {
+  id: number;
+  orgId: number;
+  eventType: string;
+  message: string;
+  source: BillingEventSource;
+  occurredAt: string;
+}
+
+export type BillingWebhookInputEventType = typeof BillingWebhookInputEventType[keyof typeof BillingWebhookInputEventType];
+
+
+export const BillingWebhookInputEventType = {
+  subscription_created: 'subscription_created',
+  payment_succeeded: 'payment_succeeded',
+  payment_failed: 'payment_failed',
+  subscription_cancelled: 'subscription_cancelled',
+} as const;
+
+/**
+ * Generic shape a real provider's webhook payload can be adapted into. `orgId` is resolved either directly or by looking up `externalSubscriptionId` against a previously-linked subscription.
+ */
+export interface BillingWebhookInput {
+  orgId?: number;
+  externalSubscriptionId?: string;
+  externalCustomerId?: string;
+  eventType: BillingWebhookInputEventType;
+  status?: SubscriptionStatus;
+  message: string;
+}
+
 export type GeocodeAddressParams = {
 /**
  * @minLength 2

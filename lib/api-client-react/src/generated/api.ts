@@ -21,6 +21,9 @@ import type {
 
 import type {
   Alert,
+  BillingEvent,
+  BillingPlan,
+  BillingWebhookInput,
   Booking,
   BookingInput,
   BookingUpdateInput,
@@ -44,6 +47,8 @@ import type {
   MaintenanceLog,
   MaintenanceLogInput,
   OrgRollupSummary,
+  OrgSubscription,
+  OrgSubscriptionUpdateInput,
   Organization,
   OrganizationInput,
   Partner,
@@ -3269,5 +3274,383 @@ export const useUpdateBooking = <TError = ErrorType<RoutingError>,
         TContext
       > => {
       return useMutation(getUpdateBookingMutationOptions(options));
+    }
+
+export const getListBillingPlansUrl = () => {
+
+
+
+
+  return `/api/fleet/billing/plans`
+}
+
+/**
+ * @summary List available platform subscription plans
+ */
+export const listBillingPlans = async ( options?: RequestInit): Promise<BillingPlan[]> => {
+
+  return customFetch<BillingPlan[]>(getListBillingPlansUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListBillingPlansQueryKey = () => {
+    return [
+    `/api/fleet/billing/plans`
+    ] as const;
+    }
+
+
+export const getListBillingPlansQueryOptions = <TData = Awaited<ReturnType<typeof listBillingPlans>>, TError = ErrorType<RoutingError>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listBillingPlans>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListBillingPlansQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listBillingPlans>>> = ({ signal }) => listBillingPlans({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listBillingPlans>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListBillingPlansQueryResult = NonNullable<Awaited<ReturnType<typeof listBillingPlans>>>
+export type ListBillingPlansQueryError = ErrorType<RoutingError>
+
+
+/**
+ * @summary List available platform subscription plans
+ */
+
+export function useListBillingPlans<TData = Awaited<ReturnType<typeof listBillingPlans>>, TError = ErrorType<RoutingError>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listBillingPlans>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListBillingPlansQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListOrgSubscriptionsUrl = () => {
+
+
+
+
+  return `/api/fleet/billing/subscriptions`
+}
+
+/**
+ * Head-office-level staff see every descendant org's subscription (auto-provisioned as "trialing" the first time an org is seen here); regional staff see just their own org.
+ * @summary List platform subscription status for visible organizations
+ */
+export const listOrgSubscriptions = async ( options?: RequestInit): Promise<OrgSubscription[]> => {
+
+  return customFetch<OrgSubscription[]>(getListOrgSubscriptionsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListOrgSubscriptionsQueryKey = () => {
+    return [
+    `/api/fleet/billing/subscriptions`
+    ] as const;
+    }
+
+
+export const getListOrgSubscriptionsQueryOptions = <TData = Awaited<ReturnType<typeof listOrgSubscriptions>>, TError = ErrorType<RoutingError>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listOrgSubscriptions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListOrgSubscriptionsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listOrgSubscriptions>>> = ({ signal }) => listOrgSubscriptions({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listOrgSubscriptions>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListOrgSubscriptionsQueryResult = NonNullable<Awaited<ReturnType<typeof listOrgSubscriptions>>>
+export type ListOrgSubscriptionsQueryError = ErrorType<RoutingError>
+
+
+/**
+ * @summary List platform subscription status for visible organizations
+ */
+
+export function useListOrgSubscriptions<TData = Awaited<ReturnType<typeof listOrgSubscriptions>>, TError = ErrorType<RoutingError>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listOrgSubscriptions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListOrgSubscriptionsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateOrgSubscriptionUrl = (orgId: number,) => {
+
+
+
+
+  return `/api/fleet/billing/subscriptions/${orgId}`
+}
+
+/**
+ * Head-office admin only. Used to record a plan change or manually mark an org active/suspended based on the payment provider's state until a live provider is connected and webhooks take over.
+ * @summary Update an organization's subscription (plan/status/notes)
+ */
+export const updateOrgSubscription = async (orgId: number,
+    orgSubscriptionUpdateInput: OrgSubscriptionUpdateInput, options?: RequestInit): Promise<OrgSubscription> => {
+
+  return customFetch<OrgSubscription>(getUpdateOrgSubscriptionUrl(orgId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(orgSubscriptionUpdateInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateOrgSubscriptionMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOrgSubscription>>, TError,{orgId: number;data: BodyType<OrgSubscriptionUpdateInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateOrgSubscription>>, TError,{orgId: number;data: BodyType<OrgSubscriptionUpdateInput>}, TContext> => {
+
+const mutationKey = ['updateOrgSubscription'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateOrgSubscription>>, {orgId: number;data: BodyType<OrgSubscriptionUpdateInput>}> = (props) => {
+          const {orgId,data} = props ?? {};
+
+          return  updateOrgSubscription(orgId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateOrgSubscriptionMutationResult = NonNullable<Awaited<ReturnType<typeof updateOrgSubscription>>>
+    export type UpdateOrgSubscriptionMutationBody = BodyType<OrgSubscriptionUpdateInput>
+    export type UpdateOrgSubscriptionMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Update an organization's subscription (plan/status/notes)
+ */
+export const useUpdateOrgSubscription = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOrgSubscription>>, TError,{orgId: number;data: BodyType<OrgSubscriptionUpdateInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateOrgSubscription>>,
+        TError,
+        {orgId: number;data: BodyType<OrgSubscriptionUpdateInput>},
+        TContext
+      > => {
+      return useMutation(getUpdateOrgSubscriptionMutationOptions(options));
+    }
+
+export const getListBillingEventsUrl = (orgId: number,) => {
+
+
+
+
+  return `/api/fleet/billing/subscriptions/${orgId}/events`
+}
+
+/**
+ * Most-recent-first ledger of subscription events -- manual head-office actions today, and payment-provider webhook events once a provider is connected.
+ * @summary List billing lifecycle events for an organization
+ */
+export const listBillingEvents = async (orgId: number, options?: RequestInit): Promise<BillingEvent[]> => {
+
+  return customFetch<BillingEvent[]>(getListBillingEventsUrl(orgId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListBillingEventsQueryKey = (orgId: number,) => {
+    return [
+    `/api/fleet/billing/subscriptions/${orgId}/events`
+    ] as const;
+    }
+
+
+export const getListBillingEventsQueryOptions = <TData = Awaited<ReturnType<typeof listBillingEvents>>, TError = ErrorType<RoutingError>>(orgId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listBillingEvents>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListBillingEventsQueryKey(orgId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listBillingEvents>>> = ({ signal }) => listBillingEvents(orgId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listBillingEvents>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListBillingEventsQueryResult = NonNullable<Awaited<ReturnType<typeof listBillingEvents>>>
+export type ListBillingEventsQueryError = ErrorType<RoutingError>
+
+
+/**
+ * @summary List billing lifecycle events for an organization
+ */
+
+export function useListBillingEvents<TData = Awaited<ReturnType<typeof listBillingEvents>>, TError = ErrorType<RoutingError>>(
+ orgId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listBillingEvents>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListBillingEventsQueryOptions(orgId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getReceiveBillingWebhookUrl = () => {
+
+
+
+
+  return `/api/fleet/billing/webhook`
+}
+
+/**
+ * Provider-agnostic placeholder for webhook-driven status sync. Disabled (503) until BILLING_WEBHOOK_SECRET is configured, since no live payment provider is wired up yet -- once one is connected, its webhook events can be adapted into this same shape.
+ * @summary Receive a subscription lifecycle event from a payment provider
+ */
+export const receiveBillingWebhook = async (billingWebhookInput: BillingWebhookInput, options?: RequestInit): Promise<BillingEvent> => {
+
+  return customFetch<BillingEvent>(getReceiveBillingWebhookUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(billingWebhookInput)
+  }
+);}
+
+
+
+
+
+export const getReceiveBillingWebhookMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof receiveBillingWebhook>>, TError,{data: BodyType<BillingWebhookInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof receiveBillingWebhook>>, TError,{data: BodyType<BillingWebhookInput>}, TContext> => {
+
+const mutationKey = ['receiveBillingWebhook'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof receiveBillingWebhook>>, {data: BodyType<BillingWebhookInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  receiveBillingWebhook(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReceiveBillingWebhookMutationResult = NonNullable<Awaited<ReturnType<typeof receiveBillingWebhook>>>
+    export type ReceiveBillingWebhookMutationBody = BodyType<BillingWebhookInput>
+    export type ReceiveBillingWebhookMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Receive a subscription lifecycle event from a payment provider
+ */
+export const useReceiveBillingWebhook = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof receiveBillingWebhook>>, TError,{data: BodyType<BillingWebhookInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof receiveBillingWebhook>>,
+        TError,
+        {data: BodyType<BillingWebhookInput>},
+        TContext
+      > => {
+      return useMutation(getReceiveBillingWebhookMutationOptions(options));
     }
 

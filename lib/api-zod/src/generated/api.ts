@@ -1575,3 +1575,134 @@ export const UpdateBookingResponse = zod.object({
 })
 
 
+/**
+ * @summary List available platform subscription plans
+ */
+export const ListBillingPlansResponseItem = zod.object({
+  "id": zod.number(),
+  "code": zod.string(),
+  "name": zod.string(),
+  "priceCents": zod.number(),
+  "billingInterval": zod.enum(['month', 'year']),
+  "isActive": zod.boolean(),
+  "createdAt": zod.coerce.date()
+})
+export const ListBillingPlansResponse = zod.array(ListBillingPlansResponseItem)
+
+
+/**
+ * Head-office-level staff see every descendant org's subscription (auto-provisioned as "trialing" the first time an org is seen here); regional staff see just their own org.
+ * @summary List platform subscription status for visible organizations
+ */
+export const ListOrgSubscriptionsResponseItem = zod.object({
+  "id": zod.number(),
+  "orgId": zod.number(),
+  "orgName": zod.string(),
+  "plan": zod.object({
+  "id": zod.number(),
+  "code": zod.string(),
+  "name": zod.string(),
+  "priceCents": zod.number(),
+  "billingInterval": zod.enum(['month', 'year']),
+  "isActive": zod.boolean(),
+  "createdAt": zod.coerce.date()
+}),
+  "status": zod.enum(['trialing', 'active', 'past_due', 'suspended', 'canceled']),
+  "currentPeriodStart": zod.coerce.date(),
+  "currentPeriodEnd": zod.coerce.date().nullable(),
+  "cancelAtPeriodEnd": zod.boolean(),
+  "externalCustomerId": zod.string().nullable(),
+  "externalSubscriptionId": zod.string().nullable(),
+  "lastPaymentStatus": zod.string().nullable(),
+  "lastPaymentAt": zod.coerce.date().nullable(),
+  "notes": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+export const ListOrgSubscriptionsResponse = zod.array(ListOrgSubscriptionsResponseItem)
+
+
+/**
+ * Head-office admin only. Used to record a plan change or manually mark an org active/suspended based on the payment provider's state until a live provider is connected and webhooks take over.
+ * @summary Update an organization's subscription (plan/status/notes)
+ */
+export const UpdateOrgSubscriptionParams = zod.object({
+  "orgId": zod.coerce.number()
+})
+
+export const UpdateOrgSubscriptionBody = zod.object({
+  "planId": zod.number().optional(),
+  "status": zod.enum(['trialing', 'active', 'past_due', 'suspended', 'canceled']).optional(),
+  "cancelAtPeriodEnd": zod.boolean().optional(),
+  "notes": zod.string().nullish()
+}).describe('At least one field must be provided.')
+
+export const UpdateOrgSubscriptionResponse = zod.object({
+  "id": zod.number(),
+  "orgId": zod.number(),
+  "orgName": zod.string(),
+  "plan": zod.object({
+  "id": zod.number(),
+  "code": zod.string(),
+  "name": zod.string(),
+  "priceCents": zod.number(),
+  "billingInterval": zod.enum(['month', 'year']),
+  "isActive": zod.boolean(),
+  "createdAt": zod.coerce.date()
+}),
+  "status": zod.enum(['trialing', 'active', 'past_due', 'suspended', 'canceled']),
+  "currentPeriodStart": zod.coerce.date(),
+  "currentPeriodEnd": zod.coerce.date().nullable(),
+  "cancelAtPeriodEnd": zod.boolean(),
+  "externalCustomerId": zod.string().nullable(),
+  "externalSubscriptionId": zod.string().nullable(),
+  "lastPaymentStatus": zod.string().nullable(),
+  "lastPaymentAt": zod.coerce.date().nullable(),
+  "notes": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * Most-recent-first ledger of subscription events -- manual head-office actions today, and payment-provider webhook events once a provider is connected.
+ * @summary List billing lifecycle events for an organization
+ */
+export const ListBillingEventsParams = zod.object({
+  "orgId": zod.coerce.number()
+})
+
+export const ListBillingEventsResponseItem = zod.object({
+  "id": zod.number(),
+  "orgId": zod.number(),
+  "eventType": zod.string(),
+  "message": zod.string(),
+  "source": zod.enum(['manual', 'webhook']),
+  "occurredAt": zod.coerce.date()
+})
+export const ListBillingEventsResponse = zod.array(ListBillingEventsResponseItem)
+
+
+/**
+ * Provider-agnostic placeholder for webhook-driven status sync. Disabled (503) until BILLING_WEBHOOK_SECRET is configured, since no live payment provider is wired up yet -- once one is connected, its webhook events can be adapted into this same shape.
+ * @summary Receive a subscription lifecycle event from a payment provider
+ */
+export const ReceiveBillingWebhookBody = zod.object({
+  "orgId": zod.number().optional(),
+  "externalSubscriptionId": zod.string().optional(),
+  "externalCustomerId": zod.string().optional(),
+  "eventType": zod.enum(['subscription_created', 'payment_succeeded', 'payment_failed', 'subscription_cancelled']),
+  "status": zod.enum(['trialing', 'active', 'past_due', 'suspended', 'canceled']).optional(),
+  "message": zod.string()
+}).describe('Generic shape a real provider\'s webhook payload can be adapted into. `orgId` is resolved either directly or by looking up `externalSubscriptionId` against a previously-linked subscription.\n')
+
+export const ReceiveBillingWebhookResponse = zod.object({
+  "id": zod.number(),
+  "orgId": zod.number(),
+  "eventType": zod.string(),
+  "message": zod.string(),
+  "source": zod.enum(['manual', 'webhook']),
+  "occurredAt": zod.coerce.date()
+})
+
+

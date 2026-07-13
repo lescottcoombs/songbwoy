@@ -18,7 +18,8 @@ import {
   Building2,
   ChevronsUpDown,
   CalendarClock,
-  Handshake
+  Handshake,
+  CreditCard
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -184,6 +185,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
                   isActive={location.startsWith("/organizations")}
                 />
               )}
+              <SidebarItem
+                icon={<CreditCard size={18} />}
+                label="Billing"
+                href="/billing"
+                isActive={location.startsWith("/billing")}
+              />
             </>
           )}
         </div>

@@ -31,6 +31,10 @@ import {
   useListBookings,
   useCreateBooking,
   useUpdateBooking,
+  useListBillingPlans,
+  useListOrgSubscriptions,
+  useUpdateOrgSubscription,
+  useListBillingEvents,
   getListOrganizationsQueryKey,
   getGetOrganizationsRollupSummaryQueryKey,
   getGetFleetSummaryQueryKey,
@@ -43,7 +47,10 @@ import {
   getListAlertsQueryKey,
   getListRidesQueryKey,
   getListPartnersQueryKey,
-  getListBookingsQueryKey
+  getListBookingsQueryKey,
+  getListBillingPlansQueryKey,
+  getListOrgSubscriptionsQueryKey,
+  getListBillingEventsQueryKey
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -81,6 +88,10 @@ export {
   useListBookings,
   useCreateBooking,
   useUpdateBooking,
+  useListBillingPlans,
+  useListOrgSubscriptions,
+  useUpdateOrgSubscription,
+  useListBillingEvents,
   
   getListOrganizationsQueryKey,
   getGetOrganizationsRollupSummaryQueryKey,
@@ -94,7 +105,10 @@ export {
   getListAlertsQueryKey,
   getListRidesQueryKey,
   getListPartnersQueryKey,
-  getListBookingsQueryKey
+  getListBookingsQueryKey,
+  getListBillingPlansQueryKey,
+  getListOrgSubscriptionsQueryKey,
+  getListBillingEventsQueryKey
 };
 
 // Also export a centralized permission checker hook
@@ -120,5 +134,7 @@ export function usePermissions() {
     canUpdateVehicleState: role === 'admin' || role === 'ops' || role === 'mechanic',
     // Only admins can create sub-organizations or move staff between orgs
     canManageOrganizations: role === 'admin',
+    // Platform subscription billing is head-office admin territory only
+    canManageBilling: role === 'admin',
   };
 }

@@ -28,3 +28,4 @@ export * from "./maintenanceLogs";
 export * from "./rides";
 export * from "./partners";
 export * from "./bookings";
+export * from "./billing";
