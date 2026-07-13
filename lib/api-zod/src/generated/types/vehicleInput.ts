@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { VehicleCategory } from './vehicleCategory';
+import type { VehicleInputAttributes } from './vehicleInputAttributes';
 import type { VehicleOwnership } from './vehicleOwnership';
 import type { VehicleStatus } from './vehicleStatus';
 
@@ -39,17 +40,8 @@ export interface VehicleInput {
      * @nullable
      */
   partnerId?: number | null;
-  /**
-     * Cars/trucks only.
-     * @nullable
-     */
-  licensePlate?: string | null;
-  /**
-     * Optional per-vehicle daily rate override for cars/trucks/equipment.
-     * @minimum 0
-     * @nullable
-     */
-  dailyRate?: number | null;
+  /** Category-specific fields (e.g. licensePlate/dailyRate for car/truck/equipment). Which keys are valid -- and their types -- vary by category and are enforced server-side, not by this schema, so new attributes can be added without an API contract change. */
+  attributes?: VehicleInputAttributes;
   /** @nullable */
   ratePlanId?: number | null;
 }

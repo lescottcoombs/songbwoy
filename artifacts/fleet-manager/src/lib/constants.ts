@@ -71,3 +71,29 @@ export const LABELS = {
 
 export const BOOKABLE_CATEGORIES = ["car", "truck", "equipment"] as const;
 export const RIDE_CATEGORIES = ["escooter", "ebike"] as const;
+
+// Which category-specific `attributes` keys apply to each vehicle category, and how to
+// present/edit them. Adding a new attribute (e.g. VIN, cargo capacity) is just a new entry
+// here + a matching entry in the API server's vehicleAttributes.ts -- no schema migration.
+export type VehicleAttributeFieldDef = {
+  key: string;
+  label: string;
+  type: "text" | "number";
+  placeholder?: string;
+};
+
+export const VEHICLE_ATTRIBUTE_FIELDS: Record<string, VehicleAttributeFieldDef[]> = {
+  escooter: [],
+  ebike: [],
+  car: [
+    { key: "licensePlate", label: "License Plate", type: "text", placeholder: "e.g. PJ-4521" },
+    { key: "dailyRate", label: "Daily Rate Override ($)", type: "number", placeholder: "Uses rate plan if blank" },
+  ],
+  truck: [
+    { key: "licensePlate", label: "License Plate", type: "text", placeholder: "e.g. PJ-4521" },
+    { key: "dailyRate", label: "Daily Rate Override ($)", type: "number", placeholder: "Uses rate plan if blank" },
+  ],
+  equipment: [
+    { key: "dailyRate", label: "Daily Rate Override ($)", type: "number", placeholder: "Uses rate plan if blank" },
+  ],
+};

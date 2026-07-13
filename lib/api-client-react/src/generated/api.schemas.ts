@@ -396,6 +396,11 @@ export interface ZonePoint {
   lng: number;
 }
 
+/**
+ * Category-specific fields (e.g. licensePlate/dailyRate for car/truck/equipment). Which keys are valid -- and their types -- vary by category and are enforced server-side, not by this schema, so new attributes can be added without an API contract change.
+ */
+export type VehicleInputAttributes = {[key: string]: string | number | boolean | null};
+
 export interface VehicleInput {
   /**
      * Short unit label painted/stickered on the scooter, e.g. "SCT-014".
@@ -426,20 +431,16 @@ export interface VehicleInput {
      * @nullable
      */
   partnerId?: number | null;
-  /**
-     * Cars/trucks only.
-     * @nullable
-     */
-  licensePlate?: string | null;
-  /**
-     * Optional per-vehicle daily rate override for cars/trucks/equipment.
-     * @minimum 0
-     * @nullable
-     */
-  dailyRate?: number | null;
+  /** Category-specific fields (e.g. licensePlate/dailyRate for car/truck/equipment). Which keys are valid -- and their types -- vary by category and are enforced server-side, not by this schema, so new attributes can be added without an API contract change. */
+  attributes?: VehicleInputAttributes;
   /** @nullable */
   ratePlanId?: number | null;
 }
+
+/**
+ * Category-specific fields (e.g. licensePlate/dailyRate for car/truck/equipment).
+ */
+export type BulkVehicleRowAttributes = {[key: string]: string | number | boolean | null};
 
 /**
  * One row of a partner's fleet CSV. Always created as ownership "partner" for the request's partnerId, status "available", and locked true -- a coordinator uploading hundreds of rows shouldn't have to set per-row fields that only matter operationally after the vehicle is live. lat/lng default to the org's existing fleet centroid when omitted, since a bulk plate-and-rate-card export rarely includes GPS coordinates.
@@ -448,13 +449,8 @@ export interface BulkVehicleRow {
   /** @minLength 1 */
   code: string;
   category: VehicleCategory;
-  /** @nullable */
-  licensePlate?: string | null;
-  /**
-     * @minimum 0
-     * @nullable
-     */
-  dailyRate?: number | null;
+  /** Category-specific fields (e.g. licensePlate/dailyRate for car/truck/equipment). */
+  attributes?: BulkVehicleRowAttributes;
   /**
      * @minimum 0
      * @maximum 100
@@ -512,6 +508,11 @@ export interface BulkVehicleImportResponse {
   errors: BulkVehicleImportRowError[];
 }
 
+/**
+ * Category-specific fields (e.g. licensePlate/dailyRate for car/truck/equipment).
+ */
+export type VehicleUpdateInputAttributes = {[key: string]: string | number | boolean | null};
+
 export interface VehicleUpdateInput {
   /** @minLength 1 */
   code?: string;
@@ -536,13 +537,8 @@ export interface VehicleUpdateInput {
   ownership?: VehicleOwnership;
   /** @nullable */
   partnerId?: number | null;
-  /** @nullable */
-  licensePlate?: string | null;
-  /**
-     * @minimum 0
-     * @nullable
-     */
-  dailyRate?: number | null;
+  /** Category-specific fields (e.g. licensePlate/dailyRate for car/truck/equipment). */
+  attributes?: VehicleUpdateInputAttributes;
   /** @nullable */
   ratePlanId?: number | null;
 }
@@ -902,14 +898,14 @@ export const PartnerPortalVehicleStatus = {
   out_of_service: 'out_of_service',
 } as const;
 
+/**
+ * Category-specific fields the partner may keep current (e.g. licensePlate/dailyRate). Server-side validation restricts which keys a partner may set.
+ */
+export type PartnerPortalVehicleUpdateInputAttributes = {[key: string]: string | number | boolean | null};
+
 export interface PartnerPortalVehicleUpdateInput {
-  /** @nullable */
-  licensePlate?: string | null;
-  /**
-     * @minimum 0
-     * @nullable
-     */
-  dailyRate?: number | null;
+  /** Category-specific fields the partner may keep current (e.g. licensePlate/dailyRate). Server-side validation restricts which keys a partner may set. */
+  attributes?: PartnerPortalVehicleUpdateInputAttributes;
   status?: PartnerPortalVehicleStatus;
 }
 

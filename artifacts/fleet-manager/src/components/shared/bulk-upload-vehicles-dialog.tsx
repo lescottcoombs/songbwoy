@@ -127,8 +127,10 @@ export function BulkUploadVehiclesDialog({ open, onOpenChange, partners }: {
           vehicles: validRows.map((r) => ({
             code: r.code,
             category: r.category as VehicleCategory,
-            licensePlate: r.licensePlate,
-            dailyRate: r.dailyRate,
+            attributes: {
+              ...(r.licensePlate != null ? { licensePlate: r.licensePlate } : {}),
+              ...(r.dailyRate != null ? { dailyRate: r.dailyRate } : {}),
+            },
             batteryPercent: r.batteryPercent,
             ratePlanId: r.ratePlanId,
           })),

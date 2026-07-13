@@ -691,8 +691,6 @@ export const listVehiclesResponseOneLatMax = 90;
 export const listVehiclesResponseOneLngMin = -180;
 export const listVehiclesResponseOneLngMax = 180;
 
-export const listVehiclesResponseOneDailyRateMin = 0;
-
 
 
 export const ListVehiclesResponseItem = zod.object({
@@ -705,8 +703,7 @@ export const ListVehiclesResponseItem = zod.object({
   "locked": zod.boolean(),
   "ownership": zod.enum(['in_house', 'partner']).describe('Whether this asset is the org\'s own in-house fleet or supplied by an external partner.'),
   "partnerId": zod.number().nullish().describe('Required when ownership is \"partner\"; must be null when \"in_house\".'),
-  "licensePlate": zod.string().nullish().describe('Cars\/trucks only.'),
-  "dailyRate": zod.number().min(listVehiclesResponseOneDailyRateMin).nullish().describe('Optional per-vehicle daily rate override for cars\/trucks\/equipment.'),
+  "attributes": zod.record(zod.string(), zod.union([zod.string(),zod.number(),zod.boolean()]).nullable()).optional().describe('Category-specific fields (e.g. licensePlate\/dailyRate for car\/truck\/equipment). Which keys are valid -- and their types -- vary by category and are enforced server-side, not by this schema, so new attributes can be added without an API contract change.\n'),
   "ratePlanId": zod.number().nullish()
 }).and(zod.object({
   "id": zod.number(),
@@ -732,8 +729,6 @@ export const createVehicleBodyLatMax = 90;
 export const createVehicleBodyLngMin = -180;
 export const createVehicleBodyLngMax = 180;
 
-export const createVehicleBodyDailyRateMin = 0;
-
 
 
 export const CreateVehicleBody = zod.object({
@@ -746,8 +741,7 @@ export const CreateVehicleBody = zod.object({
   "locked": zod.boolean(),
   "ownership": zod.enum(['in_house', 'partner']).describe('Whether this asset is the org\'s own in-house fleet or supplied by an external partner.'),
   "partnerId": zod.number().nullish().describe('Required when ownership is \"partner\"; must be null when \"in_house\".'),
-  "licensePlate": zod.string().nullish().describe('Cars\/trucks only.'),
-  "dailyRate": zod.number().min(createVehicleBodyDailyRateMin).nullish().describe('Optional per-vehicle daily rate override for cars\/trucks\/equipment.'),
+  "attributes": zod.record(zod.string(), zod.union([zod.string(),zod.number(),zod.boolean()]).nullable()).optional().describe('Category-specific fields (e.g. licensePlate\/dailyRate for car\/truck\/equipment). Which keys are valid -- and their types -- vary by category and are enforced server-side, not by this schema, so new attributes can be added without an API contract change.\n'),
   "ratePlanId": zod.number().nullish()
 })
 
@@ -761,8 +755,6 @@ export const createVehicleResponseOneLatMax = 90;
 export const createVehicleResponseOneLngMin = -180;
 export const createVehicleResponseOneLngMax = 180;
 
-export const createVehicleResponseOneDailyRateMin = 0;
-
 
 
 export const CreateVehicleResponse = zod.object({
@@ -775,8 +767,7 @@ export const CreateVehicleResponse = zod.object({
   "locked": zod.boolean(),
   "ownership": zod.enum(['in_house', 'partner']).describe('Whether this asset is the org\'s own in-house fleet or supplied by an external partner.'),
   "partnerId": zod.number().nullish().describe('Required when ownership is \"partner\"; must be null when \"in_house\".'),
-  "licensePlate": zod.string().nullish().describe('Cars\/trucks only.'),
-  "dailyRate": zod.number().min(createVehicleResponseOneDailyRateMin).nullish().describe('Optional per-vehicle daily rate override for cars\/trucks\/equipment.'),
+  "attributes": zod.record(zod.string(), zod.union([zod.string(),zod.number(),zod.boolean()]).nullable()).optional().describe('Category-specific fields (e.g. licensePlate\/dailyRate for car\/truck\/equipment). Which keys are valid -- and their types -- vary by category and are enforced server-side, not by this schema, so new attributes can be added without an API contract change.\n'),
   "ratePlanId": zod.number().nullish()
 }).and(zod.object({
   "id": zod.number(),
@@ -792,8 +783,6 @@ export const CreateVehicleResponse = zod.object({
  * Onboards a large partner fleet in one shot (e.g. from a CSV export). Every row is created as a "partner"-owned vehicle for the given partnerId. Rows are validated and inserted independently -- a bad row is reported in `errors` without failing the rows that were valid, so a partner's coordinator can fix just the flagged rows and resubmit.
  * @summary Bulk-import a partner's fleet
  */
-
-export const bulkCreateVehiclesBodyVehiclesItemDailyRateMin = 0;
 
 export const bulkCreateVehiclesBodyVehiclesItemBatteryPercentMin = 0;
 export const bulkCreateVehiclesBodyVehiclesItemBatteryPercentMax = 100;
@@ -813,8 +802,7 @@ export const BulkCreateVehiclesBody = zod.object({
   "vehicles": zod.array(zod.object({
   "code": zod.string().min(1),
   "category": zod.enum(['escooter', 'ebike', 'car', 'truck', 'equipment']).describe('Which rental vertical this asset belongs to. escooter\/ebike are billed per-minute via short rides; car\/truck\/equipment are billed hourly\/daily via bookings.\n'),
-  "licensePlate": zod.string().nullish(),
-  "dailyRate": zod.number().min(bulkCreateVehiclesBodyVehiclesItemDailyRateMin).nullish(),
+  "attributes": zod.record(zod.string(), zod.union([zod.string(),zod.number(),zod.boolean()]).nullable()).optional().describe('Category-specific fields (e.g. licensePlate\/dailyRate for car\/truck\/equipment).'),
   "batteryPercent": zod.number().min(bulkCreateVehiclesBodyVehiclesItemBatteryPercentMin).max(bulkCreateVehiclesBodyVehiclesItemBatteryPercentMax).nullish(),
   "lat": zod.number().min(bulkCreateVehiclesBodyVehiclesItemLatMin).max(bulkCreateVehiclesBodyVehiclesItemLatMax).nullish(),
   "lng": zod.number().min(bulkCreateVehiclesBodyVehiclesItemLngMin).max(bulkCreateVehiclesBodyVehiclesItemLngMax).nullish(),
@@ -832,8 +820,6 @@ export const bulkCreateVehiclesResponseCreatedItemOneLatMax = 90;
 export const bulkCreateVehiclesResponseCreatedItemOneLngMin = -180;
 export const bulkCreateVehiclesResponseCreatedItemOneLngMax = 180;
 
-export const bulkCreateVehiclesResponseCreatedItemOneDailyRateMin = 0;
-
 
 
 export const BulkCreateVehiclesResponse = zod.object({
@@ -847,8 +833,7 @@ export const BulkCreateVehiclesResponse = zod.object({
   "locked": zod.boolean(),
   "ownership": zod.enum(['in_house', 'partner']).describe('Whether this asset is the org\'s own in-house fleet or supplied by an external partner.'),
   "partnerId": zod.number().nullish().describe('Required when ownership is \"partner\"; must be null when \"in_house\".'),
-  "licensePlate": zod.string().nullish().describe('Cars\/trucks only.'),
-  "dailyRate": zod.number().min(bulkCreateVehiclesResponseCreatedItemOneDailyRateMin).nullish().describe('Optional per-vehicle daily rate override for cars\/trucks\/equipment.'),
+  "attributes": zod.record(zod.string(), zod.union([zod.string(),zod.number(),zod.boolean()]).nullable()).optional().describe('Category-specific fields (e.g. licensePlate\/dailyRate for car\/truck\/equipment). Which keys are valid -- and their types -- vary by category and are enforced server-side, not by this schema, so new attributes can be added without an API contract change.\n'),
   "ratePlanId": zod.number().nullish()
 }).and(zod.object({
   "id": zod.number(),
@@ -884,8 +869,6 @@ export const updateVehicleBodyLatMax = 90;
 export const updateVehicleBodyLngMin = -180;
 export const updateVehicleBodyLngMax = 180;
 
-export const updateVehicleBodyDailyRateMin = 0;
-
 
 
 export const UpdateVehicleBody = zod.object({
@@ -898,8 +881,7 @@ export const UpdateVehicleBody = zod.object({
   "locked": zod.boolean().optional(),
   "ownership": zod.enum(['in_house', 'partner']).optional().describe('Whether this asset is the org\'s own in-house fleet or supplied by an external partner.'),
   "partnerId": zod.number().nullish(),
-  "licensePlate": zod.string().nullish(),
-  "dailyRate": zod.number().min(updateVehicleBodyDailyRateMin).nullish(),
+  "attributes": zod.record(zod.string(), zod.union([zod.string(),zod.number(),zod.boolean()]).nullable()).optional().describe('Category-specific fields (e.g. licensePlate\/dailyRate for car\/truck\/equipment).'),
   "ratePlanId": zod.number().nullish()
 })
 
@@ -913,8 +895,6 @@ export const updateVehicleResponseOneLatMax = 90;
 export const updateVehicleResponseOneLngMin = -180;
 export const updateVehicleResponseOneLngMax = 180;
 
-export const updateVehicleResponseOneDailyRateMin = 0;
-
 
 
 export const UpdateVehicleResponse = zod.object({
@@ -927,8 +907,7 @@ export const UpdateVehicleResponse = zod.object({
   "locked": zod.boolean(),
   "ownership": zod.enum(['in_house', 'partner']).describe('Whether this asset is the org\'s own in-house fleet or supplied by an external partner.'),
   "partnerId": zod.number().nullish().describe('Required when ownership is \"partner\"; must be null when \"in_house\".'),
-  "licensePlate": zod.string().nullish().describe('Cars\/trucks only.'),
-  "dailyRate": zod.number().min(updateVehicleResponseOneDailyRateMin).nullish().describe('Optional per-vehicle daily rate override for cars\/trucks\/equipment.'),
+  "attributes": zod.record(zod.string(), zod.union([zod.string(),zod.number(),zod.boolean()]).nullable()).optional().describe('Category-specific fields (e.g. licensePlate\/dailyRate for car\/truck\/equipment). Which keys are valid -- and their types -- vary by category and are enforced server-side, not by this schema, so new attributes can be added without an API contract change.\n'),
   "ratePlanId": zod.number().nullish()
 }).and(zod.object({
   "id": zod.number(),
@@ -1649,8 +1628,6 @@ export const listPartnerPortalVehiclesResponseOneLatMax = 90;
 export const listPartnerPortalVehiclesResponseOneLngMin = -180;
 export const listPartnerPortalVehiclesResponseOneLngMax = 180;
 
-export const listPartnerPortalVehiclesResponseOneDailyRateMin = 0;
-
 
 
 export const ListPartnerPortalVehiclesResponseItem = zod.object({
@@ -1663,8 +1640,7 @@ export const ListPartnerPortalVehiclesResponseItem = zod.object({
   "locked": zod.boolean(),
   "ownership": zod.enum(['in_house', 'partner']).describe('Whether this asset is the org\'s own in-house fleet or supplied by an external partner.'),
   "partnerId": zod.number().nullish().describe('Required when ownership is \"partner\"; must be null when \"in_house\".'),
-  "licensePlate": zod.string().nullish().describe('Cars\/trucks only.'),
-  "dailyRate": zod.number().min(listPartnerPortalVehiclesResponseOneDailyRateMin).nullish().describe('Optional per-vehicle daily rate override for cars\/trucks\/equipment.'),
+  "attributes": zod.record(zod.string(), zod.union([zod.string(),zod.number(),zod.boolean()]).nullable()).optional().describe('Category-specific fields (e.g. licensePlate\/dailyRate for car\/truck\/equipment). Which keys are valid -- and their types -- vary by category and are enforced server-side, not by this schema, so new attributes can be added without an API contract change.\n'),
   "ratePlanId": zod.number().nullish()
 }).and(zod.object({
   "id": zod.number(),
@@ -1685,13 +1661,8 @@ export const UpdatePartnerPortalVehicleParams = zod.object({
   "id": zod.coerce.number()
 })
 
-export const updatePartnerPortalVehicleBodyDailyRateMin = 0;
-
-
-
 export const UpdatePartnerPortalVehicleBody = zod.object({
-  "licensePlate": zod.string().nullish(),
-  "dailyRate": zod.number().min(updatePartnerPortalVehicleBodyDailyRateMin).nullish(),
+  "attributes": zod.record(zod.string(), zod.union([zod.string(),zod.number(),zod.boolean()]).nullable()).optional().describe('Category-specific fields the partner may keep current (e.g. licensePlate\/dailyRate). Server-side validation restricts which keys a partner may set.\n'),
   "status": zod.enum(['available', 'maintenance', 'out_of_service']).optional().describe('Partners may only set operational statuses; ride\/battery telemetry statuses stay staff-only.')
 })
 
@@ -1705,8 +1676,6 @@ export const updatePartnerPortalVehicleResponseOneLatMax = 90;
 export const updatePartnerPortalVehicleResponseOneLngMin = -180;
 export const updatePartnerPortalVehicleResponseOneLngMax = 180;
 
-export const updatePartnerPortalVehicleResponseOneDailyRateMin = 0;
-
 
 
 export const UpdatePartnerPortalVehicleResponse = zod.object({
@@ -1719,8 +1688,7 @@ export const UpdatePartnerPortalVehicleResponse = zod.object({
   "locked": zod.boolean(),
   "ownership": zod.enum(['in_house', 'partner']).describe('Whether this asset is the org\'s own in-house fleet or supplied by an external partner.'),
   "partnerId": zod.number().nullish().describe('Required when ownership is \"partner\"; must be null when \"in_house\".'),
-  "licensePlate": zod.string().nullish().describe('Cars\/trucks only.'),
-  "dailyRate": zod.number().min(updatePartnerPortalVehicleResponseOneDailyRateMin).nullish().describe('Optional per-vehicle daily rate override for cars\/trucks\/equipment.'),
+  "attributes": zod.record(zod.string(), zod.union([zod.string(),zod.number(),zod.boolean()]).nullable()).optional().describe('Category-specific fields (e.g. licensePlate\/dailyRate for car\/truck\/equipment). Which keys are valid -- and their types -- vary by category and are enforced server-side, not by this schema, so new attributes can be added without an API contract change.\n'),
   "ratePlanId": zod.number().nullish()
 }).and(zod.object({
   "id": zod.number(),

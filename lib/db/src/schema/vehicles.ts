@@ -1,4 +1,4 @@
-import { pgTable, serial, text, integer, doublePrecision, boolean, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, integer, doublePrecision, boolean, timestamp, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { ratePlansTable } from "./ratePlans";
@@ -20,8 +20,11 @@ export const vehiclesTable = pgTable("fleet_vehicles", {
   locked: boolean("locked").notNull().default(true),
   ownership: text("ownership").notNull().default("in_house"), // in_house | partner
   partnerId: integer("partner_id").references(() => partnersTable.id),
-  licensePlate: text("license_plate"), // cars/trucks
-  dailyRate: doublePrecision("daily_rate"), // per-vehicle override for cars/trucks/equipment
+  // Category-specific fields (e.g. licensePlate/dailyRate for car/truck/equipment).
+  // Which keys are valid per category is enforced in application code
+  // (see attributes.ts in the API server), not by the DB schema, so new
+  // per-category attributes don't require a migration.
+  attributes: jsonb("attributes").$type<Record<string, string | number | boolean | null>>().notNull().default({}),
   ratePlanId: integer("rate_plan_id").references(() => ratePlansTable.id),
   orgId: integer("org_id")
     .notNull()

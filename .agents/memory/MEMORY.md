@@ -8,3 +8,4 @@
 - [drizzle-kit push interactive prompt in non-TTY sandbox](drizzle-push-nontty-prompt.md) — push hangs on data-loss confirmation here; verify affected rows are empty/safe, then use push-force, and check for silent prior-push drift.
 - [DB drift vs checked-out schema](db-drift-vs-schema.md) — task DBs can lag behind checked-in schema files; verify with \dt before assuming a push is additive.
 - [Booking overlap exclusion constraint](booking-overlap-exclusion-constraint.md) — app-level overlap checks are race-prone; use a Postgres EXCLUDE constraint (drizzle-kit push has no schema support for it) as the real guard, tested via concurrent writes.
+- [Category-specific vehicle fields via JSONB attributes](vehicle-attributes-jsonb.md) — per-category vehicle fields live in a JSONB `attributes` column + app-code validation, not new columns per attribute.

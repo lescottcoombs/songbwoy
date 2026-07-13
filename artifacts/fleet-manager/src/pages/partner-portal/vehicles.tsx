@@ -55,7 +55,7 @@ export default function PartnerPortalVehicles() {
     const status = fd.get("status") as PartnerPortalVehicleStatus;
 
     updateMut.mutate(
-      { id: editVehicle.id, data: { licensePlate, dailyRate, status } },
+      { id: editVehicle.id, data: { attributes: { licensePlate, dailyRate }, status } },
       {
         onSuccess: () => {
           toast.success("Vehicle updated");
@@ -118,8 +118,8 @@ export default function PartnerPortalVehicles() {
                   <TableRow key={v.id}>
                     <TableCell className="font-medium font-mono">{v.code}</TableCell>
                     <TableCell><CategoryBadge category={v.category} /></TableCell>
-                    <TableCell>{v.licensePlate || "—"}</TableCell>
-                    <TableCell>{v.dailyRate != null ? `$${v.dailyRate.toFixed(2)}` : "—"}</TableCell>
+                    <TableCell>{v.attributes?.licensePlate ? String(v.attributes.licensePlate) : "—"}</TableCell>
+                    <TableCell>{typeof v.attributes?.dailyRate === "number" ? `${v.attributes.dailyRate.toFixed(2)}` : "—"}</TableCell>
                     <TableCell><PartnerPortalStatusBadge status={v.status} /></TableCell>
                     <TableCell>
                       <Button variant="ghost" size="sm" className="gap-1.5" onClick={() => setEditVehicle(v)}>
@@ -142,11 +142,11 @@ export default function PartnerPortalVehicles() {
           <form onSubmit={handleSubmit} className="space-y-4 pt-4">
             <div className="space-y-2">
               <Label htmlFor="licensePlate">License Plate</Label>
-              <Input id="licensePlate" name="licensePlate" defaultValue={editVehicle?.licensePlate || ""} placeholder="e.g. ABC-1234" />
+              <Input id="licensePlate" name="licensePlate" defaultValue={editVehicle?.attributes?.licensePlate ? String(editVehicle.attributes.licensePlate) : ""} placeholder="e.g. ABC-1234" />
             </div>
             <div className="space-y-2">
               <Label htmlFor="dailyRate">Daily Rate ($)</Label>
-              <Input id="dailyRate" name="dailyRate" type="number" min="0" step="0.01" defaultValue={editVehicle?.dailyRate ?? ""} />
+              <Input id="dailyRate" name="dailyRate" type="number" min="0" step="0.01" defaultValue={typeof editVehicle?.attributes?.dailyRate === "number" ? editVehicle.attributes.dailyRate : ""} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="status">Status</Label>

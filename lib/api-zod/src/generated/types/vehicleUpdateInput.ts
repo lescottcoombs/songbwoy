@@ -8,6 +8,7 @@
 import type { VehicleCategory } from './vehicleCategory';
 import type { VehicleOwnership } from './vehicleOwnership';
 import type { VehicleStatus } from './vehicleStatus';
+import type { VehicleUpdateInputAttributes } from './vehicleUpdateInputAttributes';
 
 export interface VehicleUpdateInput {
   /** @minLength 1 */
@@ -33,13 +34,8 @@ export interface VehicleUpdateInput {
   ownership?: VehicleOwnership;
   /** @nullable */
   partnerId?: number | null;
-  /** @nullable */
-  licensePlate?: string | null;
-  /**
-     * @minimum 0
-     * @nullable
-     */
-  dailyRate?: number | null;
+  /** Category-specific fields (e.g. licensePlate/dailyRate for car/truck/equipment). */
+  attributes?: VehicleUpdateInputAttributes;
   /** @nullable */
   ratePlanId?: number | null;
 }

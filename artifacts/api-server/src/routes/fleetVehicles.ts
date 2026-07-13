@@ -15,6 +15,7 @@ import {
 } from "@workspace/api-zod";
 import { requireStaff, requireRole } from "../middlewares/fleetAuth";
 import { isPointInPolygon } from "../lib/fleet";
+import { validateVehicleAttributes } from "../lib/vehicleAttributes";
 
 const router: IRouter = Router();
 
@@ -72,8 +73,7 @@ function serializeVehicle(row: typeof vehiclesTable.$inferSelect, withinZoneIds:
     locked: row.locked,
     ownership: row.ownership as "in_house" | "partner",
     partnerId: row.partnerId,
-    licensePlate: row.licensePlate,
-    dailyRate: row.dailyRate,
+    attributes: row.attributes,
     ratePlanId: row.ratePlanId,
     withinZoneIds,
     lastPingAt: row.lastPingAt.toISOString(),
@@ -137,6 +137,11 @@ router.post("/fleet/vehicles", requireStaff, requireRole("admin", "ops"), async 
     res.status(400).json({ error: `Partner ${input.partnerId} not found` });
     return;
   }
+  const attributesResult = validateVehicleAttributes(input.category, input.attributes);
+  if (attributesResult.error) {
+    res.status(400).json({ error: attributesResult.error });
+    return;
+  }
 
   const [row] = await db
     .insert(vehiclesTable)
@@ -150,8 +155,7 @@ router.post("/fleet/vehicles", requireStaff, requireRole("admin", "ops"), async 
       locked: input.locked,
       ownership: input.ownership,
       partnerId: input.partnerId ?? null,
-      licensePlate: input.licensePlate ?? null,
-      dailyRate: input.dailyRate ?? null,
+      attributes: attributesResult.data,
       ratePlanId: input.ratePlanId ?? null,
       orgId,
     })
@@ -236,6 +240,11 @@ router.post("/fleet/vehicles/bulk", requireStaff, requireRole("admin", "ops"), a
         continue;
       }
     }
+    const attributesResult = validateVehicleAttributes(row.category, row.attributes);
+    if (attributesResult.error) {
+      errors.push({ index, code, error: attributesResult.error });
+      continue;
+    }
 
     seenCodes.add(code);
     toInsert.push({
@@ -248,8 +257,7 @@ router.post("/fleet/vehicles/bulk", requireStaff, requireRole("admin", "ops"), a
       locked: true,
       ownership: "partner",
       partnerId,
-      licensePlate: row.licensePlate ?? null,
-      dailyRate: row.dailyRate ?? null,
+      attributes: attributesResult.data,
       ratePlanId: row.ratePlanId ?? null,
       orgId,
     });
@@ -347,11 +355,24 @@ router.patch("/fleet/vehicles/:id", requireStaff, async (req, res): Promise<void
     res.status(400).json({ error: `Partner ${updates.partnerId} not found` });
     return;
   }
+  // Re-validate the full attributes object (not just the patch) whenever either changes,
+  // since a category change can invalidate attributes that were valid for the old category.
+  let nextAttributes: (typeof existing)["attributes"] | undefined;
+  if (updates.attributes !== undefined || updates.category !== undefined) {
+    const effectiveAttributes = updates.attributes ?? existing.attributes;
+    const attributesResult = validateVehicleAttributes(nextCategory, effectiveAttributes);
+    if (attributesResult.error) {
+      res.status(400).json({ error: attributesResult.error });
+      return;
+    }
+    nextAttributes = attributesResult.data;
+  }
 
   const [row] = await db
     .update(vehiclesTable)
     .set({
       ...updates,
+      attributes: nextAttributes,
       ratePlanId: updates.ratePlanId === undefined ? undefined : updates.ratePlanId,
       partnerId: updates.partnerId === undefined ? undefined : updates.partnerId,
       updatedAt: new Date(),

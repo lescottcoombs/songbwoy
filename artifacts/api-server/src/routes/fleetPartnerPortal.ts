@@ -10,6 +10,7 @@ import {
 } from "@workspace/api-zod";
 import { requirePartnerUser } from "../middlewares/fleetAuth";
 import { isPointInPolygon } from "../lib/fleet";
+import { validatePartnerVehicleAttributes, type VehicleCategory } from "../lib/vehicleAttributes";
 
 const router: IRouter = Router();
 
@@ -26,8 +27,7 @@ function serializeVehicle(row: typeof vehiclesTable.$inferSelect, withinZoneIds:
     locked: row.locked,
     ownership: row.ownership as "in_house" | "partner",
     partnerId: row.partnerId,
-    licensePlate: row.licensePlate,
-    dailyRate: row.dailyRate,
+    attributes: row.attributes,
     ratePlanId: row.ratePlanId,
     withinZoneIds,
     lastPingAt: row.lastPingAt.toISOString(),
@@ -103,9 +103,20 @@ router.patch("/fleet/partner-portal/vehicles/:id", requirePartnerUser, async (re
     return;
   }
 
+  const updates = bodyParsed.data;
+  let nextAttributes: (typeof existing)["attributes"] | undefined;
+  if (updates.attributes !== undefined) {
+    const attributesResult = validatePartnerVehicleAttributes(existing.category as VehicleCategory, updates.attributes);
+    if (attributesResult.error) {
+      res.status(400).json({ error: attributesResult.error });
+      return;
+    }
+    nextAttributes = attributesResult.data;
+  }
+
   const [row] = await db
     .update(vehiclesTable)
-    .set({ ...bodyParsed.data, updatedAt: new Date() })
+    .set({ ...updates, attributes: nextAttributes, updatedAt: new Date() })
     .where(eq(vehiclesTable.id, id))
     .returning();
 

@@ -6,14 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { PartnerPortalVehicleStatus } from './partnerPortalVehicleStatus';
+import type { PartnerPortalVehicleUpdateInputAttributes } from './partnerPortalVehicleUpdateInputAttributes';
 
 export interface PartnerPortalVehicleUpdateInput {
-  /** @nullable */
-  licensePlate?: string | null;
-  /**
-     * @minimum 0
-     * @nullable
-     */
-  dailyRate?: number | null;
+  /** Category-specific fields the partner may keep current (e.g. licensePlate/dailyRate). Server-side validation restricts which keys a partner may set. */
+  attributes?: PartnerPortalVehicleUpdateInputAttributes;
   status?: PartnerPortalVehicleStatus;
 }

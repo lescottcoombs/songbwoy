@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { BulkVehicleRowAttributes } from './bulkVehicleRowAttributes';
 import type { VehicleCategory } from './vehicleCategory';
 
 /**
@@ -14,13 +15,8 @@ export interface BulkVehicleRow {
   /** @minLength 1 */
   code: string;
   category: VehicleCategory;
-  /** @nullable */
-  licensePlate?: string | null;
-  /**
-     * @minimum 0
-     * @nullable
-     */
-  dailyRate?: number | null;
+  /** Category-specific fields (e.g. licensePlate/dailyRate for car/truck/equipment). */
+  attributes?: BulkVehicleRowAttributes;
   /**
      * @minimum 0
      * @maximum 100

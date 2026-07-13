@@ -30,7 +30,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { getListVehiclesQueryKey } from "@/hooks/use-fleet";
 import { toast } from "sonner";
 import { Label } from "@/components/ui/label";
-import { LABELS } from "@/lib/constants";
+import { LABELS, VEHICLE_ATTRIBUTE_FIELDS } from "@/lib/constants";
 import { BulkUploadVehiclesDialog } from "@/components/shared/bulk-upload-vehicles-dialog";
 
 const RIDE_CATEGORIES: VehicleCategory[] = ["escooter", "ebike"];
@@ -74,13 +74,21 @@ export default function Vehicles() {
   };
 
   const buildPayload = (fd: FormData) => {
+    const category = fd.get("category") as VehicleCategory;
     const ownership = fd.get("ownership") as VehicleOwnership;
     const partnerIdRaw = fd.get("partnerId") as string | null;
-    const licensePlateRaw = (fd.get("licensePlate") as string | null)?.trim();
-    const dailyRateRaw = fd.get("dailyRate") as string | null;
+    const attributes: Record<string, string | number | null> = {};
+    for (const field of VEHICLE_ATTRIBUTE_FIELDS[category] ?? []) {
+      const raw = (fd.get(`attr_${field.key}`) as string | null)?.trim();
+      if (!raw) {
+        attributes[field.key] = null;
+      } else {
+        attributes[field.key] = field.type === "number" ? parseFloat(raw) : raw;
+      }
+    }
     return {
       code: fd.get("code") as string,
-      category: fd.get("category") as VehicleCategory,
+      category,
       status: fd.get("status") as VehicleStatus,
       batteryPercent: parseInt(fd.get("batteryPercent") as string, 10),
       lat: parseFloat(fd.get("lat") as string),
@@ -88,8 +96,7 @@ export default function Vehicles() {
       locked: fd.get("locked") === "true",
       ownership,
       partnerId: ownership === "partner" && partnerIdRaw && partnerIdRaw !== "none" ? parseInt(partnerIdRaw, 10) : null,
-      licensePlate: licensePlateRaw ? licensePlateRaw : null,
-      dailyRate: dailyRateRaw ? parseFloat(dailyRateRaw) : null,
+      attributes,
       ratePlanId: fd.get("ratePlanId") && fd.get("ratePlanId") !== "none" ? parseInt(fd.get("ratePlanId") as string, 10) : null,
     };
   };
@@ -226,9 +233,9 @@ export default function Vehicles() {
                           <BatteryIndicator percent={v.batteryPercent} />
                         ) : (
                           <div className="flex flex-col gap-0.5">
-                            {v.licensePlate && <span className="font-mono">{v.licensePlate}</span>}
-                            {v.dailyRate != null && <span>${v.dailyRate}/day override</span>}
-                            {!v.licensePlate && v.dailyRate == null && <span>—</span>}
+                            {v.attributes?.licensePlate != null && <span className="font-mono">{String(v.attributes.licensePlate)}</span>}
+                            {v.attributes?.dailyRate != null && <span>${v.attributes.dailyRate}/day override</span>}
+                            {v.attributes?.licensePlate == null && v.attributes?.dailyRate == null && <span>—</span>}
                           </div>
                         )}
                       </TableCell>
@@ -371,14 +378,20 @@ function VehicleDialog({ open, onOpenChange, vehicle, ratePlans, partners, onSub
             ) : (
               <>
                 <input type="hidden" name="batteryPercent" value={vehicle?.batteryPercent ?? 100} />
-                <div className="space-y-2">
-                  <Label htmlFor="licensePlate">License Plate</Label>
-                  <Input id="licensePlate" name="licensePlate" defaultValue={vehicle?.licensePlate || ""} placeholder="e.g. PJ-4521" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="dailyRate">Daily Rate Override ($)</Label>
-                  <Input id="dailyRate" name="dailyRate" type="number" min="0" step="0.01" defaultValue={vehicle?.dailyRate ?? ""} placeholder="Uses rate plan if blank" />
-                </div>
+                {(VEHICLE_ATTRIBUTE_FIELDS[category] ?? []).map((field) => (
+                  <div className="space-y-2" key={field.key}>
+                    <Label htmlFor={`attr_${field.key}`}>{field.label}</Label>
+                    <Input
+                      id={`attr_${field.key}`}
+                      name={`attr_${field.key}`}
+                      type={field.type === "number" ? "number" : "text"}
+                      min={field.type === "number" ? "0" : undefined}
+                      step={field.type === "number" ? "0.01" : undefined}
+                      defaultValue={vehicle?.attributes?.[field.key] ?? ""}
+                      placeholder={field.placeholder}
+                    />
+                  </div>
+                ))}
               </>
             )}
 
