@@ -7,3 +7,4 @@
 - [Cross-package .d.ts staleness in the pnpm TS project-reference graph](pnpm-project-references-stale-dts.md) — editing a source-only lib package can leave downstream packages typechecking against stale emitted .d.ts until `tsc --build` reruns.
 - [drizzle-kit push interactive prompt in non-TTY sandbox](drizzle-push-nontty-prompt.md) — push hangs on data-loss confirmation here; verify affected rows are empty/safe, then use push-force, and check for silent prior-push drift.
 - [DB drift vs checked-out schema](db-drift-vs-schema.md) — task DBs can lag behind checked-in schema files; verify with \dt before assuming a push is additive.
+- [Booking overlap exclusion constraint](booking-overlap-exclusion-constraint.md) — app-level overlap checks are race-prone; use a Postgres EXCLUDE constraint (drizzle-kit push has no schema support for it) as the real guard, tested via concurrent writes.
