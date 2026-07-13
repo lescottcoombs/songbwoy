@@ -1,7 +1,7 @@
 export const BRAND = {
-  name: "IslandGlide",
-  fullName: "IslandGlide Fleet Ops",
-  shortName: "IG",
+  name: "VONZUU",
+  fullName: "VONZUU Fleet Ops",
+  shortName: "VZ",
 };
 
 export const COLORS = {
