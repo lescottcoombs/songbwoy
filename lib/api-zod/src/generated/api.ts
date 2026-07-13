@@ -1474,6 +1474,187 @@ export const DeletePartnerResponse = zod.void()
 
 
 /**
+ * Must be called before GET /fleet/staff/me on first load: that endpoint auto-provisions a staff account for any signed-in user it doesn't recognize, which would wrongly turn an invited partner contact into staff. Returns "new_staff" when the caller is neither existing staff nor a claimable partner invite, signalling the frontend it's safe to fall through to the staff auto-provisioning flow.
+ * @summary Resolve which portal (staff vs. partner) the signed-in user belongs to
+ */
+export const GetSessionResponse = zod.object({
+  "type": zod.enum(['staff', 'partner', 'new_staff']),
+  "partner": zod.object({
+  "partnerUserId": zod.number(),
+  "partnerId": zod.number(),
+  "partnerName": zod.string(),
+  "orgId": zod.number(),
+  "name": zod.string().nullable(),
+  "email": zod.string()
+}).nullable()
+})
+
+
+/**
+ * Admin/ops only. Includes pending invites that haven't been claimed yet.
+ * @summary List a partner company's portal users
+ */
+export const ListPartnerUsersParams = zod.object({
+  "partnerId": zod.coerce.number()
+})
+
+export const ListPartnerUsersResponseItem = zod.object({
+  "id": zod.number(),
+  "partnerId": zod.number(),
+  "orgId": zod.number(),
+  "email": zod.string(),
+  "name": zod.string().nullable(),
+  "status": zod.enum(['pending', 'active']).describe('\"pending\" until the invited email signs in for the first time and claims the invite.'),
+  "createdAt": zod.coerce.date()
+})
+export const ListPartnerUsersResponse = zod.array(ListPartnerUsersResponseItem)
+
+
+/**
+ * Creates a pending invite for the given email. It's claimed automatically the first time that email signs in via Clerk.
+ * @summary Invite a contact into a partner's self-service portal
+ */
+export const InvitePartnerUserParams = zod.object({
+  "partnerId": zod.coerce.number()
+})
+
+export const InvitePartnerUserBody = zod.object({
+  "email": zod.string(),
+  "name": zod.string().nullish()
+})
+
+export const InvitePartnerUserResponse = zod.object({
+  "id": zod.number(),
+  "partnerId": zod.number(),
+  "orgId": zod.number(),
+  "email": zod.string(),
+  "name": zod.string().nullable(),
+  "status": zod.enum(['pending', 'active']).describe('\"pending\" until the invited email signs in for the first time and claims the invite.'),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Revoke a partner portal user's access
+ */
+export const RevokePartnerUserParams = zod.object({
+  "partnerId": zod.coerce.number(),
+  "userId": zod.coerce.number()
+})
+
+export const RevokePartnerUserResponse = zod.void()
+
+
+/**
+ * @summary Get the signed-in partner portal user's identity
+ */
+export const GetPartnerPortalMeResponse = zod.object({
+  "partnerUserId": zod.number(),
+  "partnerId": zod.number(),
+  "partnerName": zod.string(),
+  "orgId": zod.number(),
+  "name": zod.string().nullable(),
+  "email": zod.string()
+})
+
+
+/**
+ * @summary List the signed-in partner's own vehicles
+ */
+
+export const listPartnerPortalVehiclesResponseOneBatteryPercentMin = 0;
+export const listPartnerPortalVehiclesResponseOneBatteryPercentMax = 100;
+
+export const listPartnerPortalVehiclesResponseOneLatMin = -90;
+export const listPartnerPortalVehiclesResponseOneLatMax = 90;
+
+export const listPartnerPortalVehiclesResponseOneLngMin = -180;
+export const listPartnerPortalVehiclesResponseOneLngMax = 180;
+
+export const listPartnerPortalVehiclesResponseOneDailyRateMin = 0;
+
+
+
+export const ListPartnerPortalVehiclesResponseItem = zod.object({
+  "code": zod.string().min(1).describe('Short unit label painted\/stickered on the scooter, e.g. \"SCT-014\".'),
+  "category": zod.enum(['escooter', 'ebike', 'car', 'truck', 'equipment']).describe('Which rental vertical this asset belongs to. escooter\/ebike are billed per-minute via short rides; car\/truck\/equipment are billed hourly\/daily via bookings.\n'),
+  "status": zod.enum(['available', 'in_ride', 'low_battery', 'maintenance', 'out_of_service']),
+  "batteryPercent": zod.number().min(listPartnerPortalVehiclesResponseOneBatteryPercentMin).max(listPartnerPortalVehiclesResponseOneBatteryPercentMax),
+  "lat": zod.number().min(listPartnerPortalVehiclesResponseOneLatMin).max(listPartnerPortalVehiclesResponseOneLatMax),
+  "lng": zod.number().min(listPartnerPortalVehiclesResponseOneLngMin).max(listPartnerPortalVehiclesResponseOneLngMax),
+  "locked": zod.boolean(),
+  "ownership": zod.enum(['in_house', 'partner']).describe('Whether this asset is the org\'s own in-house fleet or supplied by an external partner.'),
+  "partnerId": zod.number().nullish().describe('Required when ownership is \"partner\"; must be null when \"in_house\".'),
+  "licensePlate": zod.string().nullish().describe('Cars\/trucks only.'),
+  "dailyRate": zod.number().min(listPartnerPortalVehiclesResponseOneDailyRateMin).nullish().describe('Optional per-vehicle daily rate override for cars\/trucks\/equipment.'),
+  "ratePlanId": zod.number().nullish()
+}).and(zod.object({
+  "id": zod.number(),
+  "orgId": zod.number(),
+  "withinZoneIds": zod.array(zod.number()).describe('IDs of every zone whose boundary currently contains this vehicle\'s location.'),
+  "lastPingAt": zod.coerce.date(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+export const ListPartnerPortalVehiclesResponse = zod.array(ListPartnerPortalVehiclesResponseItem)
+
+
+/**
+ * Restricted to license plate, daily rate override, and a narrow set of operational statuses (available / maintenance / out_of_service). Category, ownership, pricing plan, code, and location/lock/battery telemetry remain staff-only.
+ * @summary Update one of the signed-in partner's own vehicles
+ */
+export const UpdatePartnerPortalVehicleParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const updatePartnerPortalVehicleBodyDailyRateMin = 0;
+
+
+
+export const UpdatePartnerPortalVehicleBody = zod.object({
+  "licensePlate": zod.string().nullish(),
+  "dailyRate": zod.number().min(updatePartnerPortalVehicleBodyDailyRateMin).nullish(),
+  "status": zod.enum(['available', 'maintenance', 'out_of_service']).optional().describe('Partners may only set operational statuses; ride\/battery telemetry statuses stay staff-only.')
+})
+
+
+export const updatePartnerPortalVehicleResponseOneBatteryPercentMin = 0;
+export const updatePartnerPortalVehicleResponseOneBatteryPercentMax = 100;
+
+export const updatePartnerPortalVehicleResponseOneLatMin = -90;
+export const updatePartnerPortalVehicleResponseOneLatMax = 90;
+
+export const updatePartnerPortalVehicleResponseOneLngMin = -180;
+export const updatePartnerPortalVehicleResponseOneLngMax = 180;
+
+export const updatePartnerPortalVehicleResponseOneDailyRateMin = 0;
+
+
+
+export const UpdatePartnerPortalVehicleResponse = zod.object({
+  "code": zod.string().min(1).describe('Short unit label painted\/stickered on the scooter, e.g. \"SCT-014\".'),
+  "category": zod.enum(['escooter', 'ebike', 'car', 'truck', 'equipment']).describe('Which rental vertical this asset belongs to. escooter\/ebike are billed per-minute via short rides; car\/truck\/equipment are billed hourly\/daily via bookings.\n'),
+  "status": zod.enum(['available', 'in_ride', 'low_battery', 'maintenance', 'out_of_service']),
+  "batteryPercent": zod.number().min(updatePartnerPortalVehicleResponseOneBatteryPercentMin).max(updatePartnerPortalVehicleResponseOneBatteryPercentMax),
+  "lat": zod.number().min(updatePartnerPortalVehicleResponseOneLatMin).max(updatePartnerPortalVehicleResponseOneLatMax),
+  "lng": zod.number().min(updatePartnerPortalVehicleResponseOneLngMin).max(updatePartnerPortalVehicleResponseOneLngMax),
+  "locked": zod.boolean(),
+  "ownership": zod.enum(['in_house', 'partner']).describe('Whether this asset is the org\'s own in-house fleet or supplied by an external partner.'),
+  "partnerId": zod.number().nullish().describe('Required when ownership is \"partner\"; must be null when \"in_house\".'),
+  "licensePlate": zod.string().nullish().describe('Cars\/trucks only.'),
+  "dailyRate": zod.number().min(updatePartnerPortalVehicleResponseOneDailyRateMin).nullish().describe('Optional per-vehicle daily rate override for cars\/trucks\/equipment.'),
+  "ratePlanId": zod.number().nullish()
+}).and(zod.object({
+  "id": zod.number(),
+  "orgId": zod.number(),
+  "withinZoneIds": zod.array(zod.number()).describe('IDs of every zone whose boundary currently contains this vehicle\'s location.'),
+  "lastPingAt": zod.coerce.date(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+
+
+/**
  * @summary List car/truck/equipment rental bookings
  */
 export const listBookingsQueryLimitDefault = 100;

@@ -1,5 +1,6 @@
 import { Show } from "@clerk/react";
-import { Switch, Route, Redirect, Router as WouterRouter } from "wouter";
+import { useAuth } from "@clerk/react";
+import { Switch, Route, Redirect } from "wouter";
 
 import LandingPage from "@/pages/landing";
 import Dashboard from "@/pages/dashboard";
@@ -14,6 +15,9 @@ import Partners from "@/pages/partners";
 import Staff from "@/pages/staff";
 import Organizations from "@/pages/organizations";
 import Billing from "@/pages/billing";
+import PartnerPortalVehicles from "@/pages/partner-portal/vehicles";
+import { OrgProvider } from "@/contexts/org-context";
+import { useGetSession, getGetSessionQueryKey } from "@/hooks/use-fleet";
 
 export function HomeRedirect() {
   return (
@@ -45,7 +49,7 @@ export function ProtectedRoute({ component: Component, ...rest }: any) {
   );
 }
 
-export function MainRouter() {
+function StaffRouter() {
   return (
     <Switch>
       <Route path="/" component={HomeRedirect} />
@@ -61,7 +65,7 @@ export function MainRouter() {
       <ProtectedRoute path="/staff" component={Staff} />
       <ProtectedRoute path="/organizations" component={Organizations} />
       <ProtectedRoute path="/billing" component={Billing} />
-      
+
       <Route>
         <div className="flex h-screen w-full flex-col items-center justify-center bg-background">
           <h1 className="text-4xl font-bold">404</h1>
@@ -72,6 +76,59 @@ export function MainRouter() {
         </div>
       </Route>
     </Switch>
+  );
+}
+
+function PartnerPortalRouter() {
+  return (
+    <Switch>
+      <Route path="/" component={PartnerPortalVehicles} />
+      <ProtectedRoute path="/vehicles" component={PartnerPortalVehicles} />
+      <Route>
+        <Redirect to="/" />
+      </Route>
+    </Switch>
+  );
+}
+
+function FullScreenSpinner() {
+  return (
+    <div className="flex h-screen w-full items-center justify-center bg-background text-muted-foreground text-sm">
+      Loading...
+    </div>
+  );
+}
+
+/**
+ * Signed-in users are either fleet staff or an invited partner portal
+ * contact -- decided by GET /fleet/session, which must be checked BEFORE
+ * anything calls GET /fleet/staff/me (that endpoint auto-provisions a staff
+ * account for any signed-in user it doesn't recognize, which would silently
+ * turn a partner's invited email into staff). "new_staff" (a genuinely new
+ * sign-in) falls through to the normal staff flow, which auto-provisions.
+ */
+export function MainRouter() {
+  const { isSignedIn } = useAuth();
+  const { data: session, isLoading } = useGetSession({
+    query: { queryKey: getGetSessionQueryKey(), staleTime: Infinity, enabled: !!isSignedIn },
+  });
+
+  if (!isSignedIn) {
+    return <StaffRouter />;
+  }
+
+  if (isLoading) {
+    return <FullScreenSpinner />;
+  }
+
+  if (session?.type === "partner") {
+    return <PartnerPortalRouter />;
+  }
+
+  return (
+    <OrgProvider>
+      <StaffRouter />
+    </OrgProvider>
   );
 }
 

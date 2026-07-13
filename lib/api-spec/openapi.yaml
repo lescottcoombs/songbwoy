@@ -1258,6 +1258,260 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RoutingError"
+  /fleet/session:
+    get:
+      operationId: getSession
+      tags: [fleet-session]
+      summary: Resolve which portal (staff vs. partner) the signed-in user belongs to
+      description: >
+        Must be called before GET /fleet/staff/me on first load: that endpoint
+        auto-provisions a staff account for any signed-in user it doesn't
+        recognize, which would wrongly turn an invited partner contact into
+        staff. Returns "new_staff" when the caller is neither existing staff
+        nor a claimable partner invite, signalling the frontend it's safe to
+        fall through to the staff auto-provisioning flow.
+      responses:
+        "200":
+          description: Session type for the signed-in user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionInfo"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/partners/{partnerId}/users:
+    get:
+      operationId: listPartnerUsers
+      tags: [fleet-partners]
+      summary: List a partner company's portal users
+      description: Admin/ops only. Includes pending invites that haven't been claimed yet.
+      parameters:
+        - name: partnerId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Partner portal users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PartnerUser"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "403":
+          description: Mechanics cannot manage partners
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "404":
+          description: Partner not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+    post:
+      operationId: invitePartnerUser
+      tags: [fleet-partners]
+      summary: Invite a contact into a partner's self-service portal
+      description: >
+        Creates a pending invite for the given email. It's claimed
+        automatically the first time that email signs in via Clerk.
+      parameters:
+        - name: partnerId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PartnerUserInput"
+      responses:
+        "201":
+          description: Invite created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerUser"
+        "400":
+          description: Invalid request, or that email is already invited to this partner
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "403":
+          description: Mechanics cannot manage partners
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "404":
+          description: Partner not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/partners/{partnerId}/users/{userId}:
+    delete:
+      operationId: revokePartnerUser
+      tags: [fleet-partners]
+      summary: Revoke a partner portal user's access
+      parameters:
+        - name: partnerId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Access revoked
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "403":
+          description: Mechanics cannot manage partners
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "404":
+          description: Partner or partner user not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/partner-portal/me:
+    get:
+      operationId: getPartnerPortalMe
+      tags: [fleet-partner-portal]
+      summary: Get the signed-in partner portal user's identity
+      responses:
+        "200":
+          description: Current partner portal user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerPortalIdentity"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "403":
+          description: No partner portal account for this user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/partner-portal/vehicles:
+    get:
+      operationId: listPartnerPortalVehicles
+      tags: [fleet-partner-portal]
+      summary: List the signed-in partner's own vehicles
+      responses:
+        "200":
+          description: Vehicles supplied by this partner
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Vehicle"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "403":
+          description: No partner portal account for this user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/partner-portal/vehicles/{id}:
+    patch:
+      operationId: updatePartnerPortalVehicle
+      tags: [fleet-partner-portal]
+      summary: Update one of the signed-in partner's own vehicles
+      description: >
+        Restricted to license plate, daily rate override, and a narrow set of
+        operational statuses (available / maintenance / out_of_service).
+        Category, ownership, pricing plan, code, and location/lock/battery
+        telemetry remain staff-only.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PartnerPortalVehicleUpdateInput"
+      responses:
+        "200":
+          description: Vehicle updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vehicle"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "403":
+          description: No partner portal account for this user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "404":
+          description: Vehicle not found, or not owned by this partner
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
   /fleet/bookings:
     get:
       operationId: listBookings
@@ -2428,6 +2682,96 @@ components:
               type: string
               format: date-time
           required: [id, orgId, createdAt]
+    PartnerUserInput:
+      type: object
+      properties:
+        email:
+          type: string
+        name:
+          type: ["string", "null"]
+      required: [email]
+    PartnerUserStatus:
+      type: string
+      description: "\"pending\" until the invited email signs in for the first time and claims the invite."
+      enum: [pending, active]
+    PartnerUser:
+      type: object
+      properties:
+        id:
+          type: integer
+        partnerId:
+          type: integer
+        orgId:
+          type: integer
+        email:
+          type: string
+        name:
+          type: ["string", "null"]
+        status:
+          $ref: "#/components/schemas/PartnerUserStatus"
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, partnerId, orgId, email, name, status, createdAt]
+    SessionType:
+      type: string
+      enum: [staff, partner, new_staff]
+    SessionPartnerInfo:
+      type: object
+      properties:
+        partnerUserId:
+          type: integer
+        partnerId:
+          type: integer
+        partnerName:
+          type: string
+        orgId:
+          type: integer
+        name:
+          type: ["string", "null"]
+        email:
+          type: string
+      required: [partnerUserId, partnerId, partnerName, orgId, name, email]
+    SessionInfo:
+      type: object
+      properties:
+        type:
+          $ref: "#/components/schemas/SessionType"
+        partner:
+          allOf:
+            - $ref: "#/components/schemas/SessionPartnerInfo"
+          nullable: true
+      required: [type, partner]
+    PartnerPortalIdentity:
+      type: object
+      properties:
+        partnerUserId:
+          type: integer
+        partnerId:
+          type: integer
+        partnerName:
+          type: string
+        orgId:
+          type: integer
+        name:
+          type: ["string", "null"]
+        email:
+          type: string
+      required: [partnerUserId, partnerId, partnerName, orgId, name, email]
+    PartnerPortalVehicleStatus:
+      type: string
+      description: Partners may only set operational statuses; ride/battery telemetry statuses stay staff-only.
+      enum: [available, maintenance, out_of_service]
+    PartnerPortalVehicleUpdateInput:
+      type: object
+      properties:
+        licensePlate:
+          type: ["string", "null"]
+        dailyRate:
+          type: ["number", "null"]
+          minimum: 0
+        status:
+          $ref: "#/components/schemas/PartnerPortalVehicleStatus"
     BookingStatus:
       type: string
       enum: [reserved, active, completed, cancelled]

@@ -6,8 +6,7 @@ import { Switch, Route, useLocation, Router as WouterRouter } from 'wouter';
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/sonner";
 
-import { HomeRedirect, ProtectedRoute, MainRouter } from "./router";
-import { OrgProvider } from "@/contexts/org-context";
+import { MainRouter } from "./router";
 
 const queryClient = new QueryClient();
 
@@ -150,13 +149,11 @@ function ClerkProviderWithRoutes() {
     >
       <QueryClientProvider client={queryClient}>
         <ClerkQueryClientCacheInvalidator />
-        <OrgProvider>
-          <Switch>
-            <Route path="/sign-in/*?" component={SignInPage} />
-            <Route path="/sign-up/*?" component={SignUpPage} />
-            <Route path="/*" component={MainRouter} />
-          </Switch>
-        </OrgProvider>
+        <Switch>
+          <Route path="/sign-in/*?" component={SignInPage} />
+          <Route path="/sign-up/*?" component={SignUpPage} />
+          <Route path="/*" component={MainRouter} />
+        </Switch>
       </QueryClientProvider>
     </ClerkProvider>
   );

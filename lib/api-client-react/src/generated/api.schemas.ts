@@ -767,6 +767,91 @@ export type Partner = PartnerInput & {
   createdAt: string;
 };
 
+export interface PartnerUserInput {
+  email: string;
+  /** @nullable */
+  name?: string | null;
+}
+
+/**
+ * "pending" until the invited email signs in for the first time and claims the invite.
+ */
+export type PartnerUserStatus = typeof PartnerUserStatus[keyof typeof PartnerUserStatus];
+
+
+export const PartnerUserStatus = {
+  pending: 'pending',
+  active: 'active',
+} as const;
+
+export interface PartnerUser {
+  id: number;
+  partnerId: number;
+  orgId: number;
+  email: string;
+  /** @nullable */
+  name: string | null;
+  status: PartnerUserStatus;
+  createdAt: string;
+}
+
+export type SessionType = typeof SessionType[keyof typeof SessionType];
+
+
+export const SessionType = {
+  staff: 'staff',
+  partner: 'partner',
+  new_staff: 'new_staff',
+} as const;
+
+export interface SessionPartnerInfo {
+  partnerUserId: number;
+  partnerId: number;
+  partnerName: string;
+  orgId: number;
+  /** @nullable */
+  name: string | null;
+  email: string;
+}
+
+export interface SessionInfo {
+  type: SessionType;
+  partner: SessionPartnerInfo | null;
+}
+
+export interface PartnerPortalIdentity {
+  partnerUserId: number;
+  partnerId: number;
+  partnerName: string;
+  orgId: number;
+  /** @nullable */
+  name: string | null;
+  email: string;
+}
+
+/**
+ * Partners may only set operational statuses; ride/battery telemetry statuses stay staff-only.
+ */
+export type PartnerPortalVehicleStatus = typeof PartnerPortalVehicleStatus[keyof typeof PartnerPortalVehicleStatus];
+
+
+export const PartnerPortalVehicleStatus = {
+  available: 'available',
+  maintenance: 'maintenance',
+  out_of_service: 'out_of_service',
+} as const;
+
+export interface PartnerPortalVehicleUpdateInput {
+  /** @nullable */
+  licensePlate?: string | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  dailyRate?: number | null;
+  status?: PartnerPortalVehicleStatus;
+}
+
 export type BookingStatus = typeof BookingStatus[keyof typeof BookingStatus];
 
 

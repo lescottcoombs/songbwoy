@@ -27,5 +27,6 @@ export * from "./zones";
 export * from "./maintenanceLogs";
 export * from "./rides";
 export * from "./partners";
+export * from "./partnerUsers";
 export * from "./bookings";
 export * from "./billing";

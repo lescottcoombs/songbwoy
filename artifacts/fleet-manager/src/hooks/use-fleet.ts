@@ -1,4 +1,15 @@
 import { 
+  useGetSession,
+  getGetSessionQueryKey,
+  useListPartnerUsers,
+  useInvitePartnerUser,
+  useRevokePartnerUser,
+  getListPartnerUsersQueryKey,
+  useGetPartnerPortalMe,
+  getGetPartnerPortalMeQueryKey,
+  useListPartnerPortalVehicles,
+  useUpdatePartnerPortalVehicle,
+  getListPartnerPortalVehiclesQueryKey,
   useListOrganizations,
   useCreateOrganization,
   useGetOrganizationsRollupSummary,
@@ -56,6 +67,17 @@ import { useQueryClient } from "@tanstack/react-query";
 
 // Export standard hooks
 export {
+  useGetSession,
+  getGetSessionQueryKey,
+  useListPartnerUsers,
+  useInvitePartnerUser,
+  useRevokePartnerUser,
+  getListPartnerUsersQueryKey,
+  useGetPartnerPortalMe,
+  getGetPartnerPortalMeQueryKey,
+  useListPartnerPortalVehicles,
+  useUpdatePartnerPortalVehicle,
+  getListPartnerPortalVehiclesQueryKey,
   useListOrganizations,
   useCreateOrganization,
   useGetOrganizationsRollupSummary,

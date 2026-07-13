@@ -6,6 +6,9 @@ import {
   useUpdatePartner,
   useDeletePartner,
   useListVehicles,
+  useListPartnerUsers,
+  useInvitePartnerUser,
+  useRevokePartnerUser,
   usePermissions,
 } from "@/hooks/use-fleet";
 import { Button } from "@/components/ui/button";
@@ -18,14 +21,112 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter
 } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
-import { Plus, MoreHorizontal, PencilLine, Trash2 } from "lucide-react";
+import { Plus, MoreHorizontal, PencilLine, Trash2, Users2, X } from "lucide-react";
 import { Partner } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { getListPartnersQueryKey } from "@/hooks/use-fleet";
+import { getListPartnersQueryKey, getListPartnerUsersQueryKey } from "@/hooks/use-fleet";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Redirect } from "wouter";
+
+function PartnerPortalAccessDialog({ partner, open, onOpenChange }: { partner: Partner | null; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const queryClient = useQueryClient();
+  const { data: users = [], isLoading } = useListPartnerUsers(partner?.id ?? 0, {
+    query: { queryKey: getListPartnerUsersQueryKey(partner?.id ?? 0), enabled: !!partner },
+  });
+  const inviteMut = useInvitePartnerUser();
+  const revokeMut = useRevokePartnerUser();
+
+  const handleInvite = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!partner) return;
+    const fd = new FormData(e.currentTarget);
+    const email = (fd.get("email") as string).trim();
+    const name = (fd.get("name") as string)?.trim() || null;
+    inviteMut.mutate(
+      { partnerId: partner.id, data: { email, name } },
+      {
+        onSuccess: () => {
+          toast.success("Invite sent");
+          (e.target as HTMLFormElement).reset();
+          queryClient.invalidateQueries({ queryKey: getListPartnerUsersQueryKey(partner.id) });
+        },
+        onError: (err: any) => toast.error(err.message || "Failed to invite"),
+      },
+    );
+  };
+
+  const handleRevoke = (userId: number) => {
+    if (!partner) return;
+    if (!confirm("Revoke this person's access to the partner portal?")) return;
+    revokeMut.mutate(
+      { partnerId: partner.id, userId },
+      {
+        onSuccess: () => {
+          toast.success("Access revoked");
+          queryClient.invalidateQueries({ queryKey: getListPartnerUsersQueryKey(partner.id) });
+        },
+        onError: (err: any) => toast.error(err.message || "Failed to revoke access"),
+      },
+    );
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[480px]">
+        <DialogHeader>
+          <DialogTitle>Portal Access — {partner?.name}</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4 pt-2">
+          <p className="text-sm text-muted-foreground">
+            Invited contacts can sign in to a scoped portal to update their own vehicles' license plate, daily rate,
+            and availability. They can't see other partners' or the org's in-house fleet.
+          </p>
+
+          <form onSubmit={handleInvite} className="flex items-end gap-2">
+            <div className="flex-1 space-y-1.5">
+              <Label htmlFor="invite-email" className="text-xs">Email</Label>
+              <Input id="invite-email" name="email" type="email" required placeholder="contact@partner.com" />
+            </div>
+            <div className="flex-1 space-y-1.5">
+              <Label htmlFor="invite-name" className="text-xs">Name (optional)</Label>
+              <Input id="invite-name" name="name" placeholder="Jane Doe" />
+            </div>
+            <Button type="submit" disabled={inviteMut.isPending} size="sm">
+              {inviteMut.isPending ? "Inviting..." : "Invite"}
+            </Button>
+          </form>
+
+          <div className="border rounded-md divide-y">
+            {isLoading ? (
+              <div className="p-3 text-sm text-muted-foreground">Loading...</div>
+            ) : users.length === 0 ? (
+              <div className="p-3 text-sm text-muted-foreground">No one has been invited yet.</div>
+            ) : (
+              users.map((u) => (
+                <div key={u.id} className="flex items-center justify-between p-3">
+                  <div>
+                    <div className="text-sm font-medium">{u.name || u.email}</div>
+                    {u.name && <div className="text-xs text-muted-foreground">{u.email}</div>}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge variant={u.status === "active" ? "default" : "outline"} className={u.status === "active" ? "bg-emerald-500 text-white border-transparent" : ""}>
+                      {u.status === "active" ? "Active" : "Pending"}
+                    </Badge>
+                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleRevoke(u.id)}>
+                      <X size={14} />
+                    </Button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 export default function Partners() {
   const permissions = usePermissions();
@@ -43,6 +144,7 @@ export default function Partners() {
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editPartner, setEditPartner] = useState<Partner | null>(null);
+  const [accessPartner, setAccessPartner] = useState<Partner | null>(null);
 
   const vehicleCountFor = (partnerId: number) => vehicles.filter(v => v.partnerId === partnerId).length;
 
@@ -96,7 +198,7 @@ export default function Partners() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold tracking-tight">Partners</h1>
-            <p className="text-muted-foreground mt-1">External companies that supply cars, trucks, or equipment to the fleet. Managed by staff — partners don't have their own login.</p>
+            <p className="text-muted-foreground mt-1">External companies that supply cars, trucks, or equipment to the fleet. Invite a contact to give them a self-service portal for their own vehicles.</p>
           </div>
           <Button onClick={() => { setEditPartner(null); setIsDialogOpen(true); }} className="gap-2">
             <Plus size={16} /> Add Partner
@@ -148,6 +250,9 @@ export default function Partners() {
                           <DropdownMenuLabel>Actions</DropdownMenuLabel>
                           <DropdownMenuItem onClick={() => { setEditPartner(p); setIsDialogOpen(true); }}>
                             <PencilLine className="mr-2 h-4 w-4" /> Edit
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => setAccessPartner(p)}>
+                            <Users2 className="mr-2 h-4 w-4" /> Portal Access
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem className="text-destructive" onClick={() => handleDelete(p.id)}>
@@ -201,6 +306,12 @@ export default function Partners() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <PartnerPortalAccessDialog
+        partner={accessPartner}
+        open={!!accessPartner}
+        onOpenChange={(open) => { if (!open) setAccessPartner(null); }}
+      />
     </Shell>
   );
 }

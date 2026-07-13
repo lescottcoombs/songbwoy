@@ -1,7 +1,15 @@
 import type { NextFunction, Request, Response } from "express";
 import { getAuth, clerkClient } from "@clerk/express";
-import { eq, count, isNull } from "drizzle-orm";
-import { db, staffTable, organizationsTable, type Staff, type Organization } from "@workspace/db";
+import { eq, count, isNull, and, sql } from "drizzle-orm";
+import {
+  db,
+  staffTable,
+  organizationsTable,
+  partnerUsersTable,
+  type Staff,
+  type Organization,
+  type PartnerUser,
+} from "@workspace/db";
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
@@ -14,6 +22,8 @@ declare global {
       allowedOrgIds?: number[];
       /** True when req.staff's home org has at least one child, i.e. this is head-office-level staff. */
       isHeadOffice?: boolean;
+      /** Set by requirePartnerUser: the signed-in partner portal user, scoped to a single partner company. */
+      partnerUser?: PartnerUser;
     }
   }
 }
@@ -121,4 +131,62 @@ export function requireRole(...roles: Array<"admin" | "ops" | "mechanic">) {
     }
     next();
   };
+}
+
+/**
+ * Looks up (and, if a matching pending invite exists, claims) the
+ * fleet_partner_users record for the signed-in Clerk user. Unlike staff,
+ * partner accounts are never auto-provisioned from a bare sign-in -- a row
+ * must already exist, created by a staff member inviting that email. This
+ * is shared by requirePartnerUser and the /fleet/session lookup so both
+ * agree on how an invite gets claimed.
+ */
+export async function findOrClaimPartnerUser(clerkUserId: string): Promise<PartnerUser | null> {
+  const existing = (
+    await db.select().from(partnerUsersTable).where(eq(partnerUsersTable.clerkUserId, clerkUserId)).limit(1)
+  )[0];
+  if (existing) return existing;
+
+  const user = await clerkClient.users.getUser(clerkUserId);
+  const email = user.primaryEmailAddress?.emailAddress;
+  if (!email) return null;
+
+  const [pending] = await db
+    .select()
+    .from(partnerUsersTable)
+    .where(and(isNull(partnerUsersTable.clerkUserId), sql`lower(${partnerUsersTable.email}) = lower(${email})`))
+    .limit(1);
+  if (!pending) return null;
+
+  const [claimed] = await db
+    .update(partnerUsersTable)
+    .set({ clerkUserId })
+    .where(eq(partnerUsersTable.id, pending.id))
+    .returning();
+  return claimed ?? null;
+}
+
+/**
+ * Requires a signed-in Clerk user with a claimed (or claimable) partner
+ * portal invite. Sets req.partnerUser and scopes req.orgId to that user's
+ * partner's org -- there is no X-Org-Id override here, a partner user can
+ * never act outside the single org their invite was created in.
+ */
+export async function requirePartnerUser(req: Request, res: Response, next: NextFunction): Promise<void> {
+  const auth = getAuth(req);
+  const userId = auth?.userId;
+  if (!userId) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+
+  const partnerUser = await findOrClaimPartnerUser(userId);
+  if (!partnerUser) {
+    res.status(403).json({ error: "No partner portal account for this user" });
+    return;
+  }
+
+  req.partnerUser = partnerUser;
+  req.orgId = partnerUser.orgId;
+  next();
 }

@@ -4,8 +4,11 @@ import { z } from "zod/v4";
 import { organizationsTable } from "./organizations";
 
 // An external company that supplies cars/trucks/equipment to the fleet
-// alongside the org's own in-house assets. Partners are managed by staff --
-// there's no self-service portal for partners themselves (out of scope).
+// alongside the org's own in-house assets. Staff manage the partner company
+// record itself (name/contact/active), and can invite named contacts into a
+// scoped self-service portal (see fleet_partner_users) where the partner can
+// keep their own vehicles' plate/rate/status current without staff acting as
+// a middleman.
 export const partnersTable = pgTable("fleet_partners", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),

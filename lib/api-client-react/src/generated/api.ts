@@ -53,7 +53,11 @@ import type {
   OrganizationInput,
   Partner,
   PartnerInput,
+  PartnerPortalIdentity,
+  PartnerPortalVehicleUpdateInput,
   PartnerUpdateInput,
+  PartnerUser,
+  PartnerUserInput,
   RatePlan,
   RatePlanInput,
   RatePlanUpdateInput,
@@ -62,6 +66,7 @@ import type {
   RideUpdateInput,
   RoutingCoverageOverview,
   RoutingError,
+  SessionInfo,
   Staff,
   StaffUpdateInput,
   TripSample,
@@ -3046,6 +3051,535 @@ export const useDeletePartner = <TError = ErrorType<RoutingError>,
         TContext
       > => {
       return useMutation(getDeletePartnerMutationOptions(options));
+    }
+
+export const getGetSessionUrl = () => {
+
+
+
+
+  return `/api/fleet/session`
+}
+
+/**
+ * Must be called before GET /fleet/staff/me on first load: that endpoint auto-provisions a staff account for any signed-in user it doesn't recognize, which would wrongly turn an invited partner contact into staff. Returns "new_staff" when the caller is neither existing staff nor a claimable partner invite, signalling the frontend it's safe to fall through to the staff auto-provisioning flow.
+ * @summary Resolve which portal (staff vs. partner) the signed-in user belongs to
+ */
+export const getSession = async ( options?: RequestInit): Promise<SessionInfo> => {
+
+  return customFetch<SessionInfo>(getGetSessionUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSessionQueryKey = () => {
+    return [
+    `/api/fleet/session`
+    ] as const;
+    }
+
+
+export const getGetSessionQueryOptions = <TData = Awaited<ReturnType<typeof getSession>>, TError = ErrorType<RoutingError>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSession>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSessionQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSession>>> = ({ signal }) => getSession({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSession>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSessionQueryResult = NonNullable<Awaited<ReturnType<typeof getSession>>>
+export type GetSessionQueryError = ErrorType<RoutingError>
+
+
+/**
+ * @summary Resolve which portal (staff vs. partner) the signed-in user belongs to
+ */
+
+export function useGetSession<TData = Awaited<ReturnType<typeof getSession>>, TError = ErrorType<RoutingError>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSession>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSessionQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListPartnerUsersUrl = (partnerId: number,) => {
+
+
+
+
+  return `/api/fleet/partners/${partnerId}/users`
+}
+
+/**
+ * Admin/ops only. Includes pending invites that haven't been claimed yet.
+ * @summary List a partner company's portal users
+ */
+export const listPartnerUsers = async (partnerId: number, options?: RequestInit): Promise<PartnerUser[]> => {
+
+  return customFetch<PartnerUser[]>(getListPartnerUsersUrl(partnerId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListPartnerUsersQueryKey = (partnerId: number,) => {
+    return [
+    `/api/fleet/partners/${partnerId}/users`
+    ] as const;
+    }
+
+
+export const getListPartnerUsersQueryOptions = <TData = Awaited<ReturnType<typeof listPartnerUsers>>, TError = ErrorType<RoutingError>>(partnerId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listPartnerUsers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPartnerUsersQueryKey(partnerId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPartnerUsers>>> = ({ signal }) => listPartnerUsers(partnerId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: partnerId !== null && partnerId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPartnerUsers>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListPartnerUsersQueryResult = NonNullable<Awaited<ReturnType<typeof listPartnerUsers>>>
+export type ListPartnerUsersQueryError = ErrorType<RoutingError>
+
+
+/**
+ * @summary List a partner company's portal users
+ */
+
+export function useListPartnerUsers<TData = Awaited<ReturnType<typeof listPartnerUsers>>, TError = ErrorType<RoutingError>>(
+ partnerId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listPartnerUsers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListPartnerUsersQueryOptions(partnerId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getInvitePartnerUserUrl = (partnerId: number,) => {
+
+
+
+
+  return `/api/fleet/partners/${partnerId}/users`
+}
+
+/**
+ * Creates a pending invite for the given email. It's claimed automatically the first time that email signs in via Clerk.
+ * @summary Invite a contact into a partner's self-service portal
+ */
+export const invitePartnerUser = async (partnerId: number,
+    partnerUserInput: PartnerUserInput, options?: RequestInit): Promise<PartnerUser> => {
+
+  return customFetch<PartnerUser>(getInvitePartnerUserUrl(partnerId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(partnerUserInput)
+  }
+);}
+
+
+
+
+
+export const getInvitePartnerUserMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof invitePartnerUser>>, TError,{partnerId: number;data: BodyType<PartnerUserInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof invitePartnerUser>>, TError,{partnerId: number;data: BodyType<PartnerUserInput>}, TContext> => {
+
+const mutationKey = ['invitePartnerUser'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof invitePartnerUser>>, {partnerId: number;data: BodyType<PartnerUserInput>}> = (props) => {
+          const {partnerId,data} = props ?? {};
+
+          return  invitePartnerUser(partnerId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InvitePartnerUserMutationResult = NonNullable<Awaited<ReturnType<typeof invitePartnerUser>>>
+    export type InvitePartnerUserMutationBody = BodyType<PartnerUserInput>
+    export type InvitePartnerUserMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Invite a contact into a partner's self-service portal
+ */
+export const useInvitePartnerUser = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof invitePartnerUser>>, TError,{partnerId: number;data: BodyType<PartnerUserInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof invitePartnerUser>>,
+        TError,
+        {partnerId: number;data: BodyType<PartnerUserInput>},
+        TContext
+      > => {
+      return useMutation(getInvitePartnerUserMutationOptions(options));
+    }
+
+export const getRevokePartnerUserUrl = (partnerId: number,
+    userId: number,) => {
+
+
+
+
+  return `/api/fleet/partners/${partnerId}/users/${userId}`
+}
+
+/**
+ * @summary Revoke a partner portal user's access
+ */
+export const revokePartnerUser = async (partnerId: number,
+    userId: number, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getRevokePartnerUserUrl(partnerId,userId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRevokePartnerUserMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokePartnerUser>>, TError,{partnerId: number;userId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof revokePartnerUser>>, TError,{partnerId: number;userId: number}, TContext> => {
+
+const mutationKey = ['revokePartnerUser'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof revokePartnerUser>>, {partnerId: number;userId: number}> = (props) => {
+          const {partnerId,userId} = props ?? {};
+
+          return  revokePartnerUser(partnerId,userId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RevokePartnerUserMutationResult = NonNullable<Awaited<ReturnType<typeof revokePartnerUser>>>
+
+    export type RevokePartnerUserMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Revoke a partner portal user's access
+ */
+export const useRevokePartnerUser = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokePartnerUser>>, TError,{partnerId: number;userId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof revokePartnerUser>>,
+        TError,
+        {partnerId: number;userId: number},
+        TContext
+      > => {
+      return useMutation(getRevokePartnerUserMutationOptions(options));
+    }
+
+export const getGetPartnerPortalMeUrl = () => {
+
+
+
+
+  return `/api/fleet/partner-portal/me`
+}
+
+/**
+ * @summary Get the signed-in partner portal user's identity
+ */
+export const getPartnerPortalMe = async ( options?: RequestInit): Promise<PartnerPortalIdentity> => {
+
+  return customFetch<PartnerPortalIdentity>(getGetPartnerPortalMeUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPartnerPortalMeQueryKey = () => {
+    return [
+    `/api/fleet/partner-portal/me`
+    ] as const;
+    }
+
+
+export const getGetPartnerPortalMeQueryOptions = <TData = Awaited<ReturnType<typeof getPartnerPortalMe>>, TError = ErrorType<RoutingError>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPartnerPortalMe>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPartnerPortalMeQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPartnerPortalMe>>> = ({ signal }) => getPartnerPortalMe({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPartnerPortalMe>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetPartnerPortalMeQueryResult = NonNullable<Awaited<ReturnType<typeof getPartnerPortalMe>>>
+export type GetPartnerPortalMeQueryError = ErrorType<RoutingError>
+
+
+/**
+ * @summary Get the signed-in partner portal user's identity
+ */
+
+export function useGetPartnerPortalMe<TData = Awaited<ReturnType<typeof getPartnerPortalMe>>, TError = ErrorType<RoutingError>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPartnerPortalMe>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetPartnerPortalMeQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListPartnerPortalVehiclesUrl = () => {
+
+
+
+
+  return `/api/fleet/partner-portal/vehicles`
+}
+
+/**
+ * @summary List the signed-in partner's own vehicles
+ */
+export const listPartnerPortalVehicles = async ( options?: RequestInit): Promise<Vehicle[]> => {
+
+  return customFetch<Vehicle[]>(getListPartnerPortalVehiclesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListPartnerPortalVehiclesQueryKey = () => {
+    return [
+    `/api/fleet/partner-portal/vehicles`
+    ] as const;
+    }
+
+
+export const getListPartnerPortalVehiclesQueryOptions = <TData = Awaited<ReturnType<typeof listPartnerPortalVehicles>>, TError = ErrorType<RoutingError>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listPartnerPortalVehicles>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPartnerPortalVehiclesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPartnerPortalVehicles>>> = ({ signal }) => listPartnerPortalVehicles({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPartnerPortalVehicles>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListPartnerPortalVehiclesQueryResult = NonNullable<Awaited<ReturnType<typeof listPartnerPortalVehicles>>>
+export type ListPartnerPortalVehiclesQueryError = ErrorType<RoutingError>
+
+
+/**
+ * @summary List the signed-in partner's own vehicles
+ */
+
+export function useListPartnerPortalVehicles<TData = Awaited<ReturnType<typeof listPartnerPortalVehicles>>, TError = ErrorType<RoutingError>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listPartnerPortalVehicles>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListPartnerPortalVehiclesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdatePartnerPortalVehicleUrl = (id: number,) => {
+
+
+
+
+  return `/api/fleet/partner-portal/vehicles/${id}`
+}
+
+/**
+ * Restricted to license plate, daily rate override, and a narrow set of operational statuses (available / maintenance / out_of_service). Category, ownership, pricing plan, code, and location/lock/battery telemetry remain staff-only.
+ * @summary Update one of the signed-in partner's own vehicles
+ */
+export const updatePartnerPortalVehicle = async (id: number,
+    partnerPortalVehicleUpdateInput: PartnerPortalVehicleUpdateInput, options?: RequestInit): Promise<Vehicle> => {
+
+  return customFetch<Vehicle>(getUpdatePartnerPortalVehicleUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(partnerPortalVehicleUpdateInput)
+  }
+);}
+
+
+
+
+
+export const getUpdatePartnerPortalVehicleMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePartnerPortalVehicle>>, TError,{id: number;data: BodyType<PartnerPortalVehicleUpdateInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updatePartnerPortalVehicle>>, TError,{id: number;data: BodyType<PartnerPortalVehicleUpdateInput>}, TContext> => {
+
+const mutationKey = ['updatePartnerPortalVehicle'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updatePartnerPortalVehicle>>, {id: number;data: BodyType<PartnerPortalVehicleUpdateInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updatePartnerPortalVehicle(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdatePartnerPortalVehicleMutationResult = NonNullable<Awaited<ReturnType<typeof updatePartnerPortalVehicle>>>
+    export type UpdatePartnerPortalVehicleMutationBody = BodyType<PartnerPortalVehicleUpdateInput>
+    export type UpdatePartnerPortalVehicleMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Update one of the signed-in partner's own vehicles
+ */
+export const useUpdatePartnerPortalVehicle = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePartnerPortalVehicle>>, TError,{id: number;data: BodyType<PartnerPortalVehicleUpdateInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updatePartnerPortalVehicle>>,
+        TError,
+        {id: number;data: BodyType<PartnerPortalVehicleUpdateInput>},
+        TContext
+      > => {
+      return useMutation(getUpdatePartnerPortalVehicleMutationOptions(options));
     }
 
 export const getListBookingsUrl = (params?: ListBookingsParams,) => {

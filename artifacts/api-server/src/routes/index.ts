@@ -10,15 +10,19 @@ import fleetRatePlansRouter from "./fleetRatePlans";
 import fleetMaintenanceRouter from "./fleetMaintenance";
 import fleetRidesRouter from "./fleetRides";
 import fleetPartnersRouter from "./fleetPartners";
+import fleetPartnerUsersRouter from "./fleetPartnerUsers";
+import fleetPartnerPortalRouter from "./fleetPartnerPortal";
 import fleetBookingsRouter from "./fleetBookings";
 import fleetSummaryRouter from "./fleetSummary";
 import fleetBillingRouter from "./fleetBilling";
+import fleetSessionRouter from "./fleetSession";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
 router.use(routingRouter);
 router.use(businessesRouter);
+router.use(fleetSessionRouter);
 router.use(fleetOrganizationsRouter);
 router.use(fleetStaffRouter);
 router.use(fleetVehiclesRouter);
@@ -27,6 +31,8 @@ router.use(fleetRatePlansRouter);
 router.use(fleetMaintenanceRouter);
 router.use(fleetRidesRouter);
 router.use(fleetPartnersRouter);
+router.use(fleetPartnerUsersRouter);
+router.use(fleetPartnerPortalRouter);
 router.use(fleetBookingsRouter);
 router.use(fleetSummaryRouter);
 router.use(fleetBillingRouter);
