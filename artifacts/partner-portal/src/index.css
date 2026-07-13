@@ -52,8 +52,8 @@
   --card-foreground: 220 40% 12%;
   --popover: 0 0% 100%;
   --popover-foreground: 220 40% 12%;
-  --primary: 24 95% 53%; /* Safety Orange */
-  --primary-foreground: 0 0% 100%;
+  --primary: 162 100% 43%; /* VONZUU Brand Green #00dc98 */
+  --primary-foreground: 220 40% 12%;
   --secondary: 220 30% 20%; /* Slate Navy */
   --secondary-foreground: 0 0% 100%;
   --muted: 220 15% 90%;
@@ -66,7 +66,7 @@
   --success-foreground: 0 0% 100%;
   --border: 220 15% 90%;
   --input: 220 15% 90%;
-  --ring: 24 95% 53%;
+  --ring: 162 100% 43%;
   --radius: 0.5rem;
 }
 
@@ -77,8 +77,8 @@
   --card-foreground: 40 20% 98%;
   --popover: 220 40% 12%;
   --popover-foreground: 40 20% 98%;
-  --primary: 24 95% 53%;
-  --primary-foreground: 0 0% 100%;
+  --primary: 162 100% 43%;
+  --primary-foreground: 220 40% 12%;
   --secondary: 220 30% 20%;
   --secondary-foreground: 0 0% 100%;
   --muted: 220 20% 20%;
@@ -91,7 +91,7 @@
   --success-foreground: 0 0% 100%;
   --border: 220 20% 20%;
   --input: 220 20% 20%;
-  --ring: 24 95% 53%;
+  --ring: 162 100% 43%;
 }
 
 @layer base {

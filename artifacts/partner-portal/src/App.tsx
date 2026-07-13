@@ -39,7 +39,8 @@ if (!clerkPubKey) {
 const clerkAppearance = {
   theme: shadcn,
   variables: {
-    colorPrimary: "hsl(24 95% 53%)",
+    colorPrimary: "hsl(162 100% 43%)",
+    colorForeground: "hsl(220 40% 12%)",
     colorBackground: "hsl(0 0% 100%)",
     colorInput: "hsl(0 0% 100%)",
     fontFamily: '"Plus Jakarta Sans", sans-serif',
