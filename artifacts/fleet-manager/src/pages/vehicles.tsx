@@ -22,7 +22,7 @@ import {
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue
 } from "@/components/ui/select";
-import { Plus, Search, MoreHorizontal, MapPin, Battery, Settings2, Trash2 } from "lucide-react";
+import { Plus, Search, MoreHorizontal, MapPin, Battery, Settings2, Trash2, Upload } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { formatDistanceToNow } from "date-fns";
 import { VehicleStatus, VehicleCategory, VehicleOwnership, Vehicle } from "@workspace/api-client-react";
@@ -31,6 +31,7 @@ import { getListVehiclesQueryKey } from "@/hooks/use-fleet";
 import { toast } from "sonner";
 import { Label } from "@/components/ui/label";
 import { LABELS } from "@/lib/constants";
+import { BulkUploadVehiclesDialog } from "@/components/shared/bulk-upload-vehicles-dialog";
 
 const RIDE_CATEGORIES: VehicleCategory[] = ["escooter", "ebike"];
 
@@ -51,6 +52,7 @@ export default function Vehicles() {
   const [filterCategory, setFilterCategory] = useState<VehicleCategory | "ALL">("ALL");
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [isBulkUploadOpen, setIsBulkUploadOpen] = useState(false);
   const [editVehicle, setEditVehicle] = useState<Vehicle | null>(null);
 
   const filtered = vehicles.filter(v => {
@@ -133,9 +135,14 @@ export default function Vehicles() {
             <p className="text-muted-foreground mt-1">Manage escooters, e-bikes, cars, trucks, and equipment across the fleet.</p>
           </div>
           {permissions.canManageVehicles && (
-            <Button onClick={() => setIsCreateOpen(true)} className="gap-2">
-              <Plus size={16} /> Add Vehicle
-            </Button>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => setIsBulkUploadOpen(true)} className="gap-2">
+                <Upload size={16} /> Bulk Upload Fleet
+              </Button>
+              <Button onClick={() => setIsCreateOpen(true)} className="gap-2">
+                <Plus size={16} /> Add Vehicle
+              </Button>
+            </div>
           )}
         </div>
 
@@ -285,6 +292,12 @@ export default function Vehicles() {
         partners={partners}
         onSubmit={editVehicle ? handleEditSubmit : handleCreateSubmit}
         isPending={createMut.isPending || updateMut.isPending}
+      />
+
+      <BulkUploadVehiclesDialog
+        open={isBulkUploadOpen}
+        onOpenChange={setIsBulkUploadOpen}
+        partners={partners}
       />
     </Shell>
   );

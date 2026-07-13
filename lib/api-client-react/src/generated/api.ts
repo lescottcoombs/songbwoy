@@ -27,6 +27,8 @@ import type {
   Booking,
   BookingInput,
   BookingUpdateInput,
+  BulkVehicleImportBody,
+  BulkVehicleImportResponse,
   Business,
   BusinessInput,
   BusinessUpdateInput,
@@ -1567,6 +1569,78 @@ export const useCreateVehicle = <TError = ErrorType<RoutingError>,
         TContext
       > => {
       return useMutation(getCreateVehicleMutationOptions(options));
+    }
+
+export const getBulkCreateVehiclesUrl = () => {
+
+
+
+
+  return `/api/fleet/vehicles/bulk`
+}
+
+/**
+ * Onboards a large partner fleet in one shot (e.g. from a CSV export). Every row is created as a "partner"-owned vehicle for the given partnerId. Rows are validated and inserted independently -- a bad row is reported in `errors` without failing the rows that were valid, so a partner's coordinator can fix just the flagged rows and resubmit.
+ * @summary Bulk-import a partner's fleet
+ */
+export const bulkCreateVehicles = async (bulkVehicleImportBody: BulkVehicleImportBody, options?: RequestInit): Promise<BulkVehicleImportResponse> => {
+
+  return customFetch<BulkVehicleImportResponse>(getBulkCreateVehiclesUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(bulkVehicleImportBody)
+  }
+);}
+
+
+
+
+
+export const getBulkCreateVehiclesMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bulkCreateVehicles>>, TError,{data: BodyType<BulkVehicleImportBody>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof bulkCreateVehicles>>, TError,{data: BodyType<BulkVehicleImportBody>}, TContext> => {
+
+const mutationKey = ['bulkCreateVehicles'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof bulkCreateVehicles>>, {data: BodyType<BulkVehicleImportBody>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  bulkCreateVehicles(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BulkCreateVehiclesMutationResult = NonNullable<Awaited<ReturnType<typeof bulkCreateVehicles>>>
+    export type BulkCreateVehiclesMutationBody = BodyType<BulkVehicleImportBody>
+    export type BulkCreateVehiclesMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Bulk-import a partner's fleet
+ */
+export const useBulkCreateVehicles = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bulkCreateVehicles>>, TError,{data: BodyType<BulkVehicleImportBody>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof bulkCreateVehicles>>,
+        TError,
+        {data: BodyType<BulkVehicleImportBody>},
+        TContext
+      > => {
+      return useMutation(getBulkCreateVehiclesMutationOptions(options));
     }
 
 export const getUpdateVehicleUrl = (id: number,) => {

@@ -10,6 +10,8 @@ import {
   UpdateVehicleBody,
   UpdateVehicleResponse,
   DeleteVehicleParams,
+  BulkCreateVehiclesBody,
+  BulkCreateVehiclesResponse,
 } from "@workspace/api-zod";
 import { requireStaff, requireRole } from "../middlewares/fleetAuth";
 import { isPointInPolygon } from "../lib/fleet";
@@ -158,6 +160,117 @@ router.post("/fleet/vehicles", requireStaff, requireRole("admin", "ops"), async 
   const withinZoneIds = await computeWithinZoneIds(orgId, row!.lat, row!.lng);
   req.log.info({ vehicleId: row!.id, code: row!.code }, "Added vehicle to fleet");
   res.status(201).json(CreateVehicleResponse.parse(serializeVehicle(row!, withinZoneIds)));
+});
+
+/** Fleet-wide centroid for an org, used as a stand-in location for bulk-imported rows that don't carry GPS coordinates. */
+async function computeOrgCentroid(orgId: number): Promise<{ lat: number; lng: number } | null> {
+  const rows = await db.select({ lat: vehiclesTable.lat, lng: vehiclesTable.lng }).from(vehiclesTable).where(eq(vehiclesTable.orgId, orgId));
+  if (rows.length === 0) return null;
+  const lat = rows.reduce((sum, r) => sum + r.lat, 0) / rows.length;
+  const lng = rows.reduce((sum, r) => sum + r.lng, 0) / rows.length;
+  return { lat, lng };
+}
+
+router.post("/fleet/vehicles/bulk", requireStaff, requireRole("admin", "ops"), async (req, res): Promise<void> => {
+  const parsed = BulkCreateVehiclesBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const { partnerId, vehicles: rows } = parsed.data;
+  const orgId = req.orgId!;
+
+  if (!(await partnerBelongsToOrg(partnerId, orgId))) {
+    res.status(400).json({ error: `Partner ${partnerId} not found` });
+    return;
+  }
+
+  const centroid = await computeOrgCentroid(orgId);
+  const existingCodes = new Set(
+    (await db.select({ code: vehiclesTable.code }).from(vehiclesTable).where(eq(vehiclesTable.orgId, orgId))).map((r) => r.code),
+  );
+
+  const errors: { index: number; code: string | null; error: string }[] = [];
+  const toInsert: (typeof vehiclesTable.$inferInsert)[] = [];
+  const seenCodes = new Set<string>();
+
+  for (let index = 0; index < rows.length; index++) {
+    const row = rows[index]!;
+    const code = row.code?.trim() || null;
+
+    if (!code) {
+      errors.push({ index, code: null, error: "Unit code is required" });
+      continue;
+    }
+    if (existingCodes.has(code) || seenCodes.has(code)) {
+      errors.push({ index, code, error: `Unit code "${code}" already exists` });
+      continue;
+    }
+    if (!CATEGORIES.includes(row.category)) {
+      errors.push({ index, code, error: `Unknown category "${row.category}"` });
+      continue;
+    }
+    if (row.lat != null && row.lng == null) {
+      errors.push({ index, code, error: "lng is required when lat is provided" });
+      continue;
+    }
+    if (row.lng != null && row.lat == null) {
+      errors.push({ index, code, error: "lat is required when lng is provided" });
+      continue;
+    }
+    const lat = row.lat ?? centroid?.lat;
+    const lng = row.lng ?? centroid?.lng;
+    if (lat == null || lng == null) {
+      errors.push({ index, code, error: "lat/lng is required -- this org has no existing vehicles to default a location from" });
+      continue;
+    }
+    if (row.ratePlanId != null) {
+      const plan = await fetchRatePlanInOrg(row.ratePlanId, orgId);
+      if (!plan) {
+        errors.push({ index, code, error: `Rate plan ${row.ratePlanId} not found` });
+        continue;
+      }
+      const fitError = validateRatePlanCategoryFit(row.category, plan.pricingModel as "per_minute" | "hourly_daily");
+      if (fitError) {
+        errors.push({ index, code, error: fitError });
+        continue;
+      }
+    }
+
+    seenCodes.add(code);
+    toInsert.push({
+      code,
+      category: row.category,
+      status: "available",
+      batteryPercent: row.batteryPercent ?? 100,
+      lat,
+      lng,
+      locked: true,
+      ownership: "partner",
+      partnerId,
+      licensePlate: row.licensePlate ?? null,
+      dailyRate: row.dailyRate ?? null,
+      ratePlanId: row.ratePlanId ?? null,
+      orgId,
+    });
+  }
+
+  const created = toInsert.length > 0 ? await db.insert(vehiclesTable).values(toInsert).returning() : [];
+  const withZoneCache = new Map<string, number[]>();
+  const serialized = await Promise.all(
+    created.map(async (row) => {
+      const key = `${row.lat},${row.lng}`;
+      let withinZoneIds = withZoneCache.get(key);
+      if (!withinZoneIds) {
+        withinZoneIds = await computeWithinZoneIds(orgId, row.lat, row.lng);
+        withZoneCache.set(key, withinZoneIds);
+      }
+      return serializeVehicle(row, withinZoneIds);
+    }),
+  );
+
+  req.log.info({ partnerId, requested: rows.length, created: serialized.length, failed: errors.length }, "Bulk-imported partner fleet");
+  res.json(BulkCreateVehiclesResponse.parse({ created: serialized, errors }));
 });
 
 // Mechanics only need to report live vehicle state (status/battery/location/lock);

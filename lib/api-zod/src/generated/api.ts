@@ -789,6 +789,84 @@ export const CreateVehicleResponse = zod.object({
 
 
 /**
+ * Onboards a large partner fleet in one shot (e.g. from a CSV export). Every row is created as a "partner"-owned vehicle for the given partnerId. Rows are validated and inserted independently -- a bad row is reported in `errors` without failing the rows that were valid, so a partner's coordinator can fix just the flagged rows and resubmit.
+ * @summary Bulk-import a partner's fleet
+ */
+
+export const bulkCreateVehiclesBodyVehiclesItemDailyRateMin = 0;
+
+export const bulkCreateVehiclesBodyVehiclesItemBatteryPercentMin = 0;
+export const bulkCreateVehiclesBodyVehiclesItemBatteryPercentMax = 100;
+
+export const bulkCreateVehiclesBodyVehiclesItemLatMin = -90;
+export const bulkCreateVehiclesBodyVehiclesItemLatMax = 90;
+
+export const bulkCreateVehiclesBodyVehiclesItemLngMin = -180;
+export const bulkCreateVehiclesBodyVehiclesItemLngMax = 180;
+
+export const bulkCreateVehiclesBodyVehiclesMax = 500;
+
+
+
+export const BulkCreateVehiclesBody = zod.object({
+  "partnerId": zod.number(),
+  "vehicles": zod.array(zod.object({
+  "code": zod.string().min(1),
+  "category": zod.enum(['escooter', 'ebike', 'car', 'truck', 'equipment']).describe('Which rental vertical this asset belongs to. escooter\/ebike are billed per-minute via short rides; car\/truck\/equipment are billed hourly\/daily via bookings.\n'),
+  "licensePlate": zod.string().nullish(),
+  "dailyRate": zod.number().min(bulkCreateVehiclesBodyVehiclesItemDailyRateMin).nullish(),
+  "batteryPercent": zod.number().min(bulkCreateVehiclesBodyVehiclesItemBatteryPercentMin).max(bulkCreateVehiclesBodyVehiclesItemBatteryPercentMax).nullish(),
+  "lat": zod.number().min(bulkCreateVehiclesBodyVehiclesItemLatMin).max(bulkCreateVehiclesBodyVehiclesItemLatMax).nullish(),
+  "lng": zod.number().min(bulkCreateVehiclesBodyVehiclesItemLngMin).max(bulkCreateVehiclesBodyVehiclesItemLngMax).nullish(),
+  "ratePlanId": zod.number().nullish()
+}).describe('One row of a partner\'s fleet CSV. Always created as ownership \"partner\" for the request\'s partnerId, status \"available\", and locked true -- a coordinator uploading hundreds of rows shouldn\'t have to set per-row fields that only matter operationally after the vehicle is live. lat\/lng default to the org\'s existing fleet centroid when omitted, since a bulk plate-and-rate-card export rarely includes GPS coordinates.\n')).min(1).max(bulkCreateVehiclesBodyVehiclesMax)
+})
+
+
+export const bulkCreateVehiclesResponseCreatedItemOneBatteryPercentMin = 0;
+export const bulkCreateVehiclesResponseCreatedItemOneBatteryPercentMax = 100;
+
+export const bulkCreateVehiclesResponseCreatedItemOneLatMin = -90;
+export const bulkCreateVehiclesResponseCreatedItemOneLatMax = 90;
+
+export const bulkCreateVehiclesResponseCreatedItemOneLngMin = -180;
+export const bulkCreateVehiclesResponseCreatedItemOneLngMax = 180;
+
+export const bulkCreateVehiclesResponseCreatedItemOneDailyRateMin = 0;
+
+
+
+export const BulkCreateVehiclesResponse = zod.object({
+  "created": zod.array(zod.object({
+  "code": zod.string().min(1).describe('Short unit label painted\/stickered on the scooter, e.g. \"SCT-014\".'),
+  "category": zod.enum(['escooter', 'ebike', 'car', 'truck', 'equipment']).describe('Which rental vertical this asset belongs to. escooter\/ebike are billed per-minute via short rides; car\/truck\/equipment are billed hourly\/daily via bookings.\n'),
+  "status": zod.enum(['available', 'in_ride', 'low_battery', 'maintenance', 'out_of_service']),
+  "batteryPercent": zod.number().min(bulkCreateVehiclesResponseCreatedItemOneBatteryPercentMin).max(bulkCreateVehiclesResponseCreatedItemOneBatteryPercentMax),
+  "lat": zod.number().min(bulkCreateVehiclesResponseCreatedItemOneLatMin).max(bulkCreateVehiclesResponseCreatedItemOneLatMax),
+  "lng": zod.number().min(bulkCreateVehiclesResponseCreatedItemOneLngMin).max(bulkCreateVehiclesResponseCreatedItemOneLngMax),
+  "locked": zod.boolean(),
+  "ownership": zod.enum(['in_house', 'partner']).describe('Whether this asset is the org\'s own in-house fleet or supplied by an external partner.'),
+  "partnerId": zod.number().nullish().describe('Required when ownership is \"partner\"; must be null when \"in_house\".'),
+  "licensePlate": zod.string().nullish().describe('Cars\/trucks only.'),
+  "dailyRate": zod.number().min(bulkCreateVehiclesResponseCreatedItemOneDailyRateMin).nullish().describe('Optional per-vehicle daily rate override for cars\/trucks\/equipment.'),
+  "ratePlanId": zod.number().nullish()
+}).and(zod.object({
+  "id": zod.number(),
+  "orgId": zod.number(),
+  "withinZoneIds": zod.array(zod.number()).describe('IDs of every zone whose boundary currently contains this vehicle\'s location.'),
+  "lastPingAt": zod.coerce.date(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))),
+  "errors": zod.array(zod.object({
+  "index": zod.number().describe('0-based index into the submitted vehicles array.'),
+  "code": zod.string().nullable().describe('The row\'s code, when it parsed far enough to have one.'),
+  "error": zod.string()
+}))
+})
+
+
+/**
  * Update location/battery/lock/status/rate plan, e.g. from a hardware ping or manual correction.
  * @summary Update a scooter
  */

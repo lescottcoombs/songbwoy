@@ -441,6 +441,77 @@ export interface VehicleInput {
   ratePlanId?: number | null;
 }
 
+/**
+ * One row of a partner's fleet CSV. Always created as ownership "partner" for the request's partnerId, status "available", and locked true -- a coordinator uploading hundreds of rows shouldn't have to set per-row fields that only matter operationally after the vehicle is live. lat/lng default to the org's existing fleet centroid when omitted, since a bulk plate-and-rate-card export rarely includes GPS coordinates.
+ */
+export interface BulkVehicleRow {
+  /** @minLength 1 */
+  code: string;
+  category: VehicleCategory;
+  /** @nullable */
+  licensePlate?: string | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  dailyRate?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  batteryPercent?: number | null;
+  /**
+     * @minimum -90
+     * @maximum 90
+     * @nullable
+     */
+  lat?: number | null;
+  /**
+     * @minimum -180
+     * @maximum 180
+     * @nullable
+     */
+  lng?: number | null;
+  /** @nullable */
+  ratePlanId?: number | null;
+}
+
+export interface BulkVehicleImportBody {
+  partnerId: number;
+  /**
+     * @minItems 1
+     * @maxItems 500
+     */
+  vehicles: BulkVehicleRow[];
+}
+
+export interface BulkVehicleImportRowError {
+  /** 0-based index into the submitted vehicles array. */
+  index: number;
+  /**
+     * The row's code, when it parsed far enough to have one.
+     * @nullable
+     */
+  code: string | null;
+  error: string;
+}
+
+export type Vehicle = VehicleInput & {
+  id: number;
+  orgId: number;
+  /** IDs of every zone whose boundary currently contains this vehicle's location. */
+  withinZoneIds: number[];
+  lastPingAt: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export interface BulkVehicleImportResponse {
+  created: Vehicle[];
+  errors: BulkVehicleImportRowError[];
+}
+
 export interface VehicleUpdateInput {
   /** @minLength 1 */
   code?: string;
@@ -475,16 +546,6 @@ export interface VehicleUpdateInput {
   /** @nullable */
   ratePlanId?: number | null;
 }
-
-export type Vehicle = VehicleInput & {
-  id: number;
-  orgId: number;
-  /** IDs of every zone whose boundary currently contains this vehicle's location. */
-  withinZoneIds: number[];
-  lastPingAt: string;
-  createdAt: string;
-  updatedAt: string;
-};
 
 export type ZoneType = typeof ZoneType[keyof typeof ZoneType];
 

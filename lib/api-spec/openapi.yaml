@@ -602,6 +602,47 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RoutingError"
+  /fleet/vehicles/bulk:
+    post:
+      operationId: bulkCreateVehicles
+      tags: [fleet-vehicles]
+      summary: Bulk-import a partner's fleet
+      description: >
+        Onboards a large partner fleet in one shot (e.g. from a CSV export). Every row is
+        created as a "partner"-owned vehicle for the given partnerId. Rows are validated and
+        inserted independently -- a bad row is reported in `errors` without failing the rows
+        that were valid, so a partner's coordinator can fix just the flagged rows and resubmit.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BulkVehicleImportBody"
+      responses:
+        "200":
+          description: Import result (per-row success/failure; check `errors` even on 200)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkVehicleImportResponse"
+        "400":
+          description: Invalid request (e.g. unknown partnerId, empty rows)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "403":
+          description: Mechanics cannot bulk-import vehicles
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
   /fleet/vehicles/{id}:
     patch:
       operationId: updateVehicle
@@ -2304,6 +2345,76 @@ components:
         ratePlanId:
           type: ["integer", "null"]
       required: [code, category, status, batteryPercent, lat, lng, locked, ownership]
+    BulkVehicleRow:
+      type: object
+      description: >
+        One row of a partner's fleet CSV. Always created as ownership "partner" for the
+        request's partnerId, status "available", and locked true -- a coordinator uploading
+        hundreds of rows shouldn't have to set per-row fields that only matter operationally
+        after the vehicle is live. lat/lng default to the org's existing fleet centroid when
+        omitted, since a bulk plate-and-rate-card export rarely includes GPS coordinates.
+      properties:
+        code:
+          type: string
+          minLength: 1
+        category:
+          $ref: "#/components/schemas/VehicleCategory"
+        licensePlate:
+          type: ["string", "null"]
+        dailyRate:
+          type: ["number", "null"]
+          minimum: 0
+        batteryPercent:
+          type: ["integer", "null"]
+          minimum: 0
+          maximum: 100
+        lat:
+          type: ["number", "null"]
+          minimum: -90
+          maximum: 90
+        lng:
+          type: ["number", "null"]
+          minimum: -180
+          maximum: 180
+        ratePlanId:
+          type: ["integer", "null"]
+      required: [code, category]
+    BulkVehicleImportBody:
+      type: object
+      properties:
+        partnerId:
+          type: integer
+        vehicles:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            $ref: "#/components/schemas/BulkVehicleRow"
+      required: [partnerId, vehicles]
+    BulkVehicleImportRowError:
+      type: object
+      properties:
+        index:
+          description: 0-based index into the submitted vehicles array.
+          type: integer
+        code:
+          description: The row's code, when it parsed far enough to have one.
+          type: ["string", "null"]
+        error:
+          type: string
+      required: [index, code, error]
+    BulkVehicleImportResponse:
+      type: object
+      properties:
+        created:
+          type: array
+          items:
+            $ref: "#/components/schemas/Vehicle"
+        errors:
+          type: array
+          items:
+            $ref: "#/components/schemas/BulkVehicleImportRowError"
+      required: [created, errors]
     VehicleUpdateInput:
       type: object
       properties:
