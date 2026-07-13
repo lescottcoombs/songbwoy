@@ -1819,6 +1819,76 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RoutingError"
+  /fleet/notifications:
+    get:
+      operationId: listBillingNotifications
+      tags: [fleet-billing]
+      summary: List the signed-in staff member's billing/dunning notifications
+      description: >
+        Most-recent-first. Fed automatically by payment webhooks and the dunning sweep -- e.g. a
+        failed payment, an auto-suspension, or a recovered subscription -- so staff learn about
+        billing problems without watching the billing screen for a status badge to change.
+      responses:
+        "200":
+          description: Notifications
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListBillingNotificationsResult"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/notifications/{notificationId}/read:
+    post:
+      operationId: markBillingNotificationRead
+      tags: [fleet-billing]
+      summary: Mark one notification as read
+      parameters:
+        - name: notificationId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Notification marked read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BillingNotification"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "404":
+          description: Notification not found, or belongs to a different staff member
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/notifications/read-all:
+    post:
+      operationId: markAllBillingNotificationsRead
+      tags: [fleet-billing]
+      summary: Mark every one of the signed-in staff member's unread notifications as read
+      responses:
+        "200":
+          description: Notifications marked read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarkAllBillingNotificationsReadResult"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
         "404":
           description: Organization not found
           content:
@@ -3072,6 +3142,13 @@ components:
           format: date-time
         notes:
           type: ["string", "null"]
+        consecutiveFailedPayments:
+          type: integer
+          description: Resets to 0 on a successful payment; drives auto-suspension once it crosses the dunning threshold.
+        pastDueSince:
+          type: ["string", "null"]
+          format: date-time
+          description: When the subscription first went past_due, for computing dunning grace-period progress. Null once recovered.
         createdAt:
           type: string
           format: date-time
@@ -3081,7 +3158,7 @@ components:
       required:
         [id, orgId, orgName, plan, status, currentPeriodStart, currentPeriodEnd, cancelAtPeriodEnd,
          externalCustomerId, externalSubscriptionId, lastPaymentStatus, lastPaymentAt, notes,
-         createdAt, updatedAt]
+         consecutiveFailedPayments, pastDueSince, createdAt, updatedAt]
     OrgSubscriptionUpdateInput:
       type: object
       properties:
@@ -3112,6 +3189,45 @@ components:
           type: string
           format: date-time
       required: [id, orgId, eventType, message, source, occurredAt]
+    BillingNotification:
+      type: object
+      properties:
+        id:
+          type: integer
+        orgId:
+          type: integer
+        type:
+          type: string
+          enum: [payment_failed, payment_recovered, subscription_suspended, dunning_reminder]
+        severity:
+          type: string
+          enum: [info, warning, critical]
+        title:
+          type: string
+        message:
+          type: string
+        isRead:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, orgId, type, severity, title, message, isRead, createdAt]
+    ListBillingNotificationsResult:
+      type: object
+      properties:
+        notifications:
+          type: array
+          items:
+            $ref: "#/components/schemas/BillingNotification"
+        unreadCount:
+          type: integer
+      required: [notifications, unreadCount]
+    MarkAllBillingNotificationsReadResult:
+      type: object
+      properties:
+        updated:
+          type: integer
+      required: [updated]
     BillingWebhookInput:
       type: object
       description: >

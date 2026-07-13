@@ -1843,6 +1843,8 @@ export const ListOrgSubscriptionsResponseItem = zod.object({
   "lastPaymentStatus": zod.string().nullable(),
   "lastPaymentAt": zod.coerce.date().nullable(),
   "notes": zod.string().nullable(),
+  "consecutiveFailedPayments": zod.number().describe('Resets to 0 on a successful payment; drives auto-suspension once it crosses the dunning threshold.'),
+  "pastDueSince": zod.coerce.date().nullable().describe('When the subscription first went past_due, for computing dunning grace-period progress. Null once recovered.'),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 })
@@ -1886,6 +1888,8 @@ export const UpdateOrgSubscriptionResponse = zod.object({
   "lastPaymentStatus": zod.string().nullable(),
   "lastPaymentAt": zod.coerce.date().nullable(),
   "notes": zod.string().nullable(),
+  "consecutiveFailedPayments": zod.number().describe('Resets to 0 on a successful payment; drives auto-suspension once it crosses the dunning threshold.'),
+  "pastDueSince": zod.coerce.date().nullable().describe('When the subscription first went past_due, for computing dunning grace-period progress. Null once recovered.'),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 })
@@ -1930,6 +1934,52 @@ export const ReceiveBillingWebhookResponse = zod.object({
   "message": zod.string(),
   "source": zod.enum(['manual', 'webhook']),
   "occurredAt": zod.coerce.date()
+})
+
+
+/**
+ * Most-recent-first. Fed automatically by payment webhooks and the dunning sweep -- e.g. a failed payment, an auto-suspension, or a recovered subscription -- so staff learn about billing problems without watching the billing screen for a status badge to change.
+ * @summary List the signed-in staff member's billing/dunning notifications
+ */
+export const ListBillingNotificationsResponse = zod.object({
+  "notifications": zod.array(zod.object({
+  "id": zod.number(),
+  "orgId": zod.number(),
+  "type": zod.enum(['payment_failed', 'payment_recovered', 'subscription_suspended', 'dunning_reminder']),
+  "severity": zod.enum(['info', 'warning', 'critical']),
+  "title": zod.string(),
+  "message": zod.string(),
+  "isRead": zod.boolean(),
+  "createdAt": zod.coerce.date()
+})),
+  "unreadCount": zod.number()
+})
+
+
+/**
+ * @summary Mark one notification as read
+ */
+export const MarkBillingNotificationReadParams = zod.object({
+  "notificationId": zod.coerce.number()
+})
+
+export const MarkBillingNotificationReadResponse = zod.object({
+  "id": zod.number(),
+  "orgId": zod.number(),
+  "type": zod.enum(['payment_failed', 'payment_recovered', 'subscription_suspended', 'dunning_reminder']),
+  "severity": zod.enum(['info', 'warning', 'critical']),
+  "title": zod.string(),
+  "message": zod.string(),
+  "isRead": zod.boolean(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Mark every one of the signed-in staff member's unread notifications as read
+ */
+export const MarkAllBillingNotificationsReadResponse = zod.object({
+  "updated": zod.number()
 })
 
 

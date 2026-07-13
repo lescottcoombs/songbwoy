@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { BRAND } from "@/lib/constants";
 import { useGetCurrentStaff } from "@/hooks/use-fleet";
 import { useOrgContext } from "@/contexts/org-context";
+import { NotificationBell } from "@/components/shared/notification-bell";
 import { 
   LayoutDashboard, 
   Map, 
@@ -221,6 +222,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </aside>
       
       <main className="flex-1 flex flex-col min-w-0 h-[100dvh] overflow-y-auto">
+        <div className="h-14 flex-shrink-0 border-b border-border flex items-center justify-end px-6 gap-2 bg-background sticky top-0 z-10">
+          <NotificationBell />
+        </div>
         {children}
       </main>
     </div>

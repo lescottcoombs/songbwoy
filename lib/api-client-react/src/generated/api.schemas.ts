@@ -1039,6 +1039,13 @@ export interface OrgSubscription {
   lastPaymentAt: string | null;
   /** @nullable */
   notes: string | null;
+  /** Resets to 0 on a successful payment; drives auto-suspension once it crosses the dunning threshold. */
+  consecutiveFailedPayments: number;
+  /**
+     * When the subscription first went past_due, for computing dunning grace-period progress. Null once recovered.
+     * @nullable
+     */
+  pastDueSince: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -1069,6 +1076,45 @@ export interface BillingEvent {
   message: string;
   source: BillingEventSource;
   occurredAt: string;
+}
+
+export type BillingNotificationType = typeof BillingNotificationType[keyof typeof BillingNotificationType];
+
+
+export const BillingNotificationType = {
+  payment_failed: 'payment_failed',
+  payment_recovered: 'payment_recovered',
+  subscription_suspended: 'subscription_suspended',
+  dunning_reminder: 'dunning_reminder',
+} as const;
+
+export type BillingNotificationSeverity = typeof BillingNotificationSeverity[keyof typeof BillingNotificationSeverity];
+
+
+export const BillingNotificationSeverity = {
+  info: 'info',
+  warning: 'warning',
+  critical: 'critical',
+} as const;
+
+export interface BillingNotification {
+  id: number;
+  orgId: number;
+  type: BillingNotificationType;
+  severity: BillingNotificationSeverity;
+  title: string;
+  message: string;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface ListBillingNotificationsResult {
+  notifications: BillingNotification[];
+  unreadCount: number;
+}
+
+export interface MarkAllBillingNotificationsReadResult {
+  updated: number;
 }
 
 export type BillingWebhookInputEventType = typeof BillingWebhookInputEventType[keyof typeof BillingWebhookInputEventType];

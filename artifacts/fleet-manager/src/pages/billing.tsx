@@ -81,7 +81,7 @@ export default function Billing() {
           <h1 className="text-3xl font-bold tracking-tight">Platform Billing</h1>
           <p className="text-muted-foreground mt-1">
             {isHeadOffice
-              ? "Subscription status for your organization and every regional org beneath it -- the fee for using this platform, separate from ride/rental fares."
+              ? "Subscription status for your organization and every regional org beneath it -- the fee for using this platform, separate from ride/rental fares. Failed payments now escalate and notify admins automatically; you no longer need to watch this screen for a status change."
               : "Your organization's subscription to the fleet-manager platform."}
           </p>
         </div>
@@ -148,10 +148,15 @@ export default function Billing() {
                         </span>
                       </TableCell>
                       <TableCell>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <StatusBadge status={sub.status} />
                           {sub.cancelAtPeriodEnd && (
                             <Badge variant="secondary" className="text-[10px]">Cancels at period end</Badge>
+                          )}
+                          {sub.consecutiveFailedPayments > 0 && (
+                            <span className="text-[11px] text-destructive">
+                              {sub.consecutiveFailedPayments} failed payment{sub.consecutiveFailedPayments === 1 ? "" : "s"}
+                            </span>
                           )}
                         </div>
                       </TableCell>

@@ -47,6 +47,9 @@ import {
   useListOrgSubscriptions,
   useUpdateOrgSubscription,
   useListBillingEvents,
+  useListBillingNotifications,
+  useMarkBillingNotificationRead,
+  useMarkAllBillingNotificationsRead,
   getListOrganizationsQueryKey,
   getGetOrganizationsRollupSummaryQueryKey,
   getGetFleetSummaryQueryKey,
@@ -62,7 +65,8 @@ import {
   getListBookingsQueryKey,
   getListBillingPlansQueryKey,
   getListOrgSubscriptionsQueryKey,
-  getListBillingEventsQueryKey
+  getListBillingEventsQueryKey,
+  getListBillingNotificationsQueryKey
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -116,7 +120,10 @@ export {
   useListOrgSubscriptions,
   useUpdateOrgSubscription,
   useListBillingEvents,
-  
+  useListBillingNotifications,
+  useMarkBillingNotificationRead,
+  useMarkAllBillingNotificationsRead,
+
   getListOrganizationsQueryKey,
   getGetOrganizationsRollupSummaryQueryKey,
   getGetFleetSummaryQueryKey,
@@ -132,7 +139,8 @@ export {
   getListBookingsQueryKey,
   getListBillingPlansQueryKey,
   getListOrgSubscriptionsQueryKey,
-  getListBillingEventsQueryKey
+  getListBillingEventsQueryKey,
+  getListBillingNotificationsQueryKey
 };
 
 // Also export a centralized permission checker hook

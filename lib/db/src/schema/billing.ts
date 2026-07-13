@@ -2,6 +2,7 @@ import { pgTable, serial, text, integer, boolean, timestamp } from "drizzle-orm/
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { organizationsTable } from "./organizations";
+import { staffTable } from "./staff";
 
 // The platform fee charged to an org for *using* the fleet-manager software,
 // separate from any ride/rental fares the org's own operations collect from
@@ -49,6 +50,11 @@ export const orgSubscriptionsTable = pgTable("fleet_org_subscriptions", {
   lastPaymentStatus: text("last_payment_status"), // "succeeded" | "failed" | null (never billed yet)
   lastPaymentAt: timestamp("last_payment_at", { withTimezone: true }),
   notes: text("notes"), // free-form head-office note, e.g. why an org was manually suspended
+  // Dunning bookkeeping -- lets the webhook handler and the periodic dunning sweep (see
+  // fleetBilling.ts) drive status automatically instead of head office watching a badge.
+  consecutiveFailedPayments: integer("consecutive_failed_payments").notNull().default(0),
+  pastDueSince: timestamp("past_due_since", { withTimezone: true }), // set when status first becomes "past_due", cleared on recovery
+  lastDunningNotifiedAt: timestamp("last_dunning_notified_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -81,3 +87,32 @@ export const insertBillingEventSchema = createInsertSchema(billingEventsTable).o
 });
 export type InsertBillingEvent = z.infer<typeof insertBillingEventSchema>;
 export type BillingEvent = typeof billingEventsTable.$inferSelect;
+
+// In-app dunning/status alerts for fleet staff -- the "real notification" half of automatic
+// billing (the other half being the automatic status transitions in fleetBilling.ts). Fanned out
+// per-staff at creation time (one row per admin recipient) so read state is per-person without a
+// join table. No outbound email provider is connected yet; when one is, the same call site that
+// inserts these rows is the place to also send an email.
+export const billingNotificationsTable = pgTable("fleet_billing_notifications", {
+  id: serial("id").primaryKey(),
+  staffId: integer("staff_id")
+    .notNull()
+    .references(() => staffTable.id),
+  orgId: integer("org_id")
+    .notNull()
+    .references(() => organizationsTable.id),
+  // "payment_failed" | "payment_recovered" | "subscription_suspended" | "dunning_reminder"
+  type: text("type").notNull(),
+  severity: text("severity").notNull().default("info"), // "info" | "warning" | "critical"
+  title: text("title").notNull(),
+  message: text("message").notNull(),
+  isRead: boolean("is_read").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const insertBillingNotificationSchema = createInsertSchema(billingNotificationsTable).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertBillingNotification = z.infer<typeof insertBillingNotificationSchema>;
+export type BillingNotification = typeof billingNotificationsTable.$inferSelect;

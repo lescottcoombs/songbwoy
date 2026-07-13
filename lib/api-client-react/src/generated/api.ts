@@ -22,6 +22,7 @@ import type {
 import type {
   Alert,
   BillingEvent,
+  BillingNotification,
   BillingPlan,
   BillingWebhookInput,
   Booking,
@@ -40,6 +41,7 @@ import type {
   GeocodeAddressParams,
   GeocodeResult,
   HealthStatus,
+  ListBillingNotificationsResult,
   ListBookingsParams,
   ListBusinessesParams,
   ListMaintenanceLogsParams,
@@ -48,6 +50,7 @@ import type {
   ListVehiclesParams,
   MaintenanceLog,
   MaintenanceLogInput,
+  MarkAllBillingNotificationsReadResult,
   OrgRollupSummary,
   OrgSubscription,
   OrgSubscriptionUpdateInput,
@@ -4260,5 +4263,225 @@ export const useReceiveBillingWebhook = <TError = ErrorType<RoutingError>,
         TContext
       > => {
       return useMutation(getReceiveBillingWebhookMutationOptions(options));
+    }
+
+export const getListBillingNotificationsUrl = () => {
+
+
+
+
+  return `/api/fleet/notifications`
+}
+
+/**
+ * Most-recent-first. Fed automatically by payment webhooks and the dunning sweep -- e.g. a failed payment, an auto-suspension, or a recovered subscription -- so staff learn about billing problems without watching the billing screen for a status badge to change.
+ * @summary List the signed-in staff member's billing/dunning notifications
+ */
+export const listBillingNotifications = async ( options?: RequestInit): Promise<ListBillingNotificationsResult> => {
+
+  return customFetch<ListBillingNotificationsResult>(getListBillingNotificationsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListBillingNotificationsQueryKey = () => {
+    return [
+    `/api/fleet/notifications`
+    ] as const;
+    }
+
+
+export const getListBillingNotificationsQueryOptions = <TData = Awaited<ReturnType<typeof listBillingNotifications>>, TError = ErrorType<RoutingError>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listBillingNotifications>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListBillingNotificationsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listBillingNotifications>>> = ({ signal }) => listBillingNotifications({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listBillingNotifications>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListBillingNotificationsQueryResult = NonNullable<Awaited<ReturnType<typeof listBillingNotifications>>>
+export type ListBillingNotificationsQueryError = ErrorType<RoutingError>
+
+
+/**
+ * @summary List the signed-in staff member's billing/dunning notifications
+ */
+
+export function useListBillingNotifications<TData = Awaited<ReturnType<typeof listBillingNotifications>>, TError = ErrorType<RoutingError>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listBillingNotifications>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListBillingNotificationsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getMarkBillingNotificationReadUrl = (notificationId: number,) => {
+
+
+
+
+  return `/api/fleet/notifications/${notificationId}/read`
+}
+
+/**
+ * @summary Mark one notification as read
+ */
+export const markBillingNotificationRead = async (notificationId: number, options?: RequestInit): Promise<BillingNotification> => {
+
+  return customFetch<BillingNotification>(getMarkBillingNotificationReadUrl(notificationId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getMarkBillingNotificationReadMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markBillingNotificationRead>>, TError,{notificationId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof markBillingNotificationRead>>, TError,{notificationId: number}, TContext> => {
+
+const mutationKey = ['markBillingNotificationRead'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markBillingNotificationRead>>, {notificationId: number}> = (props) => {
+          const {notificationId} = props ?? {};
+
+          return  markBillingNotificationRead(notificationId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarkBillingNotificationReadMutationResult = NonNullable<Awaited<ReturnType<typeof markBillingNotificationRead>>>
+
+    export type MarkBillingNotificationReadMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Mark one notification as read
+ */
+export const useMarkBillingNotificationRead = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markBillingNotificationRead>>, TError,{notificationId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof markBillingNotificationRead>>,
+        TError,
+        {notificationId: number},
+        TContext
+      > => {
+      return useMutation(getMarkBillingNotificationReadMutationOptions(options));
+    }
+
+export const getMarkAllBillingNotificationsReadUrl = () => {
+
+
+
+
+  return `/api/fleet/notifications/read-all`
+}
+
+/**
+ * @summary Mark every one of the signed-in staff member's unread notifications as read
+ */
+export const markAllBillingNotificationsRead = async ( options?: RequestInit): Promise<MarkAllBillingNotificationsReadResult> => {
+
+  return customFetch<MarkAllBillingNotificationsReadResult>(getMarkAllBillingNotificationsReadUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getMarkAllBillingNotificationsReadMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markAllBillingNotificationsRead>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof markAllBillingNotificationsRead>>, TError,void, TContext> => {
+
+const mutationKey = ['markAllBillingNotificationsRead'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markAllBillingNotificationsRead>>, void> = () => {
+
+
+          return  markAllBillingNotificationsRead(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarkAllBillingNotificationsReadMutationResult = NonNullable<Awaited<ReturnType<typeof markAllBillingNotificationsRead>>>
+
+    export type MarkAllBillingNotificationsReadMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Mark every one of the signed-in staff member's unread notifications as read
+ */
+export const useMarkAllBillingNotificationsRead = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markAllBillingNotificationsRead>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof markAllBillingNotificationsRead>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getMarkAllBillingNotificationsReadMutationOptions(options));
     }
 

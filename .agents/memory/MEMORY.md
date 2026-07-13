@@ -9,3 +9,5 @@
 - [DB drift vs checked-out schema](db-drift-vs-schema.md) — task DBs can lag behind checked-in schema files; verify with \dt before assuming a push is additive.
 - [Booking overlap exclusion constraint](booking-overlap-exclusion-constraint.md) — app-level overlap checks are race-prone; use a Postgres EXCLUDE constraint (drizzle-kit push has no schema support for it) as the real guard, tested via concurrent writes.
 - [Category-specific vehicle fields via JSONB attributes](vehicle-attributes-jsonb.md) — per-category vehicle fields live in a JSONB `attributes` column + app-code validation, not new columns per attribute.
+- [Stale/missing package symlinks in a workspace member's node_modules](pnpm-stale-package-symlinks.md) — a dep's symlink can go missing for just one package even with an up-to-date lockfile; try `pnpm install` before chasing a resolver bug.
+- [In-app notifications for billing dunning](in-app-dunning-notifications.md) — per-recipient notification rows are an acceptable "real" dunning channel when no email provider is connected; keep a sweep job for time-based escalation.

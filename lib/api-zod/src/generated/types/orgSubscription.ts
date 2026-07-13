@@ -28,6 +28,13 @@ export interface OrgSubscription {
   lastPaymentAt: Date | null;
   /** @nullable */
   notes: string | null;
+  /** Resets to 0 on a successful payment; drives auto-suspension once it crosses the dunning threshold. */
+  consecutiveFailedPayments: number;
+  /**
+     * When the subscription first went past_due, for computing dunning grace-period progress. Null once recovered.
+     * @nullable
+     */
+  pastDueSince: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
