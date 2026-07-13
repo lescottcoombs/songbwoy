@@ -14,6 +14,18 @@ tags:
     description: Offline OpenStreetMap-based distance and duration matrix
   - name: businesses
     description: Merchant/business directory across all covered Caribbean territories
+  - name: fleet-staff
+    description: Fleet manager staff accounts and roles
+  - name: fleet-vehicles
+    description: Scooter fleet inventory
+  - name: fleet-zones
+    description: Fleet operating zones and geofencing
+  - name: fleet-rate-plans
+    description: Fleet pricing/rate plans
+  - name: fleet-maintenance
+    description: Fleet maintenance logs and alerts
+  - name: fleet-rides
+    description: Fleet ride/trip history
 paths:
   /healthz:
     get:
@@ -309,6 +321,708 @@ paths:
                 $ref: "#/components/schemas/RoutingError"
         "404":
           description: Business not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/summary:
+    get:
+      operationId: getFleetSummary
+      tags: [fleet-vehicles]
+      summary: Get a dashboard summary of the fleet
+      description: >
+        Aggregate counts for the fleet dashboard: vehicles by status, active rides, rides
+        completed today, revenue today, open alerts, zone count, and staff count.
+      responses:
+        "200":
+          description: Fleet summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FleetSummary"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/staff/me:
+    get:
+      operationId: getCurrentStaff
+      tags: [fleet-staff]
+      summary: Get (and auto-provision) the current signed-in staff record
+      description: >
+        Returns the staff record for the currently signed-in Clerk user, creating one on first
+        sign-in. The very first staff account ever created becomes "admin"; every later account
+        defaults to "ops" until an admin changes it.
+      responses:
+        "200":
+          description: Current staff record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Staff"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/staff:
+    get:
+      operationId: listStaff
+      tags: [fleet-staff]
+      summary: List staff accounts
+      description: Admin-only. Returns every staff account and its role.
+      responses:
+        "200":
+          description: Staff accounts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Staff"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "403":
+          description: Not an admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/staff/{id}:
+    patch:
+      operationId: updateStaff
+      tags: [fleet-staff]
+      summary: Update a staff account's role
+      description: Admin-only. Changes another staff member's role (admin / ops / mechanic).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StaffUpdateInput"
+      responses:
+        "200":
+          description: Staff account updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Staff"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "403":
+          description: Not an admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "404":
+          description: Staff account not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/vehicles:
+    get:
+      operationId: listVehicles
+      tags: [fleet-vehicles]
+      summary: List scooters in the fleet
+      description: >
+        Returns every scooter with its live location, battery, lock state, and status. Each
+        vehicle includes withinZoneIds -- the zones whose boundary currently contains it.
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/VehicleStatus"
+        - name: zoneId
+          in: query
+          description: Only return vehicles currently within this zone's boundary.
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Vehicles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Vehicle"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+    post:
+      operationId: createVehicle
+      tags: [fleet-vehicles]
+      summary: Add a scooter to the fleet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VehicleInput"
+      responses:
+        "201":
+          description: Vehicle created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vehicle"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "403":
+          description: Mechanics cannot add vehicles
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/vehicles/{id}:
+    patch:
+      operationId: updateVehicle
+      tags: [fleet-vehicles]
+      summary: Update a scooter
+      description: Update location/battery/lock/status/rate plan, e.g. from a hardware ping or manual correction.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VehicleUpdateInput"
+      responses:
+        "200":
+          description: Vehicle updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vehicle"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "404":
+          description: Vehicle not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+    delete:
+      operationId: deleteVehicle
+      tags: [fleet-vehicles]
+      summary: Remove a scooter from the fleet
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Vehicle deleted
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "403":
+          description: Mechanics cannot delete vehicles
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "404":
+          description: Vehicle not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/zones:
+    get:
+      operationId: listZones
+      tags: [fleet-zones]
+      summary: List operating zones
+      responses:
+        "200":
+          description: Zones
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Zone"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+    post:
+      operationId: createZone
+      tags: [fleet-zones]
+      summary: Draw a new zone
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ZoneInput"
+      responses:
+        "201":
+          description: Zone created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Zone"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "403":
+          description: Mechanics cannot manage zones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/zones/{id}:
+    patch:
+      operationId: updateZone
+      tags: [fleet-zones]
+      summary: Edit a zone's boundary, type, or assigned rate plan
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ZoneUpdateInput"
+      responses:
+        "200":
+          description: Zone updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Zone"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "403":
+          description: Mechanics cannot manage zones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "404":
+          description: Zone not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+    delete:
+      operationId: deleteZone
+      tags: [fleet-zones]
+      summary: Delete a zone
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Zone deleted
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "403":
+          description: Mechanics cannot manage zones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "404":
+          description: Zone not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/rate-plans:
+    get:
+      operationId: listRatePlans
+      tags: [fleet-rate-plans]
+      summary: List rate plans
+      responses:
+        "200":
+          description: Rate plans
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RatePlan"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+    post:
+      operationId: createRatePlan
+      tags: [fleet-rate-plans]
+      summary: Create a rate plan
+      description: Admin-only -- mechanics and ops cannot edit pricing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RatePlanInput"
+      responses:
+        "201":
+          description: Rate plan created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RatePlan"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "403":
+          description: Only admins can manage pricing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/rate-plans/{id}:
+    patch:
+      operationId: updateRatePlan
+      tags: [fleet-rate-plans]
+      summary: Edit a rate plan
+      description: Admin-only -- mechanics and ops cannot edit pricing.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RatePlanUpdateInput"
+      responses:
+        "200":
+          description: Rate plan updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RatePlan"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "403":
+          description: Only admins can manage pricing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "404":
+          description: Rate plan not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+    delete:
+      operationId: deleteRatePlan
+      tags: [fleet-rate-plans]
+      summary: Delete a rate plan
+      description: Admin-only -- mechanics and ops cannot edit pricing.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Rate plan deleted
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "403":
+          description: Only admins can manage pricing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "404":
+          description: Rate plan not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/maintenance-logs:
+    get:
+      operationId: listMaintenanceLogs
+      tags: [fleet-maintenance]
+      summary: List maintenance log entries
+      parameters:
+        - name: vehicleId
+          in: query
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 100
+      responses:
+        "200":
+          description: Maintenance log entries, most recent first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MaintenanceLog"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+    post:
+      operationId: createMaintenanceLog
+      tags: [fleet-maintenance]
+      summary: Log a maintenance event for a scooter
+      description: >
+        Any staff role (including mechanics) can log maintenance. Also clears the vehicle out of
+        "maintenance" status back to "available" when the log type is battery_swap or repair.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MaintenanceLogInput"
+      responses:
+        "201":
+          description: Maintenance log created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MaintenanceLog"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/alerts:
+    get:
+      operationId: listAlerts
+      tags: [fleet-maintenance]
+      summary: List open fleet alerts
+      description: >
+        Computed, not stored -- flags scooters that are low battery, already flagged
+        maintenance/out_of_service, or overdue for service (no maintenance log in 90+ days).
+      responses:
+        "200":
+          description: Open alerts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Alert"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/rides:
+    get:
+      operationId: listRides
+      tags: [fleet-rides]
+      summary: List ride/trip history
+      parameters:
+        - name: vehicleId
+          in: query
+          schema:
+            type: integer
+        - name: riderName
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/RideStatus"
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 100
+      responses:
+        "200":
+          description: Rides, most recently started first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Ride"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+    post:
+      operationId: createRide
+      tags: [fleet-rides]
+      summary: Start a ride on a scooter
+      description: Marks the scooter "in_ride" and unlocks it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RideInput"
+      responses:
+        "201":
+          description: Ride started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ride"
+        "400":
+          description: Invalid request, e.g. vehicle already in a ride
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/rides/{id}:
+    patch:
+      operationId: updateRide
+      tags: [fleet-rides]
+      summary: End or cancel a ride
+      description: Marks the scooter "available" again and locks it (unless cancelled while never unlocked).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RideUpdateInput"
+      responses:
+        "200":
+          description: Ride updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ride"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "404":
+          description: Ride not found
           content:
             application/json:
               schema:
@@ -698,4 +1412,378 @@ components:
               format: date-time
           required:
             [id, territory, source, externalId, verified, isActive, createdAt, updatedAt]
+    StaffRole:
+      type: string
+      enum: [admin, ops, mechanic]
+    Staff:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: ["string", "null"]
+        role:
+          $ref: "#/components/schemas/StaffRole"
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, name, email, role, createdAt]
+    StaffUpdateInput:
+      type: object
+      properties:
+        role:
+          $ref: "#/components/schemas/StaffRole"
+      required: [role]
+    VehicleStatus:
+      type: string
+      enum: [available, in_ride, low_battery, maintenance, out_of_service]
+    ZonePoint:
+      type: object
+      properties:
+        lat:
+          type: number
+          minimum: -90
+          maximum: 90
+        lng:
+          type: number
+          minimum: -180
+          maximum: 180
+      required: [lat, lng]
+    VehicleInput:
+      type: object
+      properties:
+        code:
+          description: Short unit label painted/stickered on the scooter, e.g. "SCT-014".
+          type: string
+          minLength: 1
+        status:
+          $ref: "#/components/schemas/VehicleStatus"
+        batteryPercent:
+          type: integer
+          minimum: 0
+          maximum: 100
+        lat:
+          type: number
+          minimum: -90
+          maximum: 90
+        lng:
+          type: number
+          minimum: -180
+          maximum: 180
+        locked:
+          type: boolean
+        ratePlanId:
+          type: ["integer", "null"]
+      required: [code, status, batteryPercent, lat, lng, locked]
+    VehicleUpdateInput:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+        status:
+          $ref: "#/components/schemas/VehicleStatus"
+        batteryPercent:
+          type: integer
+          minimum: 0
+          maximum: 100
+        lat:
+          type: number
+          minimum: -90
+          maximum: 90
+        lng:
+          type: number
+          minimum: -180
+          maximum: 180
+        locked:
+          type: boolean
+        ratePlanId:
+          type: ["integer", "null"]
+    Vehicle:
+      allOf:
+        - $ref: "#/components/schemas/VehicleInput"
+        - type: object
+          properties:
+            id:
+              type: integer
+            withinZoneIds:
+              description: IDs of every zone whose boundary currently contains this vehicle's location.
+              type: array
+              items:
+                type: integer
+            lastPingAt:
+              type: string
+              format: date-time
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+          required: [id, withinZoneIds, lastPingAt, createdAt, updatedAt]
+    ZoneType:
+      type: string
+      enum: [operating_area, parking_hub, no_ride, no_parking]
+    ZoneInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        type:
+          $ref: "#/components/schemas/ZoneType"
+        boundary:
+          description: Polygon ring for this zone's boundary, at least 3 points.
+          type: array
+          minItems: 3
+          items:
+            $ref: "#/components/schemas/ZonePoint"
+        ratePlanId:
+          type: ["integer", "null"]
+      required: [name, type, boundary]
+    ZoneUpdateInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        type:
+          $ref: "#/components/schemas/ZoneType"
+        boundary:
+          type: array
+          minItems: 3
+          items:
+            $ref: "#/components/schemas/ZonePoint"
+        ratePlanId:
+          type: ["integer", "null"]
+    Zone:
+      allOf:
+        - $ref: "#/components/schemas/ZoneInput"
+        - type: object
+          properties:
+            id:
+              type: integer
+            createdAt:
+              type: string
+              format: date-time
+          required: [id, createdAt]
+    RatePlanInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        unlockFee:
+          type: number
+          minimum: 0
+        perMinuteRate:
+          type: number
+          minimum: 0
+        passPrice:
+          type: ["number", "null"]
+          minimum: 0
+        passDurationDays:
+          type: ["integer", "null"]
+          minimum: 1
+        isActive:
+          type: boolean
+      required: [name, unlockFee, perMinuteRate, isActive]
+    RatePlanUpdateInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        unlockFee:
+          type: number
+          minimum: 0
+        perMinuteRate:
+          type: number
+          minimum: 0
+        passPrice:
+          type: ["number", "null"]
+          minimum: 0
+        passDurationDays:
+          type: ["integer", "null"]
+          minimum: 1
+        isActive:
+          type: boolean
+    RatePlan:
+      allOf:
+        - $ref: "#/components/schemas/RatePlanInput"
+        - type: object
+          properties:
+            id:
+              type: integer
+            createdAt:
+              type: string
+              format: date-time
+          required: [id, createdAt]
+    MaintenanceType:
+      type: string
+      enum: [battery_swap, repair, inspection, other]
+    MaintenanceLogInput:
+      type: object
+      properties:
+        vehicleId:
+          type: integer
+        type:
+          $ref: "#/components/schemas/MaintenanceType"
+        notes:
+          type: ["string", "null"]
+        performedAt:
+          type: string
+          format: date-time
+      required: [vehicleId, type]
+    MaintenanceLog:
+      allOf:
+        - $ref: "#/components/schemas/MaintenanceLogInput"
+        - type: object
+          properties:
+            id:
+              type: integer
+            performedByStaffId:
+              type: ["integer", "null"]
+            performedByStaffName:
+              type: ["string", "null"]
+            createdAt:
+              type: string
+              format: date-time
+          required: [id, performedByStaffId, performedByStaffName, createdAt]
+    AlertSeverity:
+      type: string
+      enum: [warning, critical]
+    AlertKind:
+      type: string
+      enum: [low_battery, maintenance_flagged, out_of_service, maintenance_overdue]
+    Alert:
+      type: object
+      properties:
+        vehicleId:
+          type: integer
+        vehicleCode:
+          type: string
+        kind:
+          $ref: "#/components/schemas/AlertKind"
+        severity:
+          $ref: "#/components/schemas/AlertSeverity"
+        message:
+          type: string
+      required: [vehicleId, vehicleCode, kind, severity, message]
+    RideStatus:
+      type: string
+      enum: [in_progress, completed, cancelled]
+    RideInput:
+      type: object
+      properties:
+        vehicleId:
+          type: integer
+        riderName:
+          type: string
+          minLength: 1
+        startLat:
+          type: number
+          minimum: -90
+          maximum: 90
+        startLng:
+          type: number
+          minimum: -180
+          maximum: 180
+        startedAt:
+          type: string
+          format: date-time
+      required: [vehicleId, riderName, startLat, startLng]
+    RideUpdateInput:
+      type: object
+      properties:
+        status:
+          $ref: "#/components/schemas/RideStatus"
+        endLat:
+          type: number
+          minimum: -90
+          maximum: 90
+        endLng:
+          type: number
+          minimum: -180
+          maximum: 180
+        endedAt:
+          type: string
+          format: date-time
+        distanceMeters:
+          type: number
+          minimum: 0
+        fare:
+          type: number
+          minimum: 0
+      required: [status]
+    Ride:
+      type: object
+      properties:
+        id:
+          type: integer
+        vehicleId:
+          type: integer
+        vehicleCode:
+          type: string
+        riderName:
+          type: string
+        status:
+          $ref: "#/components/schemas/RideStatus"
+        startLat:
+          type: number
+        startLng:
+          type: number
+        endLat:
+          type: ["number", "null"]
+        endLng:
+          type: ["number", "null"]
+        startedAt:
+          type: string
+          format: date-time
+        endedAt:
+          type: ["string", "null"]
+          format: date-time
+        distanceMeters:
+          type: ["number", "null"]
+        durationSeconds:
+          type: ["number", "null"]
+        fare:
+          type: ["number", "null"]
+      required:
+        [id, vehicleId, vehicleCode, riderName, status, startLat, startLng, endLat, endLng,
+         startedAt, endedAt, distanceMeters, durationSeconds, fare]
+    VehicleStatusCount:
+      type: object
+      properties:
+        status:
+          $ref: "#/components/schemas/VehicleStatus"
+        count:
+          type: integer
+      required: [status, count]
+    FleetSummary:
+      type: object
+      properties:
+        totalVehicles:
+          type: integer
+        vehiclesByStatus:
+          type: array
+          items:
+            $ref: "#/components/schemas/VehicleStatusCount"
+        activeRidesCount:
+          type: integer
+        ridesTodayCount:
+          type: integer
+        revenueTodayTotal:
+          type: number
+        openAlertsCount:
+          type: integer
+        zonesCount:
+          type: integer
+        staffCount:
+          type: integer
+      required:
+        [totalVehicles, vehiclesByStatus, activeRidesCount, ridesTodayCount, revenueTodayTotal,
+         openAlertsCount, zonesCount, staffCount]
 

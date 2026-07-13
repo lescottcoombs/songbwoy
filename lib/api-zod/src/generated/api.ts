@@ -507,3 +507,692 @@ export const UpdateBusinessResponse = zod.object({
 }))
 
 
+/**
+ * Aggregate counts for the fleet dashboard: vehicles by status, active rides, rides completed today, revenue today, open alerts, zone count, and staff count.
+ * @summary Get a dashboard summary of the fleet
+ */
+export const GetFleetSummaryResponse = zod.object({
+  "totalVehicles": zod.number(),
+  "vehiclesByStatus": zod.array(zod.object({
+  "status": zod.enum(['available', 'in_ride', 'low_battery', 'maintenance', 'out_of_service']),
+  "count": zod.number()
+})),
+  "activeRidesCount": zod.number(),
+  "ridesTodayCount": zod.number(),
+  "revenueTodayTotal": zod.number(),
+  "openAlertsCount": zod.number(),
+  "zonesCount": zod.number(),
+  "staffCount": zod.number()
+})
+
+
+/**
+ * Returns the staff record for the currently signed-in Clerk user, creating one on first sign-in. The very first staff account ever created becomes "admin"; every later account defaults to "ops" until an admin changes it.
+ * @summary Get (and auto-provision) the current signed-in staff record
+ */
+export const GetCurrentStaffResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "email": zod.string().nullable(),
+  "role": zod.enum(['admin', 'ops', 'mechanic']),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * Admin-only. Returns every staff account and its role.
+ * @summary List staff accounts
+ */
+export const ListStaffResponseItem = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "email": zod.string().nullable(),
+  "role": zod.enum(['admin', 'ops', 'mechanic']),
+  "createdAt": zod.coerce.date()
+})
+export const ListStaffResponse = zod.array(ListStaffResponseItem)
+
+
+/**
+ * Admin-only. Changes another staff member's role (admin / ops / mechanic).
+ * @summary Update a staff account's role
+ */
+export const UpdateStaffParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const UpdateStaffBody = zod.object({
+  "role": zod.enum(['admin', 'ops', 'mechanic'])
+})
+
+export const UpdateStaffResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "email": zod.string().nullable(),
+  "role": zod.enum(['admin', 'ops', 'mechanic']),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * Returns every scooter with its live location, battery, lock state, and status. Each vehicle includes withinZoneIds -- the zones whose boundary currently contains it.
+ * @summary List scooters in the fleet
+ */
+export const ListVehiclesQueryParams = zod.object({
+  "status": zod.enum(['available', 'in_ride', 'low_battery', 'maintenance', 'out_of_service']).optional(),
+  "zoneId": zod.coerce.number().optional().describe('Only return vehicles currently within this zone\'s boundary.')
+})
+
+
+export const listVehiclesResponseOneBatteryPercentMin = 0;
+export const listVehiclesResponseOneBatteryPercentMax = 100;
+
+export const listVehiclesResponseOneLatMin = -90;
+export const listVehiclesResponseOneLatMax = 90;
+
+export const listVehiclesResponseOneLngMin = -180;
+export const listVehiclesResponseOneLngMax = 180;
+
+
+
+export const ListVehiclesResponseItem = zod.object({
+  "code": zod.string().min(1).describe('Short unit label painted\/stickered on the scooter, e.g. \"SCT-014\".'),
+  "status": zod.enum(['available', 'in_ride', 'low_battery', 'maintenance', 'out_of_service']),
+  "batteryPercent": zod.number().min(listVehiclesResponseOneBatteryPercentMin).max(listVehiclesResponseOneBatteryPercentMax),
+  "lat": zod.number().min(listVehiclesResponseOneLatMin).max(listVehiclesResponseOneLatMax),
+  "lng": zod.number().min(listVehiclesResponseOneLngMin).max(listVehiclesResponseOneLngMax),
+  "locked": zod.boolean(),
+  "ratePlanId": zod.number().nullish()
+}).and(zod.object({
+  "id": zod.number(),
+  "withinZoneIds": zod.array(zod.number()).describe('IDs of every zone whose boundary currently contains this vehicle\'s location.'),
+  "lastPingAt": zod.coerce.date(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+export const ListVehiclesResponse = zod.array(ListVehiclesResponseItem)
+
+
+/**
+ * @summary Add a scooter to the fleet
+ */
+
+export const createVehicleBodyBatteryPercentMin = 0;
+export const createVehicleBodyBatteryPercentMax = 100;
+
+export const createVehicleBodyLatMin = -90;
+export const createVehicleBodyLatMax = 90;
+
+export const createVehicleBodyLngMin = -180;
+export const createVehicleBodyLngMax = 180;
+
+
+
+export const CreateVehicleBody = zod.object({
+  "code": zod.string().min(1).describe('Short unit label painted\/stickered on the scooter, e.g. \"SCT-014\".'),
+  "status": zod.enum(['available', 'in_ride', 'low_battery', 'maintenance', 'out_of_service']),
+  "batteryPercent": zod.number().min(createVehicleBodyBatteryPercentMin).max(createVehicleBodyBatteryPercentMax),
+  "lat": zod.number().min(createVehicleBodyLatMin).max(createVehicleBodyLatMax),
+  "lng": zod.number().min(createVehicleBodyLngMin).max(createVehicleBodyLngMax),
+  "locked": zod.boolean(),
+  "ratePlanId": zod.number().nullish()
+})
+
+
+export const createVehicleResponseOneBatteryPercentMin = 0;
+export const createVehicleResponseOneBatteryPercentMax = 100;
+
+export const createVehicleResponseOneLatMin = -90;
+export const createVehicleResponseOneLatMax = 90;
+
+export const createVehicleResponseOneLngMin = -180;
+export const createVehicleResponseOneLngMax = 180;
+
+
+
+export const CreateVehicleResponse = zod.object({
+  "code": zod.string().min(1).describe('Short unit label painted\/stickered on the scooter, e.g. \"SCT-014\".'),
+  "status": zod.enum(['available', 'in_ride', 'low_battery', 'maintenance', 'out_of_service']),
+  "batteryPercent": zod.number().min(createVehicleResponseOneBatteryPercentMin).max(createVehicleResponseOneBatteryPercentMax),
+  "lat": zod.number().min(createVehicleResponseOneLatMin).max(createVehicleResponseOneLatMax),
+  "lng": zod.number().min(createVehicleResponseOneLngMin).max(createVehicleResponseOneLngMax),
+  "locked": zod.boolean(),
+  "ratePlanId": zod.number().nullish()
+}).and(zod.object({
+  "id": zod.number(),
+  "withinZoneIds": zod.array(zod.number()).describe('IDs of every zone whose boundary currently contains this vehicle\'s location.'),
+  "lastPingAt": zod.coerce.date(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+
+
+/**
+ * Update location/battery/lock/status/rate plan, e.g. from a hardware ping or manual correction.
+ * @summary Update a scooter
+ */
+export const UpdateVehicleParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+export const updateVehicleBodyBatteryPercentMin = 0;
+export const updateVehicleBodyBatteryPercentMax = 100;
+
+export const updateVehicleBodyLatMin = -90;
+export const updateVehicleBodyLatMax = 90;
+
+export const updateVehicleBodyLngMin = -180;
+export const updateVehicleBodyLngMax = 180;
+
+
+
+export const UpdateVehicleBody = zod.object({
+  "code": zod.string().min(1).optional(),
+  "status": zod.enum(['available', 'in_ride', 'low_battery', 'maintenance', 'out_of_service']).optional(),
+  "batteryPercent": zod.number().min(updateVehicleBodyBatteryPercentMin).max(updateVehicleBodyBatteryPercentMax).optional(),
+  "lat": zod.number().min(updateVehicleBodyLatMin).max(updateVehicleBodyLatMax).optional(),
+  "lng": zod.number().min(updateVehicleBodyLngMin).max(updateVehicleBodyLngMax).optional(),
+  "locked": zod.boolean().optional(),
+  "ratePlanId": zod.number().nullish()
+})
+
+
+export const updateVehicleResponseOneBatteryPercentMin = 0;
+export const updateVehicleResponseOneBatteryPercentMax = 100;
+
+export const updateVehicleResponseOneLatMin = -90;
+export const updateVehicleResponseOneLatMax = 90;
+
+export const updateVehicleResponseOneLngMin = -180;
+export const updateVehicleResponseOneLngMax = 180;
+
+
+
+export const UpdateVehicleResponse = zod.object({
+  "code": zod.string().min(1).describe('Short unit label painted\/stickered on the scooter, e.g. \"SCT-014\".'),
+  "status": zod.enum(['available', 'in_ride', 'low_battery', 'maintenance', 'out_of_service']),
+  "batteryPercent": zod.number().min(updateVehicleResponseOneBatteryPercentMin).max(updateVehicleResponseOneBatteryPercentMax),
+  "lat": zod.number().min(updateVehicleResponseOneLatMin).max(updateVehicleResponseOneLatMax),
+  "lng": zod.number().min(updateVehicleResponseOneLngMin).max(updateVehicleResponseOneLngMax),
+  "locked": zod.boolean(),
+  "ratePlanId": zod.number().nullish()
+}).and(zod.object({
+  "id": zod.number(),
+  "withinZoneIds": zod.array(zod.number()).describe('IDs of every zone whose boundary currently contains this vehicle\'s location.'),
+  "lastPingAt": zod.coerce.date(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+
+
+/**
+ * @summary Remove a scooter from the fleet
+ */
+export const DeleteVehicleParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const DeleteVehicleResponse = zod.void()
+
+
+/**
+ * @summary List operating zones
+ */
+
+export const listZonesResponseOneBoundaryItemLatMin = -90;
+export const listZonesResponseOneBoundaryItemLatMax = 90;
+
+export const listZonesResponseOneBoundaryItemLngMin = -180;
+export const listZonesResponseOneBoundaryItemLngMax = 180;
+
+export const listZonesResponseOneBoundaryMin = 3;
+
+
+
+export const ListZonesResponseItem = zod.object({
+  "name": zod.string().min(1),
+  "type": zod.enum(['operating_area', 'parking_hub', 'no_ride', 'no_parking']),
+  "boundary": zod.array(zod.object({
+  "lat": zod.number().min(listZonesResponseOneBoundaryItemLatMin).max(listZonesResponseOneBoundaryItemLatMax),
+  "lng": zod.number().min(listZonesResponseOneBoundaryItemLngMin).max(listZonesResponseOneBoundaryItemLngMax)
+})).min(listZonesResponseOneBoundaryMin).describe('Polygon ring for this zone\'s boundary, at least 3 points.'),
+  "ratePlanId": zod.number().nullish()
+}).and(zod.object({
+  "id": zod.number(),
+  "createdAt": zod.coerce.date()
+}))
+export const ListZonesResponse = zod.array(ListZonesResponseItem)
+
+
+/**
+ * @summary Draw a new zone
+ */
+
+export const createZoneBodyBoundaryItemLatMin = -90;
+export const createZoneBodyBoundaryItemLatMax = 90;
+
+export const createZoneBodyBoundaryItemLngMin = -180;
+export const createZoneBodyBoundaryItemLngMax = 180;
+
+export const createZoneBodyBoundaryMin = 3;
+
+
+
+export const CreateZoneBody = zod.object({
+  "name": zod.string().min(1),
+  "type": zod.enum(['operating_area', 'parking_hub', 'no_ride', 'no_parking']),
+  "boundary": zod.array(zod.object({
+  "lat": zod.number().min(createZoneBodyBoundaryItemLatMin).max(createZoneBodyBoundaryItemLatMax),
+  "lng": zod.number().min(createZoneBodyBoundaryItemLngMin).max(createZoneBodyBoundaryItemLngMax)
+})).min(createZoneBodyBoundaryMin).describe('Polygon ring for this zone\'s boundary, at least 3 points.'),
+  "ratePlanId": zod.number().nullish()
+})
+
+
+export const createZoneResponseOneBoundaryItemLatMin = -90;
+export const createZoneResponseOneBoundaryItemLatMax = 90;
+
+export const createZoneResponseOneBoundaryItemLngMin = -180;
+export const createZoneResponseOneBoundaryItemLngMax = 180;
+
+export const createZoneResponseOneBoundaryMin = 3;
+
+
+
+export const CreateZoneResponse = zod.object({
+  "name": zod.string().min(1),
+  "type": zod.enum(['operating_area', 'parking_hub', 'no_ride', 'no_parking']),
+  "boundary": zod.array(zod.object({
+  "lat": zod.number().min(createZoneResponseOneBoundaryItemLatMin).max(createZoneResponseOneBoundaryItemLatMax),
+  "lng": zod.number().min(createZoneResponseOneBoundaryItemLngMin).max(createZoneResponseOneBoundaryItemLngMax)
+})).min(createZoneResponseOneBoundaryMin).describe('Polygon ring for this zone\'s boundary, at least 3 points.'),
+  "ratePlanId": zod.number().nullish()
+}).and(zod.object({
+  "id": zod.number(),
+  "createdAt": zod.coerce.date()
+}))
+
+
+/**
+ * @summary Edit a zone's boundary, type, or assigned rate plan
+ */
+export const UpdateZoneParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+export const updateZoneBodyBoundaryItemLatMin = -90;
+export const updateZoneBodyBoundaryItemLatMax = 90;
+
+export const updateZoneBodyBoundaryItemLngMin = -180;
+export const updateZoneBodyBoundaryItemLngMax = 180;
+
+export const updateZoneBodyBoundaryMin = 3;
+
+
+
+export const UpdateZoneBody = zod.object({
+  "name": zod.string().min(1).optional(),
+  "type": zod.enum(['operating_area', 'parking_hub', 'no_ride', 'no_parking']).optional(),
+  "boundary": zod.array(zod.object({
+  "lat": zod.number().min(updateZoneBodyBoundaryItemLatMin).max(updateZoneBodyBoundaryItemLatMax),
+  "lng": zod.number().min(updateZoneBodyBoundaryItemLngMin).max(updateZoneBodyBoundaryItemLngMax)
+})).min(updateZoneBodyBoundaryMin).optional(),
+  "ratePlanId": zod.number().nullish()
+})
+
+
+export const updateZoneResponseOneBoundaryItemLatMin = -90;
+export const updateZoneResponseOneBoundaryItemLatMax = 90;
+
+export const updateZoneResponseOneBoundaryItemLngMin = -180;
+export const updateZoneResponseOneBoundaryItemLngMax = 180;
+
+export const updateZoneResponseOneBoundaryMin = 3;
+
+
+
+export const UpdateZoneResponse = zod.object({
+  "name": zod.string().min(1),
+  "type": zod.enum(['operating_area', 'parking_hub', 'no_ride', 'no_parking']),
+  "boundary": zod.array(zod.object({
+  "lat": zod.number().min(updateZoneResponseOneBoundaryItemLatMin).max(updateZoneResponseOneBoundaryItemLatMax),
+  "lng": zod.number().min(updateZoneResponseOneBoundaryItemLngMin).max(updateZoneResponseOneBoundaryItemLngMax)
+})).min(updateZoneResponseOneBoundaryMin).describe('Polygon ring for this zone\'s boundary, at least 3 points.'),
+  "ratePlanId": zod.number().nullish()
+}).and(zod.object({
+  "id": zod.number(),
+  "createdAt": zod.coerce.date()
+}))
+
+
+/**
+ * @summary Delete a zone
+ */
+export const DeleteZoneParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const DeleteZoneResponse = zod.void()
+
+
+/**
+ * @summary List rate plans
+ */
+
+export const listRatePlansResponseOneUnlockFeeMin = 0;
+
+export const listRatePlansResponseOnePerMinuteRateMin = 0;
+
+export const listRatePlansResponseOnePassPriceMin = 0;
+
+
+
+
+export const ListRatePlansResponseItem = zod.object({
+  "name": zod.string().min(1),
+  "unlockFee": zod.number().min(listRatePlansResponseOneUnlockFeeMin),
+  "perMinuteRate": zod.number().min(listRatePlansResponseOnePerMinuteRateMin),
+  "passPrice": zod.number().min(listRatePlansResponseOnePassPriceMin).nullish(),
+  "passDurationDays": zod.number().min(1).nullish(),
+  "isActive": zod.boolean()
+}).and(zod.object({
+  "id": zod.number(),
+  "createdAt": zod.coerce.date()
+}))
+export const ListRatePlansResponse = zod.array(ListRatePlansResponseItem)
+
+
+/**
+ * Admin-only -- mechanics and ops cannot edit pricing.
+ * @summary Create a rate plan
+ */
+
+export const createRatePlanBodyUnlockFeeMin = 0;
+
+export const createRatePlanBodyPerMinuteRateMin = 0;
+
+export const createRatePlanBodyPassPriceMin = 0;
+
+
+
+
+export const CreateRatePlanBody = zod.object({
+  "name": zod.string().min(1),
+  "unlockFee": zod.number().min(createRatePlanBodyUnlockFeeMin),
+  "perMinuteRate": zod.number().min(createRatePlanBodyPerMinuteRateMin),
+  "passPrice": zod.number().min(createRatePlanBodyPassPriceMin).nullish(),
+  "passDurationDays": zod.number().min(1).nullish(),
+  "isActive": zod.boolean()
+})
+
+
+export const createRatePlanResponseOneUnlockFeeMin = 0;
+
+export const createRatePlanResponseOnePerMinuteRateMin = 0;
+
+export const createRatePlanResponseOnePassPriceMin = 0;
+
+
+
+
+export const CreateRatePlanResponse = zod.object({
+  "name": zod.string().min(1),
+  "unlockFee": zod.number().min(createRatePlanResponseOneUnlockFeeMin),
+  "perMinuteRate": zod.number().min(createRatePlanResponseOnePerMinuteRateMin),
+  "passPrice": zod.number().min(createRatePlanResponseOnePassPriceMin).nullish(),
+  "passDurationDays": zod.number().min(1).nullish(),
+  "isActive": zod.boolean()
+}).and(zod.object({
+  "id": zod.number(),
+  "createdAt": zod.coerce.date()
+}))
+
+
+/**
+ * Admin-only -- mechanics and ops cannot edit pricing.
+ * @summary Edit a rate plan
+ */
+export const UpdateRatePlanParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+export const updateRatePlanBodyUnlockFeeMin = 0;
+
+export const updateRatePlanBodyPerMinuteRateMin = 0;
+
+export const updateRatePlanBodyPassPriceMin = 0;
+
+
+
+
+export const UpdateRatePlanBody = zod.object({
+  "name": zod.string().min(1).optional(),
+  "unlockFee": zod.number().min(updateRatePlanBodyUnlockFeeMin).optional(),
+  "perMinuteRate": zod.number().min(updateRatePlanBodyPerMinuteRateMin).optional(),
+  "passPrice": zod.number().min(updateRatePlanBodyPassPriceMin).nullish(),
+  "passDurationDays": zod.number().min(1).nullish(),
+  "isActive": zod.boolean().optional()
+})
+
+
+export const updateRatePlanResponseOneUnlockFeeMin = 0;
+
+export const updateRatePlanResponseOnePerMinuteRateMin = 0;
+
+export const updateRatePlanResponseOnePassPriceMin = 0;
+
+
+
+
+export const UpdateRatePlanResponse = zod.object({
+  "name": zod.string().min(1),
+  "unlockFee": zod.number().min(updateRatePlanResponseOneUnlockFeeMin),
+  "perMinuteRate": zod.number().min(updateRatePlanResponseOnePerMinuteRateMin),
+  "passPrice": zod.number().min(updateRatePlanResponseOnePassPriceMin).nullish(),
+  "passDurationDays": zod.number().min(1).nullish(),
+  "isActive": zod.boolean()
+}).and(zod.object({
+  "id": zod.number(),
+  "createdAt": zod.coerce.date()
+}))
+
+
+/**
+ * Admin-only -- mechanics and ops cannot edit pricing.
+ * @summary Delete a rate plan
+ */
+export const DeleteRatePlanParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const DeleteRatePlanResponse = zod.void()
+
+
+/**
+ * @summary List maintenance log entries
+ */
+export const listMaintenanceLogsQueryLimitDefault = 100;
+export const listMaintenanceLogsQueryLimitMax = 500;
+
+
+
+export const ListMaintenanceLogsQueryParams = zod.object({
+  "vehicleId": zod.coerce.number().optional(),
+  "limit": zod.coerce.number().min(1).max(listMaintenanceLogsQueryLimitMax).default(listMaintenanceLogsQueryLimitDefault)
+})
+
+export const ListMaintenanceLogsResponseItem = zod.object({
+  "vehicleId": zod.number(),
+  "type": zod.enum(['battery_swap', 'repair', 'inspection', 'other']),
+  "notes": zod.string().nullish(),
+  "performedAt": zod.coerce.date().optional()
+}).and(zod.object({
+  "id": zod.number(),
+  "performedByStaffId": zod.number().nullable(),
+  "performedByStaffName": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+}))
+export const ListMaintenanceLogsResponse = zod.array(ListMaintenanceLogsResponseItem)
+
+
+/**
+ * Any staff role (including mechanics) can log maintenance. Also clears the vehicle out of "maintenance" status back to "available" when the log type is battery_swap or repair.
+ * @summary Log a maintenance event for a scooter
+ */
+export const CreateMaintenanceLogBody = zod.object({
+  "vehicleId": zod.number(),
+  "type": zod.enum(['battery_swap', 'repair', 'inspection', 'other']),
+  "notes": zod.string().nullish(),
+  "performedAt": zod.coerce.date().optional()
+})
+
+export const CreateMaintenanceLogResponse = zod.object({
+  "vehicleId": zod.number(),
+  "type": zod.enum(['battery_swap', 'repair', 'inspection', 'other']),
+  "notes": zod.string().nullish(),
+  "performedAt": zod.coerce.date().optional()
+}).and(zod.object({
+  "id": zod.number(),
+  "performedByStaffId": zod.number().nullable(),
+  "performedByStaffName": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+}))
+
+
+/**
+ * Computed, not stored -- flags scooters that are low battery, already flagged maintenance/out_of_service, or overdue for service (no maintenance log in 90+ days).
+ * @summary List open fleet alerts
+ */
+export const ListAlertsResponseItem = zod.object({
+  "vehicleId": zod.number(),
+  "vehicleCode": zod.string(),
+  "kind": zod.enum(['low_battery', 'maintenance_flagged', 'out_of_service', 'maintenance_overdue']),
+  "severity": zod.enum(['warning', 'critical']),
+  "message": zod.string()
+})
+export const ListAlertsResponse = zod.array(ListAlertsResponseItem)
+
+
+/**
+ * @summary List ride/trip history
+ */
+export const listRidesQueryLimitDefault = 100;
+export const listRidesQueryLimitMax = 500;
+
+
+
+export const ListRidesQueryParams = zod.object({
+  "vehicleId": zod.coerce.number().optional(),
+  "riderName": zod.coerce.string().optional(),
+  "status": zod.enum(['in_progress', 'completed', 'cancelled']).optional(),
+  "limit": zod.coerce.number().min(1).max(listRidesQueryLimitMax).default(listRidesQueryLimitDefault)
+})
+
+export const ListRidesResponseItem = zod.object({
+  "id": zod.number(),
+  "vehicleId": zod.number(),
+  "vehicleCode": zod.string(),
+  "riderName": zod.string(),
+  "status": zod.enum(['in_progress', 'completed', 'cancelled']),
+  "startLat": zod.number(),
+  "startLng": zod.number(),
+  "endLat": zod.number().nullable(),
+  "endLng": zod.number().nullable(),
+  "startedAt": zod.coerce.date(),
+  "endedAt": zod.coerce.date().nullable(),
+  "distanceMeters": zod.number().nullable(),
+  "durationSeconds": zod.number().nullable(),
+  "fare": zod.number().nullable()
+})
+export const ListRidesResponse = zod.array(ListRidesResponseItem)
+
+
+/**
+ * Marks the scooter "in_ride" and unlocks it.
+ * @summary Start a ride on a scooter
+ */
+
+export const createRideBodyStartLatMin = -90;
+export const createRideBodyStartLatMax = 90;
+
+export const createRideBodyStartLngMin = -180;
+export const createRideBodyStartLngMax = 180;
+
+
+
+export const CreateRideBody = zod.object({
+  "vehicleId": zod.number(),
+  "riderName": zod.string().min(1),
+  "startLat": zod.number().min(createRideBodyStartLatMin).max(createRideBodyStartLatMax),
+  "startLng": zod.number().min(createRideBodyStartLngMin).max(createRideBodyStartLngMax),
+  "startedAt": zod.coerce.date().optional()
+})
+
+export const CreateRideResponse = zod.object({
+  "id": zod.number(),
+  "vehicleId": zod.number(),
+  "vehicleCode": zod.string(),
+  "riderName": zod.string(),
+  "status": zod.enum(['in_progress', 'completed', 'cancelled']),
+  "startLat": zod.number(),
+  "startLng": zod.number(),
+  "endLat": zod.number().nullable(),
+  "endLng": zod.number().nullable(),
+  "startedAt": zod.coerce.date(),
+  "endedAt": zod.coerce.date().nullable(),
+  "distanceMeters": zod.number().nullable(),
+  "durationSeconds": zod.number().nullable(),
+  "fare": zod.number().nullable()
+})
+
+
+/**
+ * Marks the scooter "available" again and locks it (unless cancelled while never unlocked).
+ * @summary End or cancel a ride
+ */
+export const UpdateRideParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const updateRideBodyEndLatMin = -90;
+export const updateRideBodyEndLatMax = 90;
+
+export const updateRideBodyEndLngMin = -180;
+export const updateRideBodyEndLngMax = 180;
+
+export const updateRideBodyDistanceMetersMin = 0;
+
+export const updateRideBodyFareMin = 0;
+
+
+
+export const UpdateRideBody = zod.object({
+  "status": zod.enum(['in_progress', 'completed', 'cancelled']),
+  "endLat": zod.number().min(updateRideBodyEndLatMin).max(updateRideBodyEndLatMax).optional(),
+  "endLng": zod.number().min(updateRideBodyEndLngMin).max(updateRideBodyEndLngMax).optional(),
+  "endedAt": zod.coerce.date().optional(),
+  "distanceMeters": zod.number().min(updateRideBodyDistanceMetersMin).optional(),
+  "fare": zod.number().min(updateRideBodyFareMin).optional()
+})
+
+export const UpdateRideResponse = zod.object({
+  "id": zod.number(),
+  "vehicleId": zod.number(),
+  "vehicleCode": zod.string(),
+  "riderName": zod.string(),
+  "status": zod.enum(['in_progress', 'completed', 'cancelled']),
+  "startLat": zod.number(),
+  "startLng": zod.number(),
+  "endLat": zod.number().nullable(),
+  "endLng": zod.number().nullable(),
+  "startedAt": zod.coerce.date(),
+  "endedAt": zod.coerce.date().nullable(),
+  "distanceMeters": zod.number().nullable(),
+  "durationSeconds": zod.number().nullable(),
+  "fare": zod.number().nullable()
+})
+
+

@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/fleet-manager/"
+title = "Fleet Manager"
+version = "1.0.0"
+id = "artifacts/fleet-manager"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/fleet-manager/" ]
+localPort = 23693
+
+[services.development]
+run = "pnpm --filter @workspace/fleet-manager run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/fleet-manager", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/fleet-manager/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23693"
+BASE_PATH = "/fleet-manager/"

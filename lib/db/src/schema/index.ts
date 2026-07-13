@@ -19,3 +19,9 @@
 
 export * from "./tripSamples";
 export * from "./businesses";
+export * from "./staff";
+export * from "./ratePlans";
+export * from "./vehicles";
+export * from "./zones";
+export * from "./maintenanceLogs";
+export * from "./rides";

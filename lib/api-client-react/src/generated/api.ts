@@ -20,6 +20,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  Alert,
   Business,
   BusinessInput,
   BusinessUpdateInput,
@@ -27,15 +28,35 @@ import type {
   DirectionsResult,
   DistanceMatrixInput,
   DistanceMatrixResult,
+  FleetSummary,
   GeocodeAddressParams,
   GeocodeResult,
   HealthStatus,
   ListBusinessesParams,
+  ListMaintenanceLogsParams,
+  ListRidesParams,
   ListTripSamplesParams,
+  ListVehiclesParams,
+  MaintenanceLog,
+  MaintenanceLogInput,
+  RatePlan,
+  RatePlanInput,
+  RatePlanUpdateInput,
+  Ride,
+  RideInput,
+  RideUpdateInput,
   RoutingCoverageOverview,
   RoutingError,
+  Staff,
+  StaffUpdateInput,
   TripSample,
-  TripSampleInput
+  TripSampleInput,
+  Vehicle,
+  VehicleInput,
+  VehicleUpdateInput,
+  Zone,
+  ZoneInput,
+  ZoneUpdateInput
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -835,5 +856,1660 @@ export const useUpdateBusiness = <TError = ErrorType<RoutingError>,
         TContext
       > => {
       return useMutation(getUpdateBusinessMutationOptions(options));
+    }
+
+export const getGetFleetSummaryUrl = () => {
+
+
+
+
+  return `/api/fleet/summary`
+}
+
+/**
+ * Aggregate counts for the fleet dashboard: vehicles by status, active rides, rides completed today, revenue today, open alerts, zone count, and staff count.
+ * @summary Get a dashboard summary of the fleet
+ */
+export const getFleetSummary = async ( options?: RequestInit): Promise<FleetSummary> => {
+
+  return customFetch<FleetSummary>(getGetFleetSummaryUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFleetSummaryQueryKey = () => {
+    return [
+    `/api/fleet/summary`
+    ] as const;
+    }
+
+
+export const getGetFleetSummaryQueryOptions = <TData = Awaited<ReturnType<typeof getFleetSummary>>, TError = ErrorType<RoutingError>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFleetSummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFleetSummaryQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFleetSummary>>> = ({ signal }) => getFleetSummary({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFleetSummary>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetFleetSummaryQueryResult = NonNullable<Awaited<ReturnType<typeof getFleetSummary>>>
+export type GetFleetSummaryQueryError = ErrorType<RoutingError>
+
+
+/**
+ * @summary Get a dashboard summary of the fleet
+ */
+
+export function useGetFleetSummary<TData = Awaited<ReturnType<typeof getFleetSummary>>, TError = ErrorType<RoutingError>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFleetSummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetFleetSummaryQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetCurrentStaffUrl = () => {
+
+
+
+
+  return `/api/fleet/staff/me`
+}
+
+/**
+ * Returns the staff record for the currently signed-in Clerk user, creating one on first sign-in. The very first staff account ever created becomes "admin"; every later account defaults to "ops" until an admin changes it.
+ * @summary Get (and auto-provision) the current signed-in staff record
+ */
+export const getCurrentStaff = async ( options?: RequestInit): Promise<Staff> => {
+
+  return customFetch<Staff>(getGetCurrentStaffUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCurrentStaffQueryKey = () => {
+    return [
+    `/api/fleet/staff/me`
+    ] as const;
+    }
+
+
+export const getGetCurrentStaffQueryOptions = <TData = Awaited<ReturnType<typeof getCurrentStaff>>, TError = ErrorType<RoutingError>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCurrentStaff>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCurrentStaffQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCurrentStaff>>> = ({ signal }) => getCurrentStaff({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCurrentStaff>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetCurrentStaffQueryResult = NonNullable<Awaited<ReturnType<typeof getCurrentStaff>>>
+export type GetCurrentStaffQueryError = ErrorType<RoutingError>
+
+
+/**
+ * @summary Get (and auto-provision) the current signed-in staff record
+ */
+
+export function useGetCurrentStaff<TData = Awaited<ReturnType<typeof getCurrentStaff>>, TError = ErrorType<RoutingError>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCurrentStaff>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetCurrentStaffQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListStaffUrl = () => {
+
+
+
+
+  return `/api/fleet/staff`
+}
+
+/**
+ * Admin-only. Returns every staff account and its role.
+ * @summary List staff accounts
+ */
+export const listStaff = async ( options?: RequestInit): Promise<Staff[]> => {
+
+  return customFetch<Staff[]>(getListStaffUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListStaffQueryKey = () => {
+    return [
+    `/api/fleet/staff`
+    ] as const;
+    }
+
+
+export const getListStaffQueryOptions = <TData = Awaited<ReturnType<typeof listStaff>>, TError = ErrorType<RoutingError>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listStaff>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListStaffQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listStaff>>> = ({ signal }) => listStaff({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listStaff>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListStaffQueryResult = NonNullable<Awaited<ReturnType<typeof listStaff>>>
+export type ListStaffQueryError = ErrorType<RoutingError>
+
+
+/**
+ * @summary List staff accounts
+ */
+
+export function useListStaff<TData = Awaited<ReturnType<typeof listStaff>>, TError = ErrorType<RoutingError>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listStaff>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListStaffQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateStaffUrl = (id: number,) => {
+
+
+
+
+  return `/api/fleet/staff/${id}`
+}
+
+/**
+ * Admin-only. Changes another staff member's role (admin / ops / mechanic).
+ * @summary Update a staff account's role
+ */
+export const updateStaff = async (id: number,
+    staffUpdateInput: StaffUpdateInput, options?: RequestInit): Promise<Staff> => {
+
+  return customFetch<Staff>(getUpdateStaffUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(staffUpdateInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateStaffMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateStaff>>, TError,{id: number;data: BodyType<StaffUpdateInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateStaff>>, TError,{id: number;data: BodyType<StaffUpdateInput>}, TContext> => {
+
+const mutationKey = ['updateStaff'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateStaff>>, {id: number;data: BodyType<StaffUpdateInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateStaff(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateStaffMutationResult = NonNullable<Awaited<ReturnType<typeof updateStaff>>>
+    export type UpdateStaffMutationBody = BodyType<StaffUpdateInput>
+    export type UpdateStaffMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Update a staff account's role
+ */
+export const useUpdateStaff = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateStaff>>, TError,{id: number;data: BodyType<StaffUpdateInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateStaff>>,
+        TError,
+        {id: number;data: BodyType<StaffUpdateInput>},
+        TContext
+      > => {
+      return useMutation(getUpdateStaffMutationOptions(options));
+    }
+
+export const getListVehiclesUrl = (params?: ListVehiclesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/fleet/vehicles?${stringifiedParams}` : `/api/fleet/vehicles`
+}
+
+/**
+ * Returns every scooter with its live location, battery, lock state, and status. Each vehicle includes withinZoneIds -- the zones whose boundary currently contains it.
+ * @summary List scooters in the fleet
+ */
+export const listVehicles = async (params?: ListVehiclesParams, options?: RequestInit): Promise<Vehicle[]> => {
+
+  return customFetch<Vehicle[]>(getListVehiclesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListVehiclesQueryKey = (params?: ListVehiclesParams,) => {
+    return [
+    `/api/fleet/vehicles`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListVehiclesQueryOptions = <TData = Awaited<ReturnType<typeof listVehicles>>, TError = ErrorType<RoutingError>>(params?: ListVehiclesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listVehicles>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListVehiclesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listVehicles>>> = ({ signal }) => listVehicles(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listVehicles>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListVehiclesQueryResult = NonNullable<Awaited<ReturnType<typeof listVehicles>>>
+export type ListVehiclesQueryError = ErrorType<RoutingError>
+
+
+/**
+ * @summary List scooters in the fleet
+ */
+
+export function useListVehicles<TData = Awaited<ReturnType<typeof listVehicles>>, TError = ErrorType<RoutingError>>(
+ params?: ListVehiclesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listVehicles>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListVehiclesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateVehicleUrl = () => {
+
+
+
+
+  return `/api/fleet/vehicles`
+}
+
+/**
+ * @summary Add a scooter to the fleet
+ */
+export const createVehicle = async (vehicleInput: VehicleInput, options?: RequestInit): Promise<Vehicle> => {
+
+  return customFetch<Vehicle>(getCreateVehicleUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(vehicleInput)
+  }
+);}
+
+
+
+
+
+export const getCreateVehicleMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createVehicle>>, TError,{data: BodyType<VehicleInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createVehicle>>, TError,{data: BodyType<VehicleInput>}, TContext> => {
+
+const mutationKey = ['createVehicle'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createVehicle>>, {data: BodyType<VehicleInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createVehicle(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateVehicleMutationResult = NonNullable<Awaited<ReturnType<typeof createVehicle>>>
+    export type CreateVehicleMutationBody = BodyType<VehicleInput>
+    export type CreateVehicleMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Add a scooter to the fleet
+ */
+export const useCreateVehicle = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createVehicle>>, TError,{data: BodyType<VehicleInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createVehicle>>,
+        TError,
+        {data: BodyType<VehicleInput>},
+        TContext
+      > => {
+      return useMutation(getCreateVehicleMutationOptions(options));
+    }
+
+export const getUpdateVehicleUrl = (id: number,) => {
+
+
+
+
+  return `/api/fleet/vehicles/${id}`
+}
+
+/**
+ * Update location/battery/lock/status/rate plan, e.g. from a hardware ping or manual correction.
+ * @summary Update a scooter
+ */
+export const updateVehicle = async (id: number,
+    vehicleUpdateInput: VehicleUpdateInput, options?: RequestInit): Promise<Vehicle> => {
+
+  return customFetch<Vehicle>(getUpdateVehicleUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(vehicleUpdateInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateVehicleMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateVehicle>>, TError,{id: number;data: BodyType<VehicleUpdateInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateVehicle>>, TError,{id: number;data: BodyType<VehicleUpdateInput>}, TContext> => {
+
+const mutationKey = ['updateVehicle'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateVehicle>>, {id: number;data: BodyType<VehicleUpdateInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateVehicle(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateVehicleMutationResult = NonNullable<Awaited<ReturnType<typeof updateVehicle>>>
+    export type UpdateVehicleMutationBody = BodyType<VehicleUpdateInput>
+    export type UpdateVehicleMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Update a scooter
+ */
+export const useUpdateVehicle = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateVehicle>>, TError,{id: number;data: BodyType<VehicleUpdateInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateVehicle>>,
+        TError,
+        {id: number;data: BodyType<VehicleUpdateInput>},
+        TContext
+      > => {
+      return useMutation(getUpdateVehicleMutationOptions(options));
+    }
+
+export const getDeleteVehicleUrl = (id: number,) => {
+
+
+
+
+  return `/api/fleet/vehicles/${id}`
+}
+
+/**
+ * @summary Remove a scooter from the fleet
+ */
+export const deleteVehicle = async (id: number, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getDeleteVehicleUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteVehicleMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteVehicle>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteVehicle>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['deleteVehicle'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteVehicle>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteVehicle(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteVehicleMutationResult = NonNullable<Awaited<ReturnType<typeof deleteVehicle>>>
+
+    export type DeleteVehicleMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Remove a scooter from the fleet
+ */
+export const useDeleteVehicle = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteVehicle>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteVehicle>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getDeleteVehicleMutationOptions(options));
+    }
+
+export const getListZonesUrl = () => {
+
+
+
+
+  return `/api/fleet/zones`
+}
+
+/**
+ * @summary List operating zones
+ */
+export const listZones = async ( options?: RequestInit): Promise<Zone[]> => {
+
+  return customFetch<Zone[]>(getListZonesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListZonesQueryKey = () => {
+    return [
+    `/api/fleet/zones`
+    ] as const;
+    }
+
+
+export const getListZonesQueryOptions = <TData = Awaited<ReturnType<typeof listZones>>, TError = ErrorType<RoutingError>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listZones>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListZonesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listZones>>> = ({ signal }) => listZones({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listZones>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListZonesQueryResult = NonNullable<Awaited<ReturnType<typeof listZones>>>
+export type ListZonesQueryError = ErrorType<RoutingError>
+
+
+/**
+ * @summary List operating zones
+ */
+
+export function useListZones<TData = Awaited<ReturnType<typeof listZones>>, TError = ErrorType<RoutingError>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listZones>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListZonesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateZoneUrl = () => {
+
+
+
+
+  return `/api/fleet/zones`
+}
+
+/**
+ * @summary Draw a new zone
+ */
+export const createZone = async (zoneInput: ZoneInput, options?: RequestInit): Promise<Zone> => {
+
+  return customFetch<Zone>(getCreateZoneUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(zoneInput)
+  }
+);}
+
+
+
+
+
+export const getCreateZoneMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createZone>>, TError,{data: BodyType<ZoneInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createZone>>, TError,{data: BodyType<ZoneInput>}, TContext> => {
+
+const mutationKey = ['createZone'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createZone>>, {data: BodyType<ZoneInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createZone(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateZoneMutationResult = NonNullable<Awaited<ReturnType<typeof createZone>>>
+    export type CreateZoneMutationBody = BodyType<ZoneInput>
+    export type CreateZoneMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Draw a new zone
+ */
+export const useCreateZone = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createZone>>, TError,{data: BodyType<ZoneInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createZone>>,
+        TError,
+        {data: BodyType<ZoneInput>},
+        TContext
+      > => {
+      return useMutation(getCreateZoneMutationOptions(options));
+    }
+
+export const getUpdateZoneUrl = (id: number,) => {
+
+
+
+
+  return `/api/fleet/zones/${id}`
+}
+
+/**
+ * @summary Edit a zone's boundary, type, or assigned rate plan
+ */
+export const updateZone = async (id: number,
+    zoneUpdateInput: ZoneUpdateInput, options?: RequestInit): Promise<Zone> => {
+
+  return customFetch<Zone>(getUpdateZoneUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(zoneUpdateInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateZoneMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateZone>>, TError,{id: number;data: BodyType<ZoneUpdateInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateZone>>, TError,{id: number;data: BodyType<ZoneUpdateInput>}, TContext> => {
+
+const mutationKey = ['updateZone'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateZone>>, {id: number;data: BodyType<ZoneUpdateInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateZone(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateZoneMutationResult = NonNullable<Awaited<ReturnType<typeof updateZone>>>
+    export type UpdateZoneMutationBody = BodyType<ZoneUpdateInput>
+    export type UpdateZoneMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Edit a zone's boundary, type, or assigned rate plan
+ */
+export const useUpdateZone = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateZone>>, TError,{id: number;data: BodyType<ZoneUpdateInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateZone>>,
+        TError,
+        {id: number;data: BodyType<ZoneUpdateInput>},
+        TContext
+      > => {
+      return useMutation(getUpdateZoneMutationOptions(options));
+    }
+
+export const getDeleteZoneUrl = (id: number,) => {
+
+
+
+
+  return `/api/fleet/zones/${id}`
+}
+
+/**
+ * @summary Delete a zone
+ */
+export const deleteZone = async (id: number, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getDeleteZoneUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteZoneMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteZone>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteZone>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['deleteZone'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteZone>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteZone(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteZoneMutationResult = NonNullable<Awaited<ReturnType<typeof deleteZone>>>
+
+    export type DeleteZoneMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Delete a zone
+ */
+export const useDeleteZone = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteZone>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteZone>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getDeleteZoneMutationOptions(options));
+    }
+
+export const getListRatePlansUrl = () => {
+
+
+
+
+  return `/api/fleet/rate-plans`
+}
+
+/**
+ * @summary List rate plans
+ */
+export const listRatePlans = async ( options?: RequestInit): Promise<RatePlan[]> => {
+
+  return customFetch<RatePlan[]>(getListRatePlansUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListRatePlansQueryKey = () => {
+    return [
+    `/api/fleet/rate-plans`
+    ] as const;
+    }
+
+
+export const getListRatePlansQueryOptions = <TData = Awaited<ReturnType<typeof listRatePlans>>, TError = ErrorType<RoutingError>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listRatePlans>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListRatePlansQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listRatePlans>>> = ({ signal }) => listRatePlans({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRatePlans>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListRatePlansQueryResult = NonNullable<Awaited<ReturnType<typeof listRatePlans>>>
+export type ListRatePlansQueryError = ErrorType<RoutingError>
+
+
+/**
+ * @summary List rate plans
+ */
+
+export function useListRatePlans<TData = Awaited<ReturnType<typeof listRatePlans>>, TError = ErrorType<RoutingError>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listRatePlans>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListRatePlansQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateRatePlanUrl = () => {
+
+
+
+
+  return `/api/fleet/rate-plans`
+}
+
+/**
+ * Admin-only -- mechanics and ops cannot edit pricing.
+ * @summary Create a rate plan
+ */
+export const createRatePlan = async (ratePlanInput: RatePlanInput, options?: RequestInit): Promise<RatePlan> => {
+
+  return customFetch<RatePlan>(getCreateRatePlanUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(ratePlanInput)
+  }
+);}
+
+
+
+
+
+export const getCreateRatePlanMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createRatePlan>>, TError,{data: BodyType<RatePlanInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createRatePlan>>, TError,{data: BodyType<RatePlanInput>}, TContext> => {
+
+const mutationKey = ['createRatePlan'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createRatePlan>>, {data: BodyType<RatePlanInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createRatePlan(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateRatePlanMutationResult = NonNullable<Awaited<ReturnType<typeof createRatePlan>>>
+    export type CreateRatePlanMutationBody = BodyType<RatePlanInput>
+    export type CreateRatePlanMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Create a rate plan
+ */
+export const useCreateRatePlan = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createRatePlan>>, TError,{data: BodyType<RatePlanInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createRatePlan>>,
+        TError,
+        {data: BodyType<RatePlanInput>},
+        TContext
+      > => {
+      return useMutation(getCreateRatePlanMutationOptions(options));
+    }
+
+export const getUpdateRatePlanUrl = (id: number,) => {
+
+
+
+
+  return `/api/fleet/rate-plans/${id}`
+}
+
+/**
+ * Admin-only -- mechanics and ops cannot edit pricing.
+ * @summary Edit a rate plan
+ */
+export const updateRatePlan = async (id: number,
+    ratePlanUpdateInput: RatePlanUpdateInput, options?: RequestInit): Promise<RatePlan> => {
+
+  return customFetch<RatePlan>(getUpdateRatePlanUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(ratePlanUpdateInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateRatePlanMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateRatePlan>>, TError,{id: number;data: BodyType<RatePlanUpdateInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateRatePlan>>, TError,{id: number;data: BodyType<RatePlanUpdateInput>}, TContext> => {
+
+const mutationKey = ['updateRatePlan'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateRatePlan>>, {id: number;data: BodyType<RatePlanUpdateInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateRatePlan(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateRatePlanMutationResult = NonNullable<Awaited<ReturnType<typeof updateRatePlan>>>
+    export type UpdateRatePlanMutationBody = BodyType<RatePlanUpdateInput>
+    export type UpdateRatePlanMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Edit a rate plan
+ */
+export const useUpdateRatePlan = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateRatePlan>>, TError,{id: number;data: BodyType<RatePlanUpdateInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateRatePlan>>,
+        TError,
+        {id: number;data: BodyType<RatePlanUpdateInput>},
+        TContext
+      > => {
+      return useMutation(getUpdateRatePlanMutationOptions(options));
+    }
+
+export const getDeleteRatePlanUrl = (id: number,) => {
+
+
+
+
+  return `/api/fleet/rate-plans/${id}`
+}
+
+/**
+ * Admin-only -- mechanics and ops cannot edit pricing.
+ * @summary Delete a rate plan
+ */
+export const deleteRatePlan = async (id: number, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getDeleteRatePlanUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteRatePlanMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteRatePlan>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteRatePlan>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['deleteRatePlan'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteRatePlan>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteRatePlan(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteRatePlanMutationResult = NonNullable<Awaited<ReturnType<typeof deleteRatePlan>>>
+
+    export type DeleteRatePlanMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Delete a rate plan
+ */
+export const useDeleteRatePlan = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteRatePlan>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteRatePlan>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getDeleteRatePlanMutationOptions(options));
+    }
+
+export const getListMaintenanceLogsUrl = (params?: ListMaintenanceLogsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/fleet/maintenance-logs?${stringifiedParams}` : `/api/fleet/maintenance-logs`
+}
+
+/**
+ * @summary List maintenance log entries
+ */
+export const listMaintenanceLogs = async (params?: ListMaintenanceLogsParams, options?: RequestInit): Promise<MaintenanceLog[]> => {
+
+  return customFetch<MaintenanceLog[]>(getListMaintenanceLogsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMaintenanceLogsQueryKey = (params?: ListMaintenanceLogsParams,) => {
+    return [
+    `/api/fleet/maintenance-logs`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListMaintenanceLogsQueryOptions = <TData = Awaited<ReturnType<typeof listMaintenanceLogs>>, TError = ErrorType<RoutingError>>(params?: ListMaintenanceLogsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listMaintenanceLogs>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMaintenanceLogsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMaintenanceLogs>>> = ({ signal }) => listMaintenanceLogs(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMaintenanceLogs>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListMaintenanceLogsQueryResult = NonNullable<Awaited<ReturnType<typeof listMaintenanceLogs>>>
+export type ListMaintenanceLogsQueryError = ErrorType<RoutingError>
+
+
+/**
+ * @summary List maintenance log entries
+ */
+
+export function useListMaintenanceLogs<TData = Awaited<ReturnType<typeof listMaintenanceLogs>>, TError = ErrorType<RoutingError>>(
+ params?: ListMaintenanceLogsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listMaintenanceLogs>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListMaintenanceLogsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateMaintenanceLogUrl = () => {
+
+
+
+
+  return `/api/fleet/maintenance-logs`
+}
+
+/**
+ * Any staff role (including mechanics) can log maintenance. Also clears the vehicle out of "maintenance" status back to "available" when the log type is battery_swap or repair.
+ * @summary Log a maintenance event for a scooter
+ */
+export const createMaintenanceLog = async (maintenanceLogInput: MaintenanceLogInput, options?: RequestInit): Promise<MaintenanceLog> => {
+
+  return customFetch<MaintenanceLog>(getCreateMaintenanceLogUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(maintenanceLogInput)
+  }
+);}
+
+
+
+
+
+export const getCreateMaintenanceLogMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMaintenanceLog>>, TError,{data: BodyType<MaintenanceLogInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createMaintenanceLog>>, TError,{data: BodyType<MaintenanceLogInput>}, TContext> => {
+
+const mutationKey = ['createMaintenanceLog'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createMaintenanceLog>>, {data: BodyType<MaintenanceLogInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createMaintenanceLog(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateMaintenanceLogMutationResult = NonNullable<Awaited<ReturnType<typeof createMaintenanceLog>>>
+    export type CreateMaintenanceLogMutationBody = BodyType<MaintenanceLogInput>
+    export type CreateMaintenanceLogMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Log a maintenance event for a scooter
+ */
+export const useCreateMaintenanceLog = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMaintenanceLog>>, TError,{data: BodyType<MaintenanceLogInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createMaintenanceLog>>,
+        TError,
+        {data: BodyType<MaintenanceLogInput>},
+        TContext
+      > => {
+      return useMutation(getCreateMaintenanceLogMutationOptions(options));
+    }
+
+export const getListAlertsUrl = () => {
+
+
+
+
+  return `/api/fleet/alerts`
+}
+
+/**
+ * Computed, not stored -- flags scooters that are low battery, already flagged maintenance/out_of_service, or overdue for service (no maintenance log in 90+ days).
+ * @summary List open fleet alerts
+ */
+export const listAlerts = async ( options?: RequestInit): Promise<Alert[]> => {
+
+  return customFetch<Alert[]>(getListAlertsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAlertsQueryKey = () => {
+    return [
+    `/api/fleet/alerts`
+    ] as const;
+    }
+
+
+export const getListAlertsQueryOptions = <TData = Awaited<ReturnType<typeof listAlerts>>, TError = ErrorType<RoutingError>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAlerts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAlertsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAlerts>>> = ({ signal }) => listAlerts({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAlerts>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListAlertsQueryResult = NonNullable<Awaited<ReturnType<typeof listAlerts>>>
+export type ListAlertsQueryError = ErrorType<RoutingError>
+
+
+/**
+ * @summary List open fleet alerts
+ */
+
+export function useListAlerts<TData = Awaited<ReturnType<typeof listAlerts>>, TError = ErrorType<RoutingError>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAlerts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListAlertsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListRidesUrl = (params?: ListRidesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/fleet/rides?${stringifiedParams}` : `/api/fleet/rides`
+}
+
+/**
+ * @summary List ride/trip history
+ */
+export const listRides = async (params?: ListRidesParams, options?: RequestInit): Promise<Ride[]> => {
+
+  return customFetch<Ride[]>(getListRidesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListRidesQueryKey = (params?: ListRidesParams,) => {
+    return [
+    `/api/fleet/rides`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListRidesQueryOptions = <TData = Awaited<ReturnType<typeof listRides>>, TError = ErrorType<RoutingError>>(params?: ListRidesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listRides>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListRidesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listRides>>> = ({ signal }) => listRides(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRides>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListRidesQueryResult = NonNullable<Awaited<ReturnType<typeof listRides>>>
+export type ListRidesQueryError = ErrorType<RoutingError>
+
+
+/**
+ * @summary List ride/trip history
+ */
+
+export function useListRides<TData = Awaited<ReturnType<typeof listRides>>, TError = ErrorType<RoutingError>>(
+ params?: ListRidesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listRides>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListRidesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateRideUrl = () => {
+
+
+
+
+  return `/api/fleet/rides`
+}
+
+/**
+ * Marks the scooter "in_ride" and unlocks it.
+ * @summary Start a ride on a scooter
+ */
+export const createRide = async (rideInput: RideInput, options?: RequestInit): Promise<Ride> => {
+
+  return customFetch<Ride>(getCreateRideUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(rideInput)
+  }
+);}
+
+
+
+
+
+export const getCreateRideMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createRide>>, TError,{data: BodyType<RideInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createRide>>, TError,{data: BodyType<RideInput>}, TContext> => {
+
+const mutationKey = ['createRide'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createRide>>, {data: BodyType<RideInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createRide(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateRideMutationResult = NonNullable<Awaited<ReturnType<typeof createRide>>>
+    export type CreateRideMutationBody = BodyType<RideInput>
+    export type CreateRideMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Start a ride on a scooter
+ */
+export const useCreateRide = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createRide>>, TError,{data: BodyType<RideInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createRide>>,
+        TError,
+        {data: BodyType<RideInput>},
+        TContext
+      > => {
+      return useMutation(getCreateRideMutationOptions(options));
+    }
+
+export const getUpdateRideUrl = (id: number,) => {
+
+
+
+
+  return `/api/fleet/rides/${id}`
+}
+
+/**
+ * Marks the scooter "available" again and locks it (unless cancelled while never unlocked).
+ * @summary End or cancel a ride
+ */
+export const updateRide = async (id: number,
+    rideUpdateInput: RideUpdateInput, options?: RequestInit): Promise<Ride> => {
+
+  return customFetch<Ride>(getUpdateRideUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(rideUpdateInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateRideMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateRide>>, TError,{id: number;data: BodyType<RideUpdateInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateRide>>, TError,{id: number;data: BodyType<RideUpdateInput>}, TContext> => {
+
+const mutationKey = ['updateRide'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateRide>>, {id: number;data: BodyType<RideUpdateInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateRide(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateRideMutationResult = NonNullable<Awaited<ReturnType<typeof updateRide>>>
+    export type UpdateRideMutationBody = BodyType<RideUpdateInput>
+    export type UpdateRideMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary End or cancel a ride
+ */
+export const useUpdateRide = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateRide>>, TError,{id: number;data: BodyType<RideUpdateInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateRide>>,
+        TError,
+        {id: number;data: BodyType<RideUpdateInput>},
+        TContext
+      > => {
+      return useMutation(getUpdateRideMutationOptions(options));
     }
 

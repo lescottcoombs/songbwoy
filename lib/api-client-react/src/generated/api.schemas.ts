@@ -297,6 +297,332 @@ export type Business = BusinessInput & ({
   updatedAt: string;
 });
 
+export type StaffRole = typeof StaffRole[keyof typeof StaffRole];
+
+
+export const StaffRole = {
+  admin: 'admin',
+  ops: 'ops',
+  mechanic: 'mechanic',
+} as const;
+
+export interface Staff {
+  id: number;
+  name: string;
+  /** @nullable */
+  email: string | null;
+  role: StaffRole;
+  createdAt: string;
+}
+
+export interface StaffUpdateInput {
+  role: StaffRole;
+}
+
+export type VehicleStatus = typeof VehicleStatus[keyof typeof VehicleStatus];
+
+
+export const VehicleStatus = {
+  available: 'available',
+  in_ride: 'in_ride',
+  low_battery: 'low_battery',
+  maintenance: 'maintenance',
+  out_of_service: 'out_of_service',
+} as const;
+
+export interface ZonePoint {
+  /**
+     * @minimum -90
+     * @maximum 90
+     */
+  lat: number;
+  /**
+     * @minimum -180
+     * @maximum 180
+     */
+  lng: number;
+}
+
+export interface VehicleInput {
+  /**
+     * Short unit label painted/stickered on the scooter, e.g. "SCT-014".
+     * @minLength 1
+     */
+  code: string;
+  status: VehicleStatus;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  batteryPercent: number;
+  /**
+     * @minimum -90
+     * @maximum 90
+     */
+  lat: number;
+  /**
+     * @minimum -180
+     * @maximum 180
+     */
+  lng: number;
+  locked: boolean;
+  /** @nullable */
+  ratePlanId?: number | null;
+}
+
+export interface VehicleUpdateInput {
+  /** @minLength 1 */
+  code?: string;
+  status?: VehicleStatus;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  batteryPercent?: number;
+  /**
+     * @minimum -90
+     * @maximum 90
+     */
+  lat?: number;
+  /**
+     * @minimum -180
+     * @maximum 180
+     */
+  lng?: number;
+  locked?: boolean;
+  /** @nullable */
+  ratePlanId?: number | null;
+}
+
+export type Vehicle = VehicleInput & {
+  id: number;
+  /** IDs of every zone whose boundary currently contains this vehicle's location. */
+  withinZoneIds: number[];
+  lastPingAt: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ZoneType = typeof ZoneType[keyof typeof ZoneType];
+
+
+export const ZoneType = {
+  operating_area: 'operating_area',
+  parking_hub: 'parking_hub',
+  no_ride: 'no_ride',
+  no_parking: 'no_parking',
+} as const;
+
+export interface ZoneInput {
+  /** @minLength 1 */
+  name: string;
+  type: ZoneType;
+  /**
+     * Polygon ring for this zone's boundary, at least 3 points.
+     * @minItems 3
+     */
+  boundary: ZonePoint[];
+  /** @nullable */
+  ratePlanId?: number | null;
+}
+
+export interface ZoneUpdateInput {
+  /** @minLength 1 */
+  name?: string;
+  type?: ZoneType;
+  /** @minItems 3 */
+  boundary?: ZonePoint[];
+  /** @nullable */
+  ratePlanId?: number | null;
+}
+
+export type Zone = ZoneInput & {
+  id: number;
+  createdAt: string;
+};
+
+export interface RatePlanInput {
+  /** @minLength 1 */
+  name: string;
+  /** @minimum 0 */
+  unlockFee: number;
+  /** @minimum 0 */
+  perMinuteRate: number;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  passPrice?: number | null;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  passDurationDays?: number | null;
+  isActive: boolean;
+}
+
+export interface RatePlanUpdateInput {
+  /** @minLength 1 */
+  name?: string;
+  /** @minimum 0 */
+  unlockFee?: number;
+  /** @minimum 0 */
+  perMinuteRate?: number;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  passPrice?: number | null;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  passDurationDays?: number | null;
+  isActive?: boolean;
+}
+
+export type RatePlan = RatePlanInput & {
+  id: number;
+  createdAt: string;
+};
+
+export type MaintenanceType = typeof MaintenanceType[keyof typeof MaintenanceType];
+
+
+export const MaintenanceType = {
+  battery_swap: 'battery_swap',
+  repair: 'repair',
+  inspection: 'inspection',
+  other: 'other',
+} as const;
+
+export interface MaintenanceLogInput {
+  vehicleId: number;
+  type: MaintenanceType;
+  /** @nullable */
+  notes?: string | null;
+  performedAt?: string;
+}
+
+export type MaintenanceLog = MaintenanceLogInput & ({
+  id: number;
+  /** @nullable */
+  performedByStaffId: number | null;
+  /** @nullable */
+  performedByStaffName: string | null;
+  createdAt: string;
+});
+
+export type AlertSeverity = typeof AlertSeverity[keyof typeof AlertSeverity];
+
+
+export const AlertSeverity = {
+  warning: 'warning',
+  critical: 'critical',
+} as const;
+
+export type AlertKind = typeof AlertKind[keyof typeof AlertKind];
+
+
+export const AlertKind = {
+  low_battery: 'low_battery',
+  maintenance_flagged: 'maintenance_flagged',
+  out_of_service: 'out_of_service',
+  maintenance_overdue: 'maintenance_overdue',
+} as const;
+
+export interface Alert {
+  vehicleId: number;
+  vehicleCode: string;
+  kind: AlertKind;
+  severity: AlertSeverity;
+  message: string;
+}
+
+export type RideStatus = typeof RideStatus[keyof typeof RideStatus];
+
+
+export const RideStatus = {
+  in_progress: 'in_progress',
+  completed: 'completed',
+  cancelled: 'cancelled',
+} as const;
+
+export interface RideInput {
+  vehicleId: number;
+  /** @minLength 1 */
+  riderName: string;
+  /**
+     * @minimum -90
+     * @maximum 90
+     */
+  startLat: number;
+  /**
+     * @minimum -180
+     * @maximum 180
+     */
+  startLng: number;
+  startedAt?: string;
+}
+
+export interface RideUpdateInput {
+  status: RideStatus;
+  /**
+     * @minimum -90
+     * @maximum 90
+     */
+  endLat?: number;
+  /**
+     * @minimum -180
+     * @maximum 180
+     */
+  endLng?: number;
+  endedAt?: string;
+  /** @minimum 0 */
+  distanceMeters?: number;
+  /** @minimum 0 */
+  fare?: number;
+}
+
+export interface Ride {
+  id: number;
+  vehicleId: number;
+  vehicleCode: string;
+  riderName: string;
+  status: RideStatus;
+  startLat: number;
+  startLng: number;
+  /** @nullable */
+  endLat: number | null;
+  /** @nullable */
+  endLng: number | null;
+  startedAt: string;
+  /** @nullable */
+  endedAt: string | null;
+  /** @nullable */
+  distanceMeters: number | null;
+  /** @nullable */
+  durationSeconds: number | null;
+  /** @nullable */
+  fare: number | null;
+}
+
+export interface VehicleStatusCount {
+  status: VehicleStatus;
+  count: number;
+}
+
+export interface FleetSummary {
+  totalVehicles: number;
+  vehiclesByStatus: VehicleStatusCount[];
+  activeRidesCount: number;
+  ridesTodayCount: number;
+  revenueTodayTotal: number;
+  openAlertsCount: number;
+  zonesCount: number;
+  staffCount: number;
+}
+
 export type GeocodeAddressParams = {
 /**
  * @minLength 2
@@ -337,6 +663,34 @@ near?: string;
  */
 radiusMeters?: number;
 verifiedOnly?: boolean;
+/**
+ * @minimum 1
+ * @maximum 500
+ */
+limit?: number;
+};
+
+export type ListVehiclesParams = {
+status?: VehicleStatus;
+/**
+ * Only return vehicles currently within this zone's boundary.
+ */
+zoneId?: number;
+};
+
+export type ListMaintenanceLogsParams = {
+vehicleId?: number;
+/**
+ * @minimum 1
+ * @maximum 500
+ */
+limit?: number;
+};
+
+export type ListRidesParams = {
+vehicleId?: number;
+riderName?: string;
+status?: RideStatus;
 /**
  * @minimum 1
  * @maximum 500
