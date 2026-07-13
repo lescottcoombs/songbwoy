@@ -9,6 +9,8 @@ import Zones from "@/pages/zones";
 import Pricing from "@/pages/pricing";
 import Maintenance from "@/pages/maintenance";
 import Rides from "@/pages/rides";
+import Bookings from "@/pages/bookings";
+import Partners from "@/pages/partners";
 import Staff from "@/pages/staff";
 import Organizations from "@/pages/organizations";
 
@@ -53,6 +55,8 @@ export function MainRouter() {
       <ProtectedRoute path="/pricing" component={Pricing} />
       <ProtectedRoute path="/maintenance" component={Maintenance} />
       <ProtectedRoute path="/rides" component={Rides} />
+      <ProtectedRoute path="/bookings" component={Bookings} />
+      <ProtectedRoute path="/partners" component={Partners} />
       <ProtectedRoute path="/staff" component={Staff} />
       <ProtectedRoute path="/organizations" component={Organizations} />
       

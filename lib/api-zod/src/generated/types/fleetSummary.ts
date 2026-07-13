@@ -5,12 +5,15 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { VehicleCategoryCount } from './vehicleCategoryCount';
 import type { VehicleStatusCount } from './vehicleStatusCount';
 
 export interface FleetSummary {
   totalVehicles: number;
   vehiclesByStatus: VehicleStatusCount[];
+  vehiclesByCategory: VehicleCategoryCount[];
   activeRidesCount: number;
+  activeBookingsCount: number;
   ridesTodayCount: number;
   revenueTodayTotal: number;
   openAlertsCount: number;

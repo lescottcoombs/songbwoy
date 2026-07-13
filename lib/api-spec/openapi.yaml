@@ -1119,6 +1119,243 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RoutingError"
+  /fleet/partners:
+    get:
+      operationId: listPartners
+      tags: [fleet-partners]
+      summary: List external partner companies
+      responses:
+        "200":
+          description: Partners
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Partner"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+    post:
+      operationId: createPartner
+      tags: [fleet-partners]
+      summary: Add an external partner company
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PartnerInput"
+      responses:
+        "201":
+          description: Partner created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Partner"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "403":
+          description: Mechanics cannot manage partners
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/partners/{id}:
+    patch:
+      operationId: updatePartner
+      tags: [fleet-partners]
+      summary: Edit a partner company
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PartnerUpdateInput"
+      responses:
+        "200":
+          description: Partner updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Partner"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "403":
+          description: Mechanics cannot manage partners
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "404":
+          description: Partner not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+    delete:
+      operationId: deletePartner
+      tags: [fleet-partners]
+      summary: Remove a partner company
+      description: Fails if any vehicle currently references this partner.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Partner deleted
+        "400":
+          description: Partner still has vehicles assigned to it
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "403":
+          description: Mechanics cannot manage partners
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "404":
+          description: Partner not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/bookings:
+    get:
+      operationId: listBookings
+      tags: [fleet-bookings]
+      summary: List car/truck/equipment rental bookings
+      parameters:
+        - name: vehicleId
+          in: query
+          schema:
+            type: integer
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/BookingStatus"
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 100
+      responses:
+        "200":
+          description: Bookings, most recently started first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Booking"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+    post:
+      operationId: createBooking
+      tags: [fleet-bookings]
+      summary: Reserve a car/truck/equipment rental
+      description: Requires a car, truck, or equipment asset that is currently available.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingInput"
+      responses:
+        "201":
+          description: Booking created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+        "400":
+          description: Invalid request, e.g. vehicle not eligible or already booked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/bookings/{id}:
+    patch:
+      operationId: updateBooking
+      tags: [fleet-bookings]
+      summary: Update a booking's status (activate/complete/cancel)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingUpdateInput"
+      responses:
+        "200":
+          description: Booking updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "404":
+          description: Booking not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
 components:
   schemas:
     HealthStatus:
@@ -1571,6 +1808,16 @@ components:
     VehicleStatus:
       type: string
       enum: [available, in_ride, low_battery, maintenance, out_of_service]
+    VehicleCategory:
+      type: string
+      description: >
+        Which rental vertical this asset belongs to. escooter/ebike are billed per-minute via
+        short rides; car/truck/equipment are billed hourly/daily via bookings.
+      enum: [escooter, ebike, car, truck, equipment]
+    VehicleOwnership:
+      type: string
+      description: Whether this asset is the org's own in-house fleet or supplied by an external partner.
+      enum: [in_house, partner]
     ZonePoint:
       type: object
       properties:
@@ -1590,6 +1837,8 @@ components:
           description: Short unit label painted/stickered on the scooter, e.g. "SCT-014".
           type: string
           minLength: 1
+        category:
+          $ref: "#/components/schemas/VehicleCategory"
         status:
           $ref: "#/components/schemas/VehicleStatus"
         batteryPercent:
@@ -1606,15 +1855,29 @@ components:
           maximum: 180
         locked:
           type: boolean
+        ownership:
+          $ref: "#/components/schemas/VehicleOwnership"
+        partnerId:
+          description: Required when ownership is "partner"; must be null when "in_house".
+          type: ["integer", "null"]
+        licensePlate:
+          description: Cars/trucks only.
+          type: ["string", "null"]
+        dailyRate:
+          description: Optional per-vehicle daily rate override for cars/trucks/equipment.
+          type: ["number", "null"]
+          minimum: 0
         ratePlanId:
           type: ["integer", "null"]
-      required: [code, status, batteryPercent, lat, lng, locked]
+      required: [code, category, status, batteryPercent, lat, lng, locked, ownership]
     VehicleUpdateInput:
       type: object
       properties:
         code:
           type: string
           minLength: 1
+        category:
+          $ref: "#/components/schemas/VehicleCategory"
         status:
           $ref: "#/components/schemas/VehicleStatus"
         batteryPercent:
@@ -1631,6 +1894,15 @@ components:
           maximum: 180
         locked:
           type: boolean
+        ownership:
+          $ref: "#/components/schemas/VehicleOwnership"
+        partnerId:
+          type: ["integer", "null"]
+        licensePlate:
+          type: ["string", "null"]
+        dailyRate:
+          type: ["number", "null"]
+          minimum: 0
         ratePlanId:
           type: ["integer", "null"]
     Vehicle:
@@ -1705,17 +1977,31 @@ components:
               type: string
               format: date-time
           required: [id, orgId, createdAt]
+    PricingModel:
+      type: string
+      description: >
+        per_minute plans price escooters/e-bikes (unlockFee + perMinuteRate); hourly_daily plans
+        price cars/trucks/equipment bookings (hourlyRate and/or dailyRate).
+      enum: [per_minute, hourly_daily]
     RatePlanInput:
       type: object
       properties:
         name:
           type: string
           minLength: 1
+        pricingModel:
+          $ref: "#/components/schemas/PricingModel"
         unlockFee:
           type: number
           minimum: 0
         perMinuteRate:
           type: number
+          minimum: 0
+        hourlyRate:
+          type: ["number", "null"]
+          minimum: 0
+        dailyRate:
+          type: ["number", "null"]
           minimum: 0
         passPrice:
           type: ["number", "null"]
@@ -1725,18 +2011,26 @@ components:
           minimum: 1
         isActive:
           type: boolean
-      required: [name, unlockFee, perMinuteRate, isActive]
+      required: [name, pricingModel, unlockFee, perMinuteRate, isActive]
     RatePlanUpdateInput:
       type: object
       properties:
         name:
           type: string
           minLength: 1
+        pricingModel:
+          $ref: "#/components/schemas/PricingModel"
         unlockFee:
           type: number
           minimum: 0
         perMinuteRate:
           type: number
+          minimum: 0
+        hourlyRate:
+          type: ["number", "null"]
+          minimum: 0
+        dailyRate:
+          type: ["number", "null"]
           minimum: 0
         passPrice:
           type: ["number", "null"]
@@ -1904,6 +2198,134 @@ components:
         count:
           type: integer
       required: [status, count]
+    VehicleCategoryCount:
+      type: object
+      properties:
+        category:
+          $ref: "#/components/schemas/VehicleCategory"
+        count:
+          type: integer
+      required: [category, count]
+    PartnerInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        contactName:
+          type: ["string", "null"]
+        contactEmail:
+          type: ["string", "null"]
+        contactPhone:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+      required: [name, isActive]
+    PartnerUpdateInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        contactName:
+          type: ["string", "null"]
+        contactEmail:
+          type: ["string", "null"]
+        contactPhone:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+    Partner:
+      allOf:
+        - $ref: "#/components/schemas/PartnerInput"
+        - type: object
+          properties:
+            id:
+              type: integer
+            orgId:
+              type: integer
+            createdAt:
+              type: string
+              format: date-time
+          required: [id, orgId, createdAt]
+    BookingStatus:
+      type: string
+      enum: [reserved, active, completed, cancelled]
+    BookingRateType:
+      type: string
+      enum: [hourly, daily]
+    BookingInput:
+      type: object
+      properties:
+        vehicleId:
+          type: integer
+        customerName:
+          type: string
+          minLength: 1
+        rateType:
+          $ref: "#/components/schemas/BookingRateType"
+        rate:
+          description: Rate snapshotted from the vehicle's rate plan (or override) at booking time.
+          type: number
+          minimum: 0
+        startAt:
+          type: string
+          format: date-time
+        plannedEndAt:
+          type: string
+          format: date-time
+      required: [vehicleId, customerName, rateType, rate, startAt, plannedEndAt]
+    BookingUpdateInput:
+      type: object
+      properties:
+        status:
+          $ref: "#/components/schemas/BookingStatus"
+        plannedEndAt:
+          type: string
+          format: date-time
+        actualReturnAt:
+          type: string
+          format: date-time
+        totalCost:
+          type: number
+          minimum: 0
+      required: [status]
+    Booking:
+      type: object
+      properties:
+        id:
+          type: integer
+        orgId:
+          type: integer
+        vehicleId:
+          type: integer
+        vehicleCode:
+          type: string
+        customerName:
+          type: string
+        status:
+          $ref: "#/components/schemas/BookingStatus"
+        rateType:
+          $ref: "#/components/schemas/BookingRateType"
+        rate:
+          type: number
+        startAt:
+          type: string
+          format: date-time
+        plannedEndAt:
+          type: string
+          format: date-time
+        actualReturnAt:
+          type: ["string", "null"]
+          format: date-time
+        totalCost:
+          type: ["number", "null"]
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        [id, orgId, vehicleId, vehicleCode, customerName, status, rateType, rate, startAt,
+         plannedEndAt, actualReturnAt, totalCost, createdAt]
     FleetSummary:
       type: object
       properties:
@@ -1913,7 +2335,13 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/VehicleStatusCount"
+        vehiclesByCategory:
+          type: array
+          items:
+            $ref: "#/components/schemas/VehicleCategoryCount"
         activeRidesCount:
+          type: integer
+        activeBookingsCount:
           type: integer
         ridesTodayCount:
           type: integer
@@ -1926,8 +2354,8 @@ components:
         staffCount:
           type: integer
       required:
-        [totalVehicles, vehiclesByStatus, activeRidesCount, ridesTodayCount, revenueTodayTotal,
-         openAlertsCount, zonesCount, staffCount]
+        [totalVehicles, vehiclesByStatus, vehiclesByCategory, activeRidesCount, activeBookingsCount,
+         ridesTodayCount, revenueTodayTotal, openAlertsCount, zonesCount, staffCount]
     OrgFleetSummary:
       allOf:
         - $ref: "#/components/schemas/FleetSummary"

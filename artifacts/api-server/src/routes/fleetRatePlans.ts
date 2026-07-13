@@ -19,13 +19,24 @@ function serializeRatePlan(row: typeof ratePlansTable.$inferSelect) {
     id: row.id,
     orgId: row.orgId,
     name: row.name,
+    pricingModel: row.pricingModel as "per_minute" | "hourly_daily",
     unlockFee: row.unlockFee,
     perMinuteRate: row.perMinuteRate,
+    hourlyRate: row.hourlyRate,
+    dailyRate: row.dailyRate,
     passPrice: row.passPrice,
     passDurationDays: row.passDurationDays,
     isActive: row.isActive,
     createdAt: row.createdAt.toISOString(),
   };
+}
+
+/** hourly_daily plans need at least one of hourlyRate/dailyRate set; per_minute plans price via perMinuteRate/unlockFee. */
+function validatePricingModel(pricingModel: "per_minute" | "hourly_daily", hourlyRate: number | null | undefined, dailyRate: number | null | undefined): string | null {
+  if (pricingModel === "hourly_daily" && hourlyRate == null && dailyRate == null) {
+    return 'hourly_daily plans require at least one of hourlyRate or dailyRate';
+  }
+  return null;
 }
 
 router.get("/fleet/rate-plans", requireStaff, async (req, res): Promise<void> => {
@@ -44,13 +55,21 @@ router.post("/fleet/rate-plans", requireStaff, requireRole("admin"), async (req,
     return;
   }
   const input = parsed.data;
+  const pricingError = validatePricingModel(input.pricingModel, input.hourlyRate, input.dailyRate);
+  if (pricingError) {
+    res.status(400).json({ error: pricingError });
+    return;
+  }
 
   const [row] = await db
     .insert(ratePlansTable)
     .values({
       name: input.name,
+      pricingModel: input.pricingModel,
       unlockFee: input.unlockFee,
       perMinuteRate: input.perMinuteRate,
+      hourlyRate: input.hourlyRate ?? null,
+      dailyRate: input.dailyRate ?? null,
       passPrice: input.passPrice ?? null,
       passDurationDays: input.passDurationDays ?? null,
       isActive: input.isActive,
@@ -84,9 +103,23 @@ router.patch("/fleet/rate-plans/:id", requireStaff, requireRole("admin"), async 
     return;
   }
 
+  const updates = bodyParsed.data;
+  const nextPricingModel = updates.pricingModel ?? (existing.pricingModel as "per_minute" | "hourly_daily");
+  const nextHourlyRate = updates.hourlyRate === undefined ? existing.hourlyRate : updates.hourlyRate;
+  const nextDailyRate = updates.dailyRate === undefined ? existing.dailyRate : updates.dailyRate;
+  const pricingError = validatePricingModel(nextPricingModel, nextHourlyRate, nextDailyRate);
+  if (pricingError) {
+    res.status(400).json({ error: pricingError });
+    return;
+  }
+
   const [row] = await db
     .update(ratePlansTable)
-    .set(bodyParsed.data)
+    .set({
+      ...updates,
+      hourlyRate: updates.hourlyRate === undefined ? undefined : updates.hourlyRate,
+      dailyRate: updates.dailyRate === undefined ? undefined : updates.dailyRate,
+    })
     .where(eq(ratePlansTable.id, id))
     .returning();
   res.json(UpdateRatePlanResponse.parse(serializeRatePlan(row!)));

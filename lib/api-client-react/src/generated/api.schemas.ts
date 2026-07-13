@@ -358,6 +358,31 @@ export const VehicleStatus = {
   out_of_service: 'out_of_service',
 } as const;
 
+/**
+ * Which rental vertical this asset belongs to. escooter/ebike are billed per-minute via short rides; car/truck/equipment are billed hourly/daily via bookings.
+ */
+export type VehicleCategory = typeof VehicleCategory[keyof typeof VehicleCategory];
+
+
+export const VehicleCategory = {
+  escooter: 'escooter',
+  ebike: 'ebike',
+  car: 'car',
+  truck: 'truck',
+  equipment: 'equipment',
+} as const;
+
+/**
+ * Whether this asset is the org's own in-house fleet or supplied by an external partner.
+ */
+export type VehicleOwnership = typeof VehicleOwnership[keyof typeof VehicleOwnership];
+
+
+export const VehicleOwnership = {
+  in_house: 'in_house',
+  partner: 'partner',
+} as const;
+
 export interface ZonePoint {
   /**
      * @minimum -90
@@ -377,6 +402,7 @@ export interface VehicleInput {
      * @minLength 1
      */
   code: string;
+  category: VehicleCategory;
   status: VehicleStatus;
   /**
      * @minimum 0
@@ -394,6 +420,23 @@ export interface VehicleInput {
      */
   lng: number;
   locked: boolean;
+  ownership: VehicleOwnership;
+  /**
+     * Required when ownership is "partner"; must be null when "in_house".
+     * @nullable
+     */
+  partnerId?: number | null;
+  /**
+     * Cars/trucks only.
+     * @nullable
+     */
+  licensePlate?: string | null;
+  /**
+     * Optional per-vehicle daily rate override for cars/trucks/equipment.
+     * @minimum 0
+     * @nullable
+     */
+  dailyRate?: number | null;
   /** @nullable */
   ratePlanId?: number | null;
 }
@@ -401,6 +444,7 @@ export interface VehicleInput {
 export interface VehicleUpdateInput {
   /** @minLength 1 */
   code?: string;
+  category?: VehicleCategory;
   status?: VehicleStatus;
   /**
      * @minimum 0
@@ -418,6 +462,16 @@ export interface VehicleUpdateInput {
      */
   lng?: number;
   locked?: boolean;
+  ownership?: VehicleOwnership;
+  /** @nullable */
+  partnerId?: number | null;
+  /** @nullable */
+  licensePlate?: string | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  dailyRate?: number | null;
   /** @nullable */
   ratePlanId?: number | null;
 }
@@ -471,13 +525,35 @@ export type Zone = ZoneInput & {
   createdAt: string;
 };
 
+/**
+ * per_minute plans price escooters/e-bikes (unlockFee + perMinuteRate); hourly_daily plans price cars/trucks/equipment bookings (hourlyRate and/or dailyRate).
+ */
+export type PricingModel = typeof PricingModel[keyof typeof PricingModel];
+
+
+export const PricingModel = {
+  per_minute: 'per_minute',
+  hourly_daily: 'hourly_daily',
+} as const;
+
 export interface RatePlanInput {
   /** @minLength 1 */
   name: string;
+  pricingModel: PricingModel;
   /** @minimum 0 */
   unlockFee: number;
   /** @minimum 0 */
   perMinuteRate: number;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  hourlyRate?: number | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  dailyRate?: number | null;
   /**
      * @minimum 0
      * @nullable
@@ -494,10 +570,21 @@ export interface RatePlanInput {
 export interface RatePlanUpdateInput {
   /** @minLength 1 */
   name?: string;
+  pricingModel?: PricingModel;
   /** @minimum 0 */
   unlockFee?: number;
   /** @minimum 0 */
   perMinuteRate?: number;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  hourlyRate?: number | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  dailyRate?: number | null;
   /**
      * @minimum 0
      * @nullable
@@ -645,10 +732,105 @@ export interface VehicleStatusCount {
   count: number;
 }
 
+export interface VehicleCategoryCount {
+  category: VehicleCategory;
+  count: number;
+}
+
+export interface PartnerInput {
+  /** @minLength 1 */
+  name: string;
+  /** @nullable */
+  contactName?: string | null;
+  /** @nullable */
+  contactEmail?: string | null;
+  /** @nullable */
+  contactPhone?: string | null;
+  isActive: boolean;
+}
+
+export interface PartnerUpdateInput {
+  /** @minLength 1 */
+  name?: string;
+  /** @nullable */
+  contactName?: string | null;
+  /** @nullable */
+  contactEmail?: string | null;
+  /** @nullable */
+  contactPhone?: string | null;
+  isActive?: boolean;
+}
+
+export type Partner = PartnerInput & {
+  id: number;
+  orgId: number;
+  createdAt: string;
+};
+
+export type BookingStatus = typeof BookingStatus[keyof typeof BookingStatus];
+
+
+export const BookingStatus = {
+  reserved: 'reserved',
+  active: 'active',
+  completed: 'completed',
+  cancelled: 'cancelled',
+} as const;
+
+export type BookingRateType = typeof BookingRateType[keyof typeof BookingRateType];
+
+
+export const BookingRateType = {
+  hourly: 'hourly',
+  daily: 'daily',
+} as const;
+
+export interface BookingInput {
+  vehicleId: number;
+  /** @minLength 1 */
+  customerName: string;
+  rateType: BookingRateType;
+  /**
+     * Rate snapshotted from the vehicle's rate plan (or override) at booking time.
+     * @minimum 0
+     */
+  rate: number;
+  startAt: string;
+  plannedEndAt: string;
+}
+
+export interface BookingUpdateInput {
+  status: BookingStatus;
+  plannedEndAt?: string;
+  actualReturnAt?: string;
+  /** @minimum 0 */
+  totalCost?: number;
+}
+
+export interface Booking {
+  id: number;
+  orgId: number;
+  vehicleId: number;
+  vehicleCode: string;
+  customerName: string;
+  status: BookingStatus;
+  rateType: BookingRateType;
+  rate: number;
+  startAt: string;
+  plannedEndAt: string;
+  /** @nullable */
+  actualReturnAt: string | null;
+  /** @nullable */
+  totalCost: number | null;
+  createdAt: string;
+}
+
 export interface FleetSummary {
   totalVehicles: number;
   vehiclesByStatus: VehicleStatusCount[];
+  vehiclesByCategory: VehicleCategoryCount[];
   activeRidesCount: number;
+  activeBookingsCount: number;
   ridesTodayCount: number;
   revenueTodayTotal: number;
   openAlertsCount: number;
@@ -734,6 +916,16 @@ export type ListRidesParams = {
 vehicleId?: number;
 riderName?: string;
 status?: RideStatus;
+/**
+ * @minimum 1
+ * @maximum 500
+ */
+limit?: number;
+};
+
+export type ListBookingsParams = {
+vehicleId?: number;
+status?: BookingStatus;
 /**
  * @minimum 1
  * @maximum 500

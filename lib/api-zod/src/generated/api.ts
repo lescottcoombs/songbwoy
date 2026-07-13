@@ -517,7 +517,12 @@ export const GetFleetSummaryResponse = zod.object({
   "status": zod.enum(['available', 'in_ride', 'low_battery', 'maintenance', 'out_of_service']),
   "count": zod.number()
 })),
+  "vehiclesByCategory": zod.array(zod.object({
+  "category": zod.enum(['escooter', 'ebike', 'car', 'truck', 'equipment']).describe('Which rental vertical this asset belongs to. escooter\/ebike are billed per-minute via short rides; car\/truck\/equipment are billed hourly\/daily via bookings.\n'),
+  "count": zod.number()
+})),
   "activeRidesCount": zod.number(),
+  "activeBookingsCount": zod.number(),
   "ridesTodayCount": zod.number(),
   "revenueTodayTotal": zod.number(),
   "openAlertsCount": zod.number(),
@@ -576,7 +581,12 @@ export const GetOrganizationsRollupSummaryResponse = zod.object({
   "status": zod.enum(['available', 'in_ride', 'low_battery', 'maintenance', 'out_of_service']),
   "count": zod.number()
 })),
+  "vehiclesByCategory": zod.array(zod.object({
+  "category": zod.enum(['escooter', 'ebike', 'car', 'truck', 'equipment']).describe('Which rental vertical this asset belongs to. escooter\/ebike are billed per-minute via short rides; car\/truck\/equipment are billed hourly\/daily via bookings.\n'),
+  "count": zod.number()
+})),
   "activeRidesCount": zod.number(),
+  "activeBookingsCount": zod.number(),
   "ridesTodayCount": zod.number(),
   "revenueTodayTotal": zod.number(),
   "openAlertsCount": zod.number(),
@@ -589,7 +599,12 @@ export const GetOrganizationsRollupSummaryResponse = zod.object({
   "status": zod.enum(['available', 'in_ride', 'low_battery', 'maintenance', 'out_of_service']),
   "count": zod.number()
 })),
+  "vehiclesByCategory": zod.array(zod.object({
+  "category": zod.enum(['escooter', 'ebike', 'car', 'truck', 'equipment']).describe('Which rental vertical this asset belongs to. escooter\/ebike are billed per-minute via short rides; car\/truck\/equipment are billed hourly\/daily via bookings.\n'),
+  "count": zod.number()
+})),
   "activeRidesCount": zod.number(),
+  "activeBookingsCount": zod.number(),
   "ridesTodayCount": zod.number(),
   "revenueTodayTotal": zod.number(),
   "openAlertsCount": zod.number(),
@@ -676,15 +691,22 @@ export const listVehiclesResponseOneLatMax = 90;
 export const listVehiclesResponseOneLngMin = -180;
 export const listVehiclesResponseOneLngMax = 180;
 
+export const listVehiclesResponseOneDailyRateMin = 0;
+
 
 
 export const ListVehiclesResponseItem = zod.object({
   "code": zod.string().min(1).describe('Short unit label painted\/stickered on the scooter, e.g. \"SCT-014\".'),
+  "category": zod.enum(['escooter', 'ebike', 'car', 'truck', 'equipment']).describe('Which rental vertical this asset belongs to. escooter\/ebike are billed per-minute via short rides; car\/truck\/equipment are billed hourly\/daily via bookings.\n'),
   "status": zod.enum(['available', 'in_ride', 'low_battery', 'maintenance', 'out_of_service']),
   "batteryPercent": zod.number().min(listVehiclesResponseOneBatteryPercentMin).max(listVehiclesResponseOneBatteryPercentMax),
   "lat": zod.number().min(listVehiclesResponseOneLatMin).max(listVehiclesResponseOneLatMax),
   "lng": zod.number().min(listVehiclesResponseOneLngMin).max(listVehiclesResponseOneLngMax),
   "locked": zod.boolean(),
+  "ownership": zod.enum(['in_house', 'partner']).describe('Whether this asset is the org\'s own in-house fleet or supplied by an external partner.'),
+  "partnerId": zod.number().nullish().describe('Required when ownership is \"partner\"; must be null when \"in_house\".'),
+  "licensePlate": zod.string().nullish().describe('Cars\/trucks only.'),
+  "dailyRate": zod.number().min(listVehiclesResponseOneDailyRateMin).nullish().describe('Optional per-vehicle daily rate override for cars\/trucks\/equipment.'),
   "ratePlanId": zod.number().nullish()
 }).and(zod.object({
   "id": zod.number(),
@@ -710,15 +732,22 @@ export const createVehicleBodyLatMax = 90;
 export const createVehicleBodyLngMin = -180;
 export const createVehicleBodyLngMax = 180;
 
+export const createVehicleBodyDailyRateMin = 0;
+
 
 
 export const CreateVehicleBody = zod.object({
   "code": zod.string().min(1).describe('Short unit label painted\/stickered on the scooter, e.g. \"SCT-014\".'),
+  "category": zod.enum(['escooter', 'ebike', 'car', 'truck', 'equipment']).describe('Which rental vertical this asset belongs to. escooter\/ebike are billed per-minute via short rides; car\/truck\/equipment are billed hourly\/daily via bookings.\n'),
   "status": zod.enum(['available', 'in_ride', 'low_battery', 'maintenance', 'out_of_service']),
   "batteryPercent": zod.number().min(createVehicleBodyBatteryPercentMin).max(createVehicleBodyBatteryPercentMax),
   "lat": zod.number().min(createVehicleBodyLatMin).max(createVehicleBodyLatMax),
   "lng": zod.number().min(createVehicleBodyLngMin).max(createVehicleBodyLngMax),
   "locked": zod.boolean(),
+  "ownership": zod.enum(['in_house', 'partner']).describe('Whether this asset is the org\'s own in-house fleet or supplied by an external partner.'),
+  "partnerId": zod.number().nullish().describe('Required when ownership is \"partner\"; must be null when \"in_house\".'),
+  "licensePlate": zod.string().nullish().describe('Cars\/trucks only.'),
+  "dailyRate": zod.number().min(createVehicleBodyDailyRateMin).nullish().describe('Optional per-vehicle daily rate override for cars\/trucks\/equipment.'),
   "ratePlanId": zod.number().nullish()
 })
 
@@ -732,15 +761,22 @@ export const createVehicleResponseOneLatMax = 90;
 export const createVehicleResponseOneLngMin = -180;
 export const createVehicleResponseOneLngMax = 180;
 
+export const createVehicleResponseOneDailyRateMin = 0;
+
 
 
 export const CreateVehicleResponse = zod.object({
   "code": zod.string().min(1).describe('Short unit label painted\/stickered on the scooter, e.g. \"SCT-014\".'),
+  "category": zod.enum(['escooter', 'ebike', 'car', 'truck', 'equipment']).describe('Which rental vertical this asset belongs to. escooter\/ebike are billed per-minute via short rides; car\/truck\/equipment are billed hourly\/daily via bookings.\n'),
   "status": zod.enum(['available', 'in_ride', 'low_battery', 'maintenance', 'out_of_service']),
   "batteryPercent": zod.number().min(createVehicleResponseOneBatteryPercentMin).max(createVehicleResponseOneBatteryPercentMax),
   "lat": zod.number().min(createVehicleResponseOneLatMin).max(createVehicleResponseOneLatMax),
   "lng": zod.number().min(createVehicleResponseOneLngMin).max(createVehicleResponseOneLngMax),
   "locked": zod.boolean(),
+  "ownership": zod.enum(['in_house', 'partner']).describe('Whether this asset is the org\'s own in-house fleet or supplied by an external partner.'),
+  "partnerId": zod.number().nullish().describe('Required when ownership is \"partner\"; must be null when \"in_house\".'),
+  "licensePlate": zod.string().nullish().describe('Cars\/trucks only.'),
+  "dailyRate": zod.number().min(createVehicleResponseOneDailyRateMin).nullish().describe('Optional per-vehicle daily rate override for cars\/trucks\/equipment.'),
   "ratePlanId": zod.number().nullish()
 }).and(zod.object({
   "id": zod.number(),
@@ -770,15 +806,22 @@ export const updateVehicleBodyLatMax = 90;
 export const updateVehicleBodyLngMin = -180;
 export const updateVehicleBodyLngMax = 180;
 
+export const updateVehicleBodyDailyRateMin = 0;
+
 
 
 export const UpdateVehicleBody = zod.object({
   "code": zod.string().min(1).optional(),
+  "category": zod.enum(['escooter', 'ebike', 'car', 'truck', 'equipment']).optional().describe('Which rental vertical this asset belongs to. escooter\/ebike are billed per-minute via short rides; car\/truck\/equipment are billed hourly\/daily via bookings.\n'),
   "status": zod.enum(['available', 'in_ride', 'low_battery', 'maintenance', 'out_of_service']).optional(),
   "batteryPercent": zod.number().min(updateVehicleBodyBatteryPercentMin).max(updateVehicleBodyBatteryPercentMax).optional(),
   "lat": zod.number().min(updateVehicleBodyLatMin).max(updateVehicleBodyLatMax).optional(),
   "lng": zod.number().min(updateVehicleBodyLngMin).max(updateVehicleBodyLngMax).optional(),
   "locked": zod.boolean().optional(),
+  "ownership": zod.enum(['in_house', 'partner']).optional().describe('Whether this asset is the org\'s own in-house fleet or supplied by an external partner.'),
+  "partnerId": zod.number().nullish(),
+  "licensePlate": zod.string().nullish(),
+  "dailyRate": zod.number().min(updateVehicleBodyDailyRateMin).nullish(),
   "ratePlanId": zod.number().nullish()
 })
 
@@ -792,15 +835,22 @@ export const updateVehicleResponseOneLatMax = 90;
 export const updateVehicleResponseOneLngMin = -180;
 export const updateVehicleResponseOneLngMax = 180;
 
+export const updateVehicleResponseOneDailyRateMin = 0;
+
 
 
 export const UpdateVehicleResponse = zod.object({
   "code": zod.string().min(1).describe('Short unit label painted\/stickered on the scooter, e.g. \"SCT-014\".'),
+  "category": zod.enum(['escooter', 'ebike', 'car', 'truck', 'equipment']).describe('Which rental vertical this asset belongs to. escooter\/ebike are billed per-minute via short rides; car\/truck\/equipment are billed hourly\/daily via bookings.\n'),
   "status": zod.enum(['available', 'in_ride', 'low_battery', 'maintenance', 'out_of_service']),
   "batteryPercent": zod.number().min(updateVehicleResponseOneBatteryPercentMin).max(updateVehicleResponseOneBatteryPercentMax),
   "lat": zod.number().min(updateVehicleResponseOneLatMin).max(updateVehicleResponseOneLatMax),
   "lng": zod.number().min(updateVehicleResponseOneLngMin).max(updateVehicleResponseOneLngMax),
   "locked": zod.boolean(),
+  "ownership": zod.enum(['in_house', 'partner']).describe('Whether this asset is the org\'s own in-house fleet or supplied by an external partner.'),
+  "partnerId": zod.number().nullish().describe('Required when ownership is \"partner\"; must be null when \"in_house\".'),
+  "licensePlate": zod.string().nullish().describe('Cars\/trucks only.'),
+  "dailyRate": zod.number().min(updateVehicleResponseOneDailyRateMin).nullish().describe('Optional per-vehicle daily rate override for cars\/trucks\/equipment.'),
   "ratePlanId": zod.number().nullish()
 }).and(zod.object({
   "id": zod.number(),
@@ -974,6 +1024,10 @@ export const listRatePlansResponseOneUnlockFeeMin = 0;
 
 export const listRatePlansResponseOnePerMinuteRateMin = 0;
 
+export const listRatePlansResponseOneHourlyRateMin = 0;
+
+export const listRatePlansResponseOneDailyRateMin = 0;
+
 export const listRatePlansResponseOnePassPriceMin = 0;
 
 
@@ -981,8 +1035,11 @@ export const listRatePlansResponseOnePassPriceMin = 0;
 
 export const ListRatePlansResponseItem = zod.object({
   "name": zod.string().min(1),
+  "pricingModel": zod.enum(['per_minute', 'hourly_daily']).describe('per_minute plans price escooters\/e-bikes (unlockFee + perMinuteRate); hourly_daily plans price cars\/trucks\/equipment bookings (hourlyRate and\/or dailyRate).\n'),
   "unlockFee": zod.number().min(listRatePlansResponseOneUnlockFeeMin),
   "perMinuteRate": zod.number().min(listRatePlansResponseOnePerMinuteRateMin),
+  "hourlyRate": zod.number().min(listRatePlansResponseOneHourlyRateMin).nullish(),
+  "dailyRate": zod.number().min(listRatePlansResponseOneDailyRateMin).nullish(),
   "passPrice": zod.number().min(listRatePlansResponseOnePassPriceMin).nullish(),
   "passDurationDays": zod.number().min(1).nullish(),
   "isActive": zod.boolean()
@@ -1003,6 +1060,10 @@ export const createRatePlanBodyUnlockFeeMin = 0;
 
 export const createRatePlanBodyPerMinuteRateMin = 0;
 
+export const createRatePlanBodyHourlyRateMin = 0;
+
+export const createRatePlanBodyDailyRateMin = 0;
+
 export const createRatePlanBodyPassPriceMin = 0;
 
 
@@ -1010,8 +1071,11 @@ export const createRatePlanBodyPassPriceMin = 0;
 
 export const CreateRatePlanBody = zod.object({
   "name": zod.string().min(1),
+  "pricingModel": zod.enum(['per_minute', 'hourly_daily']).describe('per_minute plans price escooters\/e-bikes (unlockFee + perMinuteRate); hourly_daily plans price cars\/trucks\/equipment bookings (hourlyRate and\/or dailyRate).\n'),
   "unlockFee": zod.number().min(createRatePlanBodyUnlockFeeMin),
   "perMinuteRate": zod.number().min(createRatePlanBodyPerMinuteRateMin),
+  "hourlyRate": zod.number().min(createRatePlanBodyHourlyRateMin).nullish(),
+  "dailyRate": zod.number().min(createRatePlanBodyDailyRateMin).nullish(),
   "passPrice": zod.number().min(createRatePlanBodyPassPriceMin).nullish(),
   "passDurationDays": zod.number().min(1).nullish(),
   "isActive": zod.boolean()
@@ -1022,6 +1086,10 @@ export const createRatePlanResponseOneUnlockFeeMin = 0;
 
 export const createRatePlanResponseOnePerMinuteRateMin = 0;
 
+export const createRatePlanResponseOneHourlyRateMin = 0;
+
+export const createRatePlanResponseOneDailyRateMin = 0;
+
 export const createRatePlanResponseOnePassPriceMin = 0;
 
 
@@ -1029,8 +1097,11 @@ export const createRatePlanResponseOnePassPriceMin = 0;
 
 export const CreateRatePlanResponse = zod.object({
   "name": zod.string().min(1),
+  "pricingModel": zod.enum(['per_minute', 'hourly_daily']).describe('per_minute plans price escooters\/e-bikes (unlockFee + perMinuteRate); hourly_daily plans price cars\/trucks\/equipment bookings (hourlyRate and\/or dailyRate).\n'),
   "unlockFee": zod.number().min(createRatePlanResponseOneUnlockFeeMin),
   "perMinuteRate": zod.number().min(createRatePlanResponseOnePerMinuteRateMin),
+  "hourlyRate": zod.number().min(createRatePlanResponseOneHourlyRateMin).nullish(),
+  "dailyRate": zod.number().min(createRatePlanResponseOneDailyRateMin).nullish(),
   "passPrice": zod.number().min(createRatePlanResponseOnePassPriceMin).nullish(),
   "passDurationDays": zod.number().min(1).nullish(),
   "isActive": zod.boolean()
@@ -1054,6 +1125,10 @@ export const updateRatePlanBodyUnlockFeeMin = 0;
 
 export const updateRatePlanBodyPerMinuteRateMin = 0;
 
+export const updateRatePlanBodyHourlyRateMin = 0;
+
+export const updateRatePlanBodyDailyRateMin = 0;
+
 export const updateRatePlanBodyPassPriceMin = 0;
 
 
@@ -1061,8 +1136,11 @@ export const updateRatePlanBodyPassPriceMin = 0;
 
 export const UpdateRatePlanBody = zod.object({
   "name": zod.string().min(1).optional(),
+  "pricingModel": zod.enum(['per_minute', 'hourly_daily']).optional().describe('per_minute plans price escooters\/e-bikes (unlockFee + perMinuteRate); hourly_daily plans price cars\/trucks\/equipment bookings (hourlyRate and\/or dailyRate).\n'),
   "unlockFee": zod.number().min(updateRatePlanBodyUnlockFeeMin).optional(),
   "perMinuteRate": zod.number().min(updateRatePlanBodyPerMinuteRateMin).optional(),
+  "hourlyRate": zod.number().min(updateRatePlanBodyHourlyRateMin).nullish(),
+  "dailyRate": zod.number().min(updateRatePlanBodyDailyRateMin).nullish(),
   "passPrice": zod.number().min(updateRatePlanBodyPassPriceMin).nullish(),
   "passDurationDays": zod.number().min(1).nullish(),
   "isActive": zod.boolean().optional()
@@ -1073,6 +1151,10 @@ export const updateRatePlanResponseOneUnlockFeeMin = 0;
 
 export const updateRatePlanResponseOnePerMinuteRateMin = 0;
 
+export const updateRatePlanResponseOneHourlyRateMin = 0;
+
+export const updateRatePlanResponseOneDailyRateMin = 0;
+
 export const updateRatePlanResponseOnePassPriceMin = 0;
 
 
@@ -1080,8 +1162,11 @@ export const updateRatePlanResponseOnePassPriceMin = 0;
 
 export const UpdateRatePlanResponse = zod.object({
   "name": zod.string().min(1),
+  "pricingModel": zod.enum(['per_minute', 'hourly_daily']).describe('per_minute plans price escooters\/e-bikes (unlockFee + perMinuteRate); hourly_daily plans price cars\/trucks\/equipment bookings (hourlyRate and\/or dailyRate).\n'),
   "unlockFee": zod.number().min(updateRatePlanResponseOneUnlockFeeMin),
   "perMinuteRate": zod.number().min(updateRatePlanResponseOnePerMinuteRateMin),
+  "hourlyRate": zod.number().min(updateRatePlanResponseOneHourlyRateMin).nullish(),
+  "dailyRate": zod.number().min(updateRatePlanResponseOneDailyRateMin).nullish(),
   "passPrice": zod.number().min(updateRatePlanResponseOnePassPriceMin).nullish(),
   "passDurationDays": zod.number().min(1).nullish(),
   "isActive": zod.boolean()
@@ -1290,6 +1375,203 @@ export const UpdateRideResponse = zod.object({
   "distanceMeters": zod.number().nullable(),
   "durationSeconds": zod.number().nullable(),
   "fare": zod.number().nullable()
+})
+
+
+/**
+ * @summary List external partner companies
+ */
+
+
+
+export const ListPartnersResponseItem = zod.object({
+  "name": zod.string().min(1),
+  "contactName": zod.string().nullish(),
+  "contactEmail": zod.string().nullish(),
+  "contactPhone": zod.string().nullish(),
+  "isActive": zod.boolean()
+}).and(zod.object({
+  "id": zod.number(),
+  "orgId": zod.number(),
+  "createdAt": zod.coerce.date()
+}))
+export const ListPartnersResponse = zod.array(ListPartnersResponseItem)
+
+
+/**
+ * @summary Add an external partner company
+ */
+
+
+
+export const CreatePartnerBody = zod.object({
+  "name": zod.string().min(1),
+  "contactName": zod.string().nullish(),
+  "contactEmail": zod.string().nullish(),
+  "contactPhone": zod.string().nullish(),
+  "isActive": zod.boolean()
+})
+
+
+
+
+export const CreatePartnerResponse = zod.object({
+  "name": zod.string().min(1),
+  "contactName": zod.string().nullish(),
+  "contactEmail": zod.string().nullish(),
+  "contactPhone": zod.string().nullish(),
+  "isActive": zod.boolean()
+}).and(zod.object({
+  "id": zod.number(),
+  "orgId": zod.number(),
+  "createdAt": zod.coerce.date()
+}))
+
+
+/**
+ * @summary Edit a partner company
+ */
+export const UpdatePartnerParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+
+
+export const UpdatePartnerBody = zod.object({
+  "name": zod.string().min(1).optional(),
+  "contactName": zod.string().nullish(),
+  "contactEmail": zod.string().nullish(),
+  "contactPhone": zod.string().nullish(),
+  "isActive": zod.boolean().optional()
+})
+
+
+
+
+export const UpdatePartnerResponse = zod.object({
+  "name": zod.string().min(1),
+  "contactName": zod.string().nullish(),
+  "contactEmail": zod.string().nullish(),
+  "contactPhone": zod.string().nullish(),
+  "isActive": zod.boolean()
+}).and(zod.object({
+  "id": zod.number(),
+  "orgId": zod.number(),
+  "createdAt": zod.coerce.date()
+}))
+
+
+/**
+ * Fails if any vehicle currently references this partner.
+ * @summary Remove a partner company
+ */
+export const DeletePartnerParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const DeletePartnerResponse = zod.void()
+
+
+/**
+ * @summary List car/truck/equipment rental bookings
+ */
+export const listBookingsQueryLimitDefault = 100;
+export const listBookingsQueryLimitMax = 500;
+
+
+
+export const ListBookingsQueryParams = zod.object({
+  "vehicleId": zod.coerce.number().optional(),
+  "status": zod.enum(['reserved', 'active', 'completed', 'cancelled']).optional(),
+  "limit": zod.coerce.number().min(1).max(listBookingsQueryLimitMax).default(listBookingsQueryLimitDefault)
+})
+
+export const ListBookingsResponseItem = zod.object({
+  "id": zod.number(),
+  "orgId": zod.number(),
+  "vehicleId": zod.number(),
+  "vehicleCode": zod.string(),
+  "customerName": zod.string(),
+  "status": zod.enum(['reserved', 'active', 'completed', 'cancelled']),
+  "rateType": zod.enum(['hourly', 'daily']),
+  "rate": zod.number(),
+  "startAt": zod.coerce.date(),
+  "plannedEndAt": zod.coerce.date(),
+  "actualReturnAt": zod.coerce.date().nullable(),
+  "totalCost": zod.number().nullable(),
+  "createdAt": zod.coerce.date()
+})
+export const ListBookingsResponse = zod.array(ListBookingsResponseItem)
+
+
+/**
+ * Requires a car, truck, or equipment asset that is currently available.
+ * @summary Reserve a car/truck/equipment rental
+ */
+
+export const createBookingBodyRateMin = 0;
+
+
+
+export const CreateBookingBody = zod.object({
+  "vehicleId": zod.number(),
+  "customerName": zod.string().min(1),
+  "rateType": zod.enum(['hourly', 'daily']),
+  "rate": zod.number().min(createBookingBodyRateMin).describe('Rate snapshotted from the vehicle\'s rate plan (or override) at booking time.'),
+  "startAt": zod.coerce.date(),
+  "plannedEndAt": zod.coerce.date()
+})
+
+export const CreateBookingResponse = zod.object({
+  "id": zod.number(),
+  "orgId": zod.number(),
+  "vehicleId": zod.number(),
+  "vehicleCode": zod.string(),
+  "customerName": zod.string(),
+  "status": zod.enum(['reserved', 'active', 'completed', 'cancelled']),
+  "rateType": zod.enum(['hourly', 'daily']),
+  "rate": zod.number(),
+  "startAt": zod.coerce.date(),
+  "plannedEndAt": zod.coerce.date(),
+  "actualReturnAt": zod.coerce.date().nullable(),
+  "totalCost": zod.number().nullable(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Update a booking's status (activate/complete/cancel)
+ */
+export const UpdateBookingParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const updateBookingBodyTotalCostMin = 0;
+
+
+
+export const UpdateBookingBody = zod.object({
+  "status": zod.enum(['reserved', 'active', 'completed', 'cancelled']),
+  "plannedEndAt": zod.coerce.date().optional(),
+  "actualReturnAt": zod.coerce.date().optional(),
+  "totalCost": zod.number().min(updateBookingBodyTotalCostMin).optional()
+})
+
+export const UpdateBookingResponse = zod.object({
+  "id": zod.number(),
+  "orgId": zod.number(),
+  "vehicleId": zod.number(),
+  "vehicleCode": zod.string(),
+  "customerName": zod.string(),
+  "status": zod.enum(['reserved', 'active', 'completed', 'cancelled']),
+  "rateType": zod.enum(['hourly', 'daily']),
+  "rate": zod.number(),
+  "startAt": zod.coerce.date(),
+  "plannedEndAt": zod.coerce.date(),
+  "actualReturnAt": zod.coerce.date().nullable(),
+  "totalCost": zod.number().nullable(),
+  "createdAt": zod.coerce.date()
 })
 
 

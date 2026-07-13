@@ -5,14 +5,26 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { PricingModel } from './pricingModel';
 
 export interface RatePlanUpdateInput {
   /** @minLength 1 */
   name?: string;
+  pricingModel?: PricingModel;
   /** @minimum 0 */
   unlockFee?: number;
   /** @minimum 0 */
   perMinuteRate?: number;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  hourlyRate?: number | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  dailyRate?: number | null;
   /**
      * @minimum 0
      * @nullable

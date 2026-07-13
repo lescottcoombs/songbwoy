@@ -9,6 +9,8 @@ import fleetZonesRouter from "./fleetZones";
 import fleetRatePlansRouter from "./fleetRatePlans";
 import fleetMaintenanceRouter from "./fleetMaintenance";
 import fleetRidesRouter from "./fleetRides";
+import fleetPartnersRouter from "./fleetPartners";
+import fleetBookingsRouter from "./fleetBookings";
 import fleetSummaryRouter from "./fleetSummary";
 
 const router: IRouter = Router();
@@ -23,6 +25,8 @@ router.use(fleetZonesRouter);
 router.use(fleetRatePlansRouter);
 router.use(fleetMaintenanceRouter);
 router.use(fleetRidesRouter);
+router.use(fleetPartnersRouter);
+router.use(fleetBookingsRouter);
 router.use(fleetSummaryRouter);
 
 export default router;

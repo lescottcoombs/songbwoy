@@ -7,9 +7,10 @@ import {
   useDeleteVehicle, 
   useListZones,
   useListRatePlans,
+  useListPartners,
   usePermissions 
 } from "@/hooks/use-fleet";
-import { StatusBadge, BatteryIndicator } from "@/components/shared/badges";
+import { StatusBadge, BatteryIndicator, CategoryBadge, OwnershipBadge } from "@/components/shared/badges";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { 
@@ -24,16 +25,20 @@ import {
 import { Plus, Search, MoreHorizontal, MapPin, Battery, Settings2, Trash2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { formatDistanceToNow } from "date-fns";
-import { VehicleStatus, Vehicle } from "@workspace/api-client-react";
+import { VehicleStatus, VehicleCategory, VehicleOwnership, Vehicle } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getListVehiclesQueryKey } from "@/hooks/use-fleet";
 import { toast } from "sonner";
 import { Label } from "@/components/ui/label";
+import { LABELS } from "@/lib/constants";
+
+const RIDE_CATEGORIES: VehicleCategory[] = ["escooter", "ebike"];
 
 export default function Vehicles() {
   const { data: vehicles = [], isLoading } = useListVehicles();
   const { data: zones = [] } = useListZones();
   const { data: ratePlans = [] } = useListRatePlans();
+  const { data: partners = [] } = useListPartners();
   const permissions = usePermissions();
   const queryClient = useQueryClient();
 
@@ -43,12 +48,14 @@ export default function Vehicles() {
 
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState<VehicleStatus | "ALL">("ALL");
+  const [filterCategory, setFilterCategory] = useState<VehicleCategory | "ALL">("ALL");
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editVehicle, setEditVehicle] = useState<Vehicle | null>(null);
 
   const filtered = vehicles.filter(v => {
     if (filterStatus !== "ALL" && v.status !== filterStatus) return false;
+    if (filterCategory !== "ALL" && v.category !== filterCategory) return false;
     if (search && !v.code.toLowerCase().includes(search.toLowerCase())) return false;
     return true;
   });
@@ -64,19 +71,32 @@ export default function Vehicles() {
     });
   };
 
+  const buildPayload = (fd: FormData) => {
+    const ownership = fd.get("ownership") as VehicleOwnership;
+    const partnerIdRaw = fd.get("partnerId") as string | null;
+    const licensePlateRaw = (fd.get("licensePlate") as string | null)?.trim();
+    const dailyRateRaw = fd.get("dailyRate") as string | null;
+    return {
+      code: fd.get("code") as string,
+      category: fd.get("category") as VehicleCategory,
+      status: fd.get("status") as VehicleStatus,
+      batteryPercent: parseInt(fd.get("batteryPercent") as string, 10),
+      lat: parseFloat(fd.get("lat") as string),
+      lng: parseFloat(fd.get("lng") as string),
+      locked: fd.get("locked") === "true",
+      ownership,
+      partnerId: ownership === "partner" && partnerIdRaw && partnerIdRaw !== "none" ? parseInt(partnerIdRaw, 10) : null,
+      licensePlate: licensePlateRaw ? licensePlateRaw : null,
+      dailyRate: dailyRateRaw ? parseFloat(dailyRateRaw) : null,
+      ratePlanId: fd.get("ratePlanId") && fd.get("ratePlanId") !== "none" ? parseInt(fd.get("ratePlanId") as string, 10) : null,
+    };
+  };
+
   const handleCreateSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     createMut.mutate({
-      data: {
-        code: fd.get("code") as string,
-        status: fd.get("status") as VehicleStatus,
-        batteryPercent: parseInt(fd.get("batteryPercent") as string, 10),
-        lat: parseFloat(fd.get("lat") as string),
-        lng: parseFloat(fd.get("lng") as string),
-        locked: fd.get("locked") === "true",
-        ratePlanId: fd.get("ratePlanId") && fd.get("ratePlanId") !== "none" ? parseInt(fd.get("ratePlanId") as string, 10) : undefined
-      }
+      data: buildPayload(fd)
     }, {
       onSuccess: () => {
         toast.success("Vehicle created");
@@ -93,15 +113,7 @@ export default function Vehicles() {
     const fd = new FormData(e.currentTarget);
     updateMut.mutate({
       id: editVehicle.id,
-      data: {
-        code: fd.get("code") as string,
-        status: fd.get("status") as VehicleStatus,
-        batteryPercent: parseInt(fd.get("batteryPercent") as string, 10),
-        lat: parseFloat(fd.get("lat") as string),
-        lng: parseFloat(fd.get("lng") as string),
-        locked: fd.get("locked") === "true",
-        ratePlanId: fd.get("ratePlanId") && fd.get("ratePlanId") !== "none" ? parseInt(fd.get("ratePlanId") as string, 10) : null
-      }
+      data: buildPayload(fd)
     }, {
       onSuccess: () => {
         toast.success("Vehicle updated");
@@ -118,7 +130,7 @@ export default function Vehicles() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold tracking-tight">Vehicles</h1>
-            <p className="text-muted-foreground mt-1">Manage the scooter fleet inventory and state.</p>
+            <p className="text-muted-foreground mt-1">Manage escooters, e-bikes, cars, trucks, and equipment across the fleet.</p>
           </div>
           {permissions.canManageVehicles && (
             <Button onClick={() => setIsCreateOpen(true)} className="gap-2">
@@ -137,6 +149,18 @@ export default function Vehicles() {
               onChange={e => setSearch(e.target.value)}
             />
           </div>
+          <div className="h-8 w-px bg-border hidden sm:block"></div>
+          <Select value={filterCategory} onValueChange={(v: any) => setFilterCategory(v)}>
+            <SelectTrigger className="w-[160px] border-0 shadow-none focus:ring-0 bg-transparent">
+              <SelectValue placeholder="All Categories" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All Categories</SelectItem>
+              {Object.entries(LABELS.vehicleCategory).map(([value, label]) => (
+                <SelectItem key={value} value={value}>{label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <div className="h-8 w-px bg-border hidden sm:block"></div>
           <Select value={filterStatus} onValueChange={(v: any) => setFilterStatus(v)}>
             <SelectTrigger className="w-[180px] border-0 shadow-none focus:ring-0 bg-transparent">
@@ -158,8 +182,10 @@ export default function Vehicles() {
             <TableHeader className="bg-muted/50">
               <TableRow>
                 <TableHead className="w-32">Unit Code</TableHead>
+                <TableHead>Category</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Battery</TableHead>
+                <TableHead>Ownership</TableHead>
+                <TableHead>Details</TableHead>
                 <TableHead>Location</TableHead>
                 <TableHead>Lock State</TableHead>
                 <TableHead>Last Ping</TableHead>
@@ -168,60 +194,83 @@ export default function Vehicles() {
             </TableHeader>
             <TableBody>
               {isLoading ? (
-                <TableRow><TableCell colSpan={7} className="text-center py-8">Loading vehicles...</TableCell></TableRow>
+                <TableRow><TableCell colSpan={9} className="text-center py-8">Loading vehicles...</TableCell></TableRow>
               ) : filtered.length === 0 ? (
-                <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No vehicles found.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={9} className="text-center py-8 text-muted-foreground">No vehicles found.</TableCell></TableRow>
               ) : (
-                filtered.map(v => (
-                  <TableRow key={v.id}>
-                    <TableCell className="font-mono font-medium">{v.code}</TableCell>
-                    <TableCell><StatusBadge status={v.status} /></TableCell>
-                    <TableCell><BatteryIndicator percent={v.batteryPercent} /></TableCell>
-                    <TableCell>
-                      <div className="text-xs text-muted-foreground flex flex-col gap-0.5">
-                        <span>{v.lat.toFixed(4)}, {v.lng.toFixed(4)}</span>
-                        {v.withinZoneIds.length > 0 && (
-                          <span className="font-medium text-primary">
-                            In Zone
-                          </span>
+                filtered.map(v => {
+                  const partner = partners.find(p => p.id === v.partnerId);
+                  const isScooterLike = RIDE_CATEGORIES.includes(v.category);
+                  return (
+                    <TableRow key={v.id}>
+                      <TableCell className="font-mono font-medium">{v.code}</TableCell>
+                      <TableCell><CategoryBadge category={v.category} /></TableCell>
+                      <TableCell><StatusBadge status={v.status} /></TableCell>
+                      <TableCell>
+                        <div className="flex flex-col gap-0.5">
+                          <OwnershipBadge ownership={v.ownership} />
+                          {v.ownership === "partner" && partner && (
+                            <span className="text-[11px] text-muted-foreground">{partner.name}</span>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">
+                        {isScooterLike ? (
+                          <BatteryIndicator percent={v.batteryPercent} />
+                        ) : (
+                          <div className="flex flex-col gap-0.5">
+                            {v.licensePlate && <span className="font-mono">{v.licensePlate}</span>}
+                            {v.dailyRate != null && <span>${v.dailyRate}/day override</span>}
+                            {!v.licensePlate && v.dailyRate == null && <span>—</span>}
+                          </div>
                         )}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className={`text-xs font-medium px-2 py-1 rounded inline-flex ${v.locked ? 'bg-gray-100 text-gray-700' : 'bg-amber-100 text-amber-800'}`}>
-                        {v.locked ? 'Locked' : 'Unlocked'}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
-                      {formatDistanceToNow(new Date(v.lastPingAt), { addSuffix: true })}
-                    </TableCell>
-                    <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" className="h-8 w-8 p-0">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                          {permissions.canUpdateVehicleState && (
-                            <DropdownMenuItem onClick={() => setEditVehicle(v)}>
-                              <Settings2 className="mr-2 h-4 w-4" /> Edit details
-                            </DropdownMenuItem>
+                      </TableCell>
+                      <TableCell>
+                        <div className="text-xs text-muted-foreground flex flex-col gap-0.5">
+                          <span>{v.lat.toFixed(4)}, {v.lng.toFixed(4)}</span>
+                          {v.withinZoneIds.length > 0 && (
+                            <span className="font-medium text-primary">
+                              In Zone
+                            </span>
                           )}
-                          {permissions.canManageVehicles && (
-                            <>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem className="text-destructive" onClick={() => handleDelete(v.id)}>
-                                <Trash2 className="mr-2 h-4 w-4" /> Delete vehicle
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className={`text-xs font-medium px-2 py-1 rounded inline-flex ${v.locked ? 'bg-gray-100 text-gray-700' : 'bg-amber-100 text-amber-800'}`}>
+                          {v.locked ? 'Locked' : 'Unlocked'}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">
+                        {formatDistanceToNow(new Date(v.lastPingAt), { addSuffix: true })}
+                      </TableCell>
+                      <TableCell>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" className="h-8 w-8 p-0">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            {permissions.canUpdateVehicleState && (
+                              <DropdownMenuItem onClick={() => setEditVehicle(v)}>
+                                <Settings2 className="mr-2 h-4 w-4" /> Edit details
                               </DropdownMenuItem>
-                            </>
-                          )}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                ))
+                            )}
+                            {permissions.canManageVehicles && (
+                              <>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem className="text-destructive" onClick={() => handleDelete(v.id)}>
+                                  <Trash2 className="mr-2 h-4 w-4" /> Delete vehicle
+                                </DropdownMenuItem>
+                              </>
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
               )}
             </TableBody>
           </Table>
@@ -233,6 +282,7 @@ export default function Vehicles() {
         onOpenChange={(v: boolean) => { if (!v) { setIsCreateOpen(false); setEditVehicle(null); } }}
         vehicle={editVehicle}
         ratePlans={ratePlans}
+        partners={partners}
         onSubmit={editVehicle ? handleEditSubmit : handleCreateSubmit}
         isPending={createMut.isPending || updateMut.isPending}
       />
@@ -240,20 +290,41 @@ export default function Vehicles() {
   );
 }
 
-function VehicleDialog({ open, onOpenChange, vehicle, ratePlans, onSubmit, isPending }: any) {
+function VehicleDialog({ open, onOpenChange, vehicle, ratePlans, partners, onSubmit, isPending }: any) {
   const isEdit = !!vehicle;
-  
+  const [category, setCategory] = useState<VehicleCategory>(vehicle?.category || "escooter");
+  const [ownership, setOwnership] = useState<VehicleOwnership>(vehicle?.ownership || "in_house");
+  const isScooterLike = RIDE_CATEGORIES.includes(category);
+
+  React.useEffect(() => {
+    if (open) {
+      setCategory(vehicle?.category || "escooter");
+      setOwnership(vehicle?.ownership || "in_house");
+    }
+  }, [open, vehicle]);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="sm:max-w-[520px]">
         <DialogHeader>
           <DialogTitle>{isEdit ? 'Edit Vehicle' : 'Add Vehicle'}</DialogTitle>
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-4 pt-4">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="code">Unit Code</Label>
+              <Label htmlFor="code">Unit Code / Plate</Label>
               <Input id="code" name="code" defaultValue={vehicle?.code || ""} required placeholder="SCT-123" />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="category">Category</Label>
+              <Select name="category" value={category} onValueChange={(v: VehicleCategory) => setCategory(v)} required>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {Object.entries(LABELS.vehicleCategory).map(([value, label]) => (
+                    <SelectItem key={value} value={value}>{label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div className="space-y-2">
               <Label htmlFor="status">Status</Label>
@@ -269,10 +340,6 @@ function VehicleDialog({ open, onOpenChange, vehicle, ratePlans, onSubmit, isPen
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="batteryPercent">Battery %</Label>
-              <Input id="batteryPercent" name="batteryPercent" type="number" min="0" max="100" defaultValue={vehicle?.batteryPercent ?? 100} required />
-            </div>
-            <div className="space-y-2">
               <Label htmlFor="locked">Lock State</Label>
               <Select name="locked" defaultValue={vehicle?.locked === false ? "false" : "true"} required>
                 <SelectTrigger><SelectValue /></SelectTrigger>
@@ -282,6 +349,26 @@ function VehicleDialog({ open, onOpenChange, vehicle, ratePlans, onSubmit, isPen
                 </SelectContent>
               </Select>
             </div>
+
+            {isScooterLike ? (
+              <div className="space-y-2">
+                <Label htmlFor="batteryPercent">Battery %</Label>
+                <Input id="batteryPercent" name="batteryPercent" type="number" min="0" max="100" defaultValue={vehicle?.batteryPercent ?? 100} required />
+              </div>
+            ) : (
+              <>
+                <input type="hidden" name="batteryPercent" value={vehicle?.batteryPercent ?? 100} />
+                <div className="space-y-2">
+                  <Label htmlFor="licensePlate">License Plate</Label>
+                  <Input id="licensePlate" name="licensePlate" defaultValue={vehicle?.licensePlate || ""} placeholder="e.g. PJ-4521" />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="dailyRate">Daily Rate Override ($)</Label>
+                  <Input id="dailyRate" name="dailyRate" type="number" min="0" step="0.01" defaultValue={vehicle?.dailyRate ?? ""} placeholder="Uses rate plan if blank" />
+                </div>
+              </>
+            )}
+
             <div className="space-y-2">
               <Label htmlFor="lat">Latitude</Label>
               <Input id="lat" name="lat" type="number" step="any" defaultValue={vehicle?.lat || 13.155} required />
@@ -290,6 +377,32 @@ function VehicleDialog({ open, onOpenChange, vehicle, ratePlans, onSubmit, isPen
               <Label htmlFor="lng">Longitude</Label>
               <Input id="lng" name="lng" type="number" step="any" defaultValue={vehicle?.lng || -61.225} required />
             </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="ownership">Ownership</Label>
+              <Select name="ownership" value={ownership} onValueChange={(v: VehicleOwnership) => setOwnership(v)} required>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="in_house">In-House</SelectItem>
+                  <SelectItem value="partner">Partner</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {ownership === "partner" && (
+              <div className="space-y-2">
+                <Label htmlFor="partnerId">Partner</Label>
+                <Select name="partnerId" defaultValue={vehicle?.partnerId?.toString() || "none"} required>
+                  <SelectTrigger><SelectValue placeholder="Select partner" /></SelectTrigger>
+                  <SelectContent>
+                    {partners.length === 0 && <SelectItem value="none" disabled>No partners yet</SelectItem>}
+                    {partners.map((p: any) => (
+                      <SelectItem key={p.id} value={p.id.toString()}>{p.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
             <div className="col-span-2 space-y-2">
               <Label htmlFor="ratePlanId">Assign Rate Plan (Optional)</Label>
               <Select name="ratePlanId" defaultValue={vehicle?.ratePlanId?.toString() || "none"}>
@@ -297,7 +410,9 @@ function VehicleDialog({ open, onOpenChange, vehicle, ratePlans, onSubmit, isPen
                 <SelectContent>
                   <SelectItem value="none">Default Pricing</SelectItem>
                   {ratePlans.map((rp: any) => (
-                    <SelectItem key={rp.id} value={rp.id.toString()}>{rp.name} (${rp.perMinuteRate}/min)</SelectItem>
+                    <SelectItem key={rp.id} value={rp.id.toString()}>
+                      {rp.name} ({rp.pricingModel === "hourly_daily" ? `$${rp.hourlyRate ?? "—"}/hr, $${rp.dailyRate ?? "—"}/day` : `$${rp.perMinuteRate}/min`})
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>

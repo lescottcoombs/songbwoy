@@ -5,3 +5,4 @@
 - [Overpass/Nominatim rate limits](overpass-nominatim-rate-limits.md) — Nominatim 429s and Overpass 504s happen under load in this sandbox; support a bbox override env var to skip Nominatim when needed.
 - [Adding a required column to a populated table with drizzle-kit push](drizzle-required-column-backfill.md) — two-pass migration: nullable column -> backfill -> notNull, since push can't add NOT NULL to populated rows without a default.
 - [Cross-package .d.ts staleness in the pnpm TS project-reference graph](pnpm-project-references-stale-dts.md) — editing a source-only lib package can leave downstream packages typechecking against stale emitted .d.ts until `tsc --build` reruns.
+- [drizzle-kit push interactive prompt in non-TTY sandbox](drizzle-push-nontty-prompt.md) — push hangs on data-loss confirmation here; verify affected rows are empty/safe, then use push-force, and check for silent prior-push drift.

@@ -3,17 +3,25 @@ import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { ratePlansTable } from "./ratePlans";
 import { organizationsTable } from "./organizations";
+import { partnersTable } from "./partners";
 
-// A single scooter in the fleet. Location/battery are updated by hardware
-// pings (or manual ops corrections) via PATCH /fleet/vehicles/:id.
+// A single asset in the fleet -- an escooter/e-bike, car, truck, or piece of
+// equipment. Location/battery are updated by hardware pings (or manual ops
+// corrections) via PATCH /fleet/vehicles/:id. Cars/trucks/equipment can be
+// the org's own in-house asset or supplied by a named external partner.
 export const vehiclesTable = pgTable("fleet_vehicles", {
   id: serial("id").primaryKey(),
-  code: text("code").notNull().unique(), // e.g. "SCT-014", printed on the unit
+  code: text("code").notNull().unique(), // e.g. "SCT-014", printed on the unit or plate
+  category: text("category").notNull().default("escooter"), // escooter | ebike | car | truck | equipment
   status: text("status").notNull().default("available"), // available | in_ride | low_battery | maintenance | out_of_service
-  batteryPercent: integer("battery_percent").notNull().default(100),
+  batteryPercent: integer("battery_percent").notNull().default(100), // meaningful for escooter/ebike only
   lat: doublePrecision("lat").notNull(),
   lng: doublePrecision("lng").notNull(),
   locked: boolean("locked").notNull().default(true),
+  ownership: text("ownership").notNull().default("in_house"), // in_house | partner
+  partnerId: integer("partner_id").references(() => partnersTable.id),
+  licensePlate: text("license_plate"), // cars/trucks
+  dailyRate: doublePrecision("daily_rate"), // per-vehicle override for cars/trucks/equipment
   ratePlanId: integer("rate_plan_id").references(() => ratePlansTable.id),
   orgId: integer("org_id")
     .notNull()

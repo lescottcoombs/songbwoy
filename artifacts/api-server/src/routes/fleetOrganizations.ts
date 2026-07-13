@@ -85,7 +85,12 @@ router.get("/fleet/organizations/summary", requireStaff, async (req, res): Promi
         status: v.status,
         count: v.count + s.vehiclesByStatus[i]!.count,
       })),
+      vehiclesByCategory: acc.vehiclesByCategory.map((v, i) => ({
+        category: v.category,
+        count: v.count + s.vehiclesByCategory[i]!.count,
+      })),
       activeRidesCount: acc.activeRidesCount + s.activeRidesCount,
+      activeBookingsCount: acc.activeBookingsCount + s.activeBookingsCount,
       ridesTodayCount: acc.ridesTodayCount + s.ridesTodayCount,
       revenueTodayTotal: acc.revenueTodayTotal + s.revenueTodayTotal,
       openAlertsCount: acc.openAlertsCount + s.openAlertsCount,
@@ -97,7 +102,12 @@ router.get("/fleet/organizations/summary", requireStaff, async (req, res): Promi
       vehiclesByStatus: (["available", "in_ride", "low_battery", "maintenance", "out_of_service"] as const).map(
         (status) => ({ status, count: 0 }),
       ),
+      vehiclesByCategory: (["escooter", "ebike", "car", "truck", "equipment"] as const).map((category) => ({
+        category,
+        count: 0,
+      })),
       activeRidesCount: 0,
+      activeBookingsCount: 0,
       ridesTodayCount: 0,
       revenueTodayTotal: 0,
       openAlertsCount: 0,

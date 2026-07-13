@@ -85,7 +85,8 @@ export default function Rides() {
     });
   };
 
-  const activeVehicles = vehicles.filter(v => v.status === 'available');
+  // Rides are for the escooter/e-bike vertical; cars/trucks/equipment go through Bookings instead.
+  const activeVehicles = vehicles.filter(v => v.status === 'available' && (v.category === 'escooter' || v.category === 'ebike'));
 
   return (
     <Shell>
@@ -93,7 +94,7 @@ export default function Rides() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold tracking-tight">Trip History</h1>
-            <p className="text-muted-foreground mt-1">Live and historical ride records.</p>
+            <p className="text-muted-foreground mt-1">Live and historical escooter/e-bike ride records. Car, truck & equipment rentals are tracked under Bookings.</p>
           </div>
           {permissions.canManageRides && (
             <Button onClick={() => setIsStartOpen(true)} className="gap-2">

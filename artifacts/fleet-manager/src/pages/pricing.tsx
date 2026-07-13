@@ -16,11 +16,13 @@ import {
 } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { Plus, Trash2, PencilLine, CircleDollarSign, Check, X } from "lucide-react";
-import { RatePlan } from "@workspace/api-client-react";
+import { RatePlan, PricingModel } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getListRatePlansQueryKey } from "@/hooks/use-fleet";
 import { toast } from "sonner";
 import { Redirect } from "wouter";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { LABELS } from "@/lib/constants";
 
 export default function Pricing() {
   const permissions = usePermissions();
@@ -90,28 +92,47 @@ export default function Pricing() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="pt-6 flex-1 space-y-4">
-                  <div className="flex items-end gap-2">
-                    <div className="text-4xl font-extrabold">${plan.perMinuteRate.toFixed(2)}</div>
-                    <div className="text-muted-foreground font-medium mb-1">/ min</div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-primary">
+                    {LABELS.pricingModel[plan.pricingModel]}
                   </div>
-                  
-                  <ul className="space-y-2 text-sm">
-                    <li className="flex items-center gap-2">
-                      <Check size={16} className="text-emerald-500" />
-                      <span><strong>${plan.unlockFee.toFixed(2)}</strong> unlock fee</span>
-                    </li>
-                    {plan.passPrice && plan.passDurationDays ? (
-                      <li className="flex items-center gap-2">
-                        <Check size={16} className="text-emerald-500" />
-                        <span><strong>${plan.passPrice.toFixed(2)}</strong> for {plan.passDurationDays} days</span>
-                      </li>
-                    ) : (
-                      <li className="flex items-center gap-2 text-muted-foreground">
-                        <X size={16} />
-                        <span>No day pass option</span>
-                      </li>
-                    )}
-                  </ul>
+                  {plan.pricingModel === "per_minute" ? (
+                    <>
+                      <div className="flex items-end gap-2">
+                        <div className="text-4xl font-extrabold">${plan.perMinuteRate.toFixed(2)}</div>
+                        <div className="text-muted-foreground font-medium mb-1">/ min</div>
+                      </div>
+                      <ul className="space-y-2 text-sm">
+                        <li className="flex items-center gap-2">
+                          <Check size={16} className="text-emerald-500" />
+                          <span><strong>${plan.unlockFee.toFixed(2)}</strong> unlock fee</span>
+                        </li>
+                        {plan.passPrice && plan.passDurationDays ? (
+                          <li className="flex items-center gap-2">
+                            <Check size={16} className="text-emerald-500" />
+                            <span><strong>${plan.passPrice.toFixed(2)}</strong> for {plan.passDurationDays} days</span>
+                          </li>
+                        ) : (
+                          <li className="flex items-center gap-2 text-muted-foreground">
+                            <X size={16} />
+                            <span>No day pass option</span>
+                          </li>
+                        )}
+                      </ul>
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex items-end gap-2">
+                        <div className="text-4xl font-extrabold">${plan.dailyRate?.toFixed(2) ?? "—"}</div>
+                        <div className="text-muted-foreground font-medium mb-1">/ day</div>
+                      </div>
+                      <ul className="space-y-2 text-sm">
+                        <li className="flex items-center gap-2">
+                          {plan.hourlyRate != null ? <Check size={16} className="text-emerald-500" /> : <X size={16} className="text-muted-foreground" />}
+                          <span>{plan.hourlyRate != null ? <><strong>${plan.hourlyRate.toFixed(2)}</strong> hourly rate</> : "No hourly rate"}</span>
+                        </li>
+                      </ul>
+                    </>
+                  )}
                 </CardContent>
                 <CardFooter className="bg-muted/10 border-t p-3 flex justify-between items-center">
                   <div className="flex items-center gap-2 text-sm">
@@ -169,17 +190,27 @@ export default function Pricing() {
 
 function PlanDialog({ open, onOpenChange, plan, onSave, isPending }: any) {
   const isEdit = !!plan;
+  const [pricingModel, setPricingModel] = useState<PricingModel>(plan?.pricingModel || "per_minute");
+
+  React.useEffect(() => {
+    if (open) setPricingModel(plan?.pricingModel || "per_minute");
+  }, [open, plan]);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     const passPrice = fd.get("passPrice");
     const passDays = fd.get("passDurationDays");
-    
+    const hourlyRate = fd.get("hourlyRate");
+    const dailyRate = fd.get("dailyRate");
+
     onSave({
       name: fd.get("name") as string,
-      unlockFee: parseFloat(fd.get("unlockFee") as string),
-      perMinuteRate: parseFloat(fd.get("perMinuteRate") as string),
+      pricingModel,
+      unlockFee: pricingModel === "per_minute" ? parseFloat(fd.get("unlockFee") as string) : 0,
+      perMinuteRate: pricingModel === "per_minute" ? parseFloat(fd.get("perMinuteRate") as string) : 0,
+      hourlyRate: pricingModel === "hourly_daily" && hourlyRate ? parseFloat(hourlyRate as string) : null,
+      dailyRate: pricingModel === "hourly_daily" && dailyRate ? parseFloat(dailyRate as string) : null,
       passPrice: passPrice ? parseFloat(passPrice as string) : null,
       passDurationDays: passDays ? parseInt(passDays as string, 10) : null,
       isActive: fd.get("isActive") === "on",
@@ -197,31 +228,58 @@ function PlanDialog({ open, onOpenChange, plan, onSave, isPending }: any) {
             <Label htmlFor="name">Plan Name</Label>
             <Input id="name" name="name" defaultValue={plan?.name || ""} required placeholder="Standard Tier" />
           </div>
-          
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="unlockFee">Unlock Fee ($)</Label>
-              <Input id="unlockFee" name="unlockFee" type="number" step="0.01" min="0" defaultValue={plan?.unlockFee ?? 1.00} required />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="perMinuteRate">Per Minute Rate ($)</Label>
-              <Input id="perMinuteRate" name="perMinuteRate" type="number" step="0.01" min="0" defaultValue={plan?.perMinuteRate ?? 0.15} required />
-            </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="pricingModel">Pricing Model</Label>
+            <Select value={pricingModel} onValueChange={(v: PricingModel) => setPricingModel(v)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="per_minute">Per-Minute (escooter/e-bike)</SelectItem>
+                <SelectItem value="hourly_daily">Hourly/Daily (car/truck/equipment)</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
-          <div className="p-4 bg-muted/30 rounded-lg space-y-4 border">
-            <div className="font-medium text-sm">Optional Day Pass</div>
+          {pricingModel === "per_minute" ? (
+            <>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="unlockFee">Unlock Fee ($)</Label>
+                  <Input id="unlockFee" name="unlockFee" type="number" step="0.01" min="0" defaultValue={plan?.unlockFee ?? 1.00} required />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="perMinuteRate">Per Minute Rate ($)</Label>
+                  <Input id="perMinuteRate" name="perMinuteRate" type="number" step="0.01" min="0" defaultValue={plan?.perMinuteRate ?? 0.15} required />
+                </div>
+              </div>
+
+              <div className="p-4 bg-muted/30 rounded-lg space-y-4 border">
+                <div className="font-medium text-sm">Optional Day Pass</div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="passPrice">Pass Price ($)</Label>
+                    <Input id="passPrice" name="passPrice" type="number" step="0.01" min="0" defaultValue={plan?.passPrice ?? ""} placeholder="Leave empty for none" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="passDurationDays">Duration (Days)</Label>
+                    <Input id="passDurationDays" name="passDurationDays" type="number" min="1" defaultValue={plan?.passDurationDays ?? ""} placeholder="e.g. 1 or 7" />
+                  </div>
+                </div>
+              </div>
+            </>
+          ) : (
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="passPrice">Pass Price ($)</Label>
-                <Input id="passPrice" name="passPrice" type="number" step="0.01" min="0" defaultValue={plan?.passPrice ?? ""} placeholder="Leave empty for none" />
+                <Label htmlFor="hourlyRate">Hourly Rate ($)</Label>
+                <Input id="hourlyRate" name="hourlyRate" type="number" step="0.01" min="0" defaultValue={plan?.hourlyRate ?? ""} placeholder="Optional" />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="passDurationDays">Duration (Days)</Label>
-                <Input id="passDurationDays" name="passDurationDays" type="number" min="1" defaultValue={plan?.passDurationDays ?? ""} placeholder="e.g. 1 or 7" />
+                <Label htmlFor="dailyRate">Daily Rate ($)</Label>
+                <Input id="dailyRate" name="dailyRate" type="number" step="0.01" min="0" defaultValue={plan?.dailyRate ?? ""} placeholder="Optional" />
               </div>
+              <p className="col-span-2 text-[10px] text-muted-foreground">At least one of hourly or daily rate is required.</p>
             </div>
-          </div>
+          )}
 
           <div className="flex items-center space-x-2 py-2">
             <Switch id="isActive" name="isActive" defaultChecked={plan?.isActive !== false} />

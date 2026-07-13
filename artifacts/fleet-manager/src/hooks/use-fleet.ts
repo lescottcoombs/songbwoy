@@ -24,6 +24,13 @@ import {
   useListRides, 
   useCreateRide, 
   useUpdateRide,
+  useListPartners,
+  useCreatePartner,
+  useUpdatePartner,
+  useDeletePartner,
+  useListBookings,
+  useCreateBooking,
+  useUpdateBooking,
   getListOrganizationsQueryKey,
   getGetOrganizationsRollupSummaryQueryKey,
   getGetFleetSummaryQueryKey,
@@ -34,7 +41,9 @@ import {
   getListRatePlansQueryKey,
   getListMaintenanceLogsQueryKey,
   getListAlertsQueryKey,
-  getListRidesQueryKey
+  getListRidesQueryKey,
+  getListPartnersQueryKey,
+  getListBookingsQueryKey
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -65,6 +74,13 @@ export {
   useListRides, 
   useCreateRide, 
   useUpdateRide,
+  useListPartners,
+  useCreatePartner,
+  useUpdatePartner,
+  useDeletePartner,
+  useListBookings,
+  useCreateBooking,
+  useUpdateBooking,
   
   getListOrganizationsQueryKey,
   getGetOrganizationsRollupSummaryQueryKey,
@@ -76,7 +92,9 @@ export {
   getListRatePlansQueryKey,
   getListMaintenanceLogsQueryKey,
   getListAlertsQueryKey,
-  getListRidesQueryKey
+  getListRidesQueryKey,
+  getListPartnersQueryKey,
+  getListBookingsQueryKey
 };
 
 // Also export a centralized permission checker hook
@@ -96,6 +114,8 @@ export function usePermissions() {
     canManageVehicles: role === 'admin' || role === 'ops',
     canManageZones: role === 'admin' || role === 'ops',
     canManageRides: role === 'admin' || role === 'ops',
+    canManagePartners: role === 'admin' || role === 'ops',
+    canManageBookings: role === 'admin' || role === 'ops',
     // Mechanics can update vehicles (status/battery/etc) but not create/delete
     canUpdateVehicleState: role === 'admin' || role === 'ops' || role === 'mechanic',
     // Only admins can create sub-organizations or move staff between orgs

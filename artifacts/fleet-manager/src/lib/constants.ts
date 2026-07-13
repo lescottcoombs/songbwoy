@@ -41,5 +41,33 @@ export const LABELS = {
     parking_hub: "Parking Hub",
     no_ride: "No Ride",
     no_parking: "No Parking",
-  }
+  },
+  vehicleCategory: {
+    escooter: "E-Scooter",
+    ebike: "E-Bike",
+    car: "Car",
+    truck: "Truck",
+    equipment: "Equipment",
+  },
+  ownership: {
+    in_house: "In-House",
+    partner: "Partner",
+  },
+  pricingModel: {
+    per_minute: "Per-Minute",
+    hourly_daily: "Hourly/Daily",
+  },
+  bookingStatus: {
+    reserved: "Reserved",
+    active: "Active",
+    completed: "Completed",
+    cancelled: "Cancelled",
+  },
+  bookingRateType: {
+    hourly: "Hourly",
+    daily: "Daily",
+  },
 };
+
+export const BOOKABLE_CATEGORIES = ["car", "truck", "equipment"] as const;
+export const RIDE_CATEGORIES = ["escooter", "ebike"] as const;

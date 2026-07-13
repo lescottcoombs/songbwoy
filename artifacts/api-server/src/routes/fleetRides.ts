@@ -14,6 +14,11 @@ import { requireStaff } from "../middlewares/fleetAuth";
 
 const router: IRouter = Router();
 
+// Rides are the short, per-minute flow for escooters/e-bikes only. Cars,
+// trucks, and equipment use the separate hourly/daily Bookings flow, so they
+// must be rejected here even if called directly against the API.
+const RIDE_CATEGORIES = ["escooter", "ebike"] as const;
+
 function serializeRide(row: typeof ridesTable.$inferSelect, vehicleCode: string) {
   return {
     id: row.id,
@@ -77,6 +82,10 @@ router.post("/fleet/rides", requireStaff, async (req, res): Promise<void> => {
     .limit(1);
   if (!vehicle) {
     res.status(400).json({ error: `Vehicle ${input.vehicleId} not found` });
+    return;
+  }
+  if (!RIDE_CATEGORIES.includes(vehicle.category as (typeof RIDE_CATEGORIES)[number])) {
+    res.status(400).json({ error: `Vehicle ${vehicle.code} is a ${vehicle.category} and cannot be used for a ride; use a booking instead` });
     return;
   }
   if (vehicle.status === "in_ride") {

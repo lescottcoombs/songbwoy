@@ -3,10 +3,11 @@ import { useOrgContext } from "@/contexts/org-context";
 import { Shell } from "@/components/shared/shell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AlertCircle, CarFront, CheckCircle2, Clock, MapPin, TrendingUp, Zap, ZapOff } from "lucide-react";
+import { AlertCircle, CarFront, CheckCircle2, Clock, MapPin, TrendingUp, Zap, ZapOff, CalendarClock } from "lucide-react";
 import { format } from "date-fns";
 import { Link } from "wouter";
 import { Badge } from "@/components/ui/badge";
+import { LABELS } from "@/lib/constants";
 
 function StatCard({ 
   title, 
@@ -55,7 +56,7 @@ export default function Dashboard() {
           <div>
             <h1 className="text-3xl font-bold tracking-tight">Fleet Overview</h1>
             <p className="text-muted-foreground mt-1">
-              {activeOrg ? `Live status of ${activeOrg.name}.` : "Live status of the network."}
+              {activeOrg ? `Live status of ${activeOrg.name} — scooters, e-bikes, cars, trucks & equipment.` : "Live status of the network."}
               {isHeadOffice && (
                 <Link href="/organizations" className="text-primary font-medium hover:underline ml-1">
                   View combined rollup across all orgs &rarr;
@@ -69,7 +70,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
           <StatCard
             title="Total Vehicles"
             value={summary?.totalVehicles}
@@ -82,8 +83,16 @@ export default function Dashboard() {
             value={summary?.activeRidesCount}
             icon={<Zap size={18} className="text-emerald-500" />}
             isLoading={isLoadingSummary}
-            description="Currently in progress"
+            description="Escooters/e-bikes in progress"
             valueClass="text-3xl font-bold text-emerald-600"
+          />
+          <StatCard
+            title="Active Bookings"
+            value={summary?.activeBookingsCount}
+            icon={<CalendarClock size={18} className="text-sky-500" />}
+            isLoading={isLoadingSummary}
+            description="Cars/trucks/equipment out on rental"
+            valueClass="text-3xl font-bold text-sky-600"
           />
           <StatCard
             title="Today's Revenue"
@@ -103,7 +112,7 @@ export default function Dashboard() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <Card className="col-span-1 lg:col-span-2">
+          <Card>
             <CardHeader>
               <CardTitle>Fleet Status Breakdown</CardTitle>
             </CardHeader>
@@ -137,6 +146,38 @@ export default function Dashboard() {
                               stat.status === 'low_battery' ? 'bg-amber-500' :
                               stat.status === 'maintenance' ? 'bg-red-500' : 'bg-gray-400'
                             }`}
+                            style={{ width: `${(stat.count / Math.max(1, summary.totalVehicles)) * 100}%` }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Vehicles by Vertical</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {isLoadingSummary ? (
+                <div className="space-y-4">
+                  <Skeleton className="h-8 w-full" />
+                  <Skeleton className="h-8 w-full" />
+                  <Skeleton className="h-8 w-full" />
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {summary?.vehiclesByCategory.map(stat => (
+                    <div key={stat.category} className="flex items-center justify-between">
+                      <span className="font-medium">{LABELS.vehicleCategory[stat.category]}</span>
+                      <div className="flex items-center gap-4">
+                        <span className="text-sm font-medium">{stat.count}</span>
+                        <div className="w-32 h-2 bg-muted rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-primary"
                             style={{ width: `${(stat.count / Math.max(1, summary.totalVehicles)) * 100}%` }}
                           />
                         </div>

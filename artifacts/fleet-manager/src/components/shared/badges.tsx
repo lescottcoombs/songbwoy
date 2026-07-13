@@ -1,6 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { LABELS } from "@/lib/constants";
-import { VehicleStatus, AlertSeverity } from "@workspace/api-client-react";
+import { VehicleStatus, AlertSeverity, VehicleCategory, VehicleOwnership } from "@workspace/api-client-react";
 
 export function StatusBadge({ status }: { status: VehicleStatus }) {
   const variants: Record<VehicleStatus, "default" | "secondary" | "destructive" | "outline"> = {
@@ -22,6 +22,26 @@ export function StatusBadge({ status }: { status: VehicleStatus }) {
   return (
     <Badge variant={variants[status]} className={className[status]}>
       {LABELS.status[status]}
+    </Badge>
+  );
+}
+
+export function CategoryBadge({ category }: { category: VehicleCategory }) {
+  const className: Record<VehicleCategory, string> = {
+    escooter: "bg-violet-500 hover:bg-violet-600 text-white border-transparent",
+    ebike: "bg-fuchsia-500 hover:bg-fuchsia-600 text-white border-transparent",
+    car: "bg-sky-600 hover:bg-sky-700 text-white border-transparent",
+    truck: "bg-orange-600 hover:bg-orange-700 text-white border-transparent",
+    equipment: "bg-teal-600 hover:bg-teal-700 text-white border-transparent",
+  };
+
+  return <Badge className={className[category]}>{LABELS.vehicleCategory[category]}</Badge>;
+}
+
+export function OwnershipBadge({ ownership }: { ownership: VehicleOwnership }) {
+  return (
+    <Badge variant={ownership === "in_house" ? "secondary" : "outline"}>
+      {LABELS.ownership[ownership]}
     </Badge>
   );
 }

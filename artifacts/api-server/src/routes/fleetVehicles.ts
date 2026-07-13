@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { and, eq } from "drizzle-orm";
-import { db, vehiclesTable, zonesTable, ratePlansTable } from "@workspace/db";
+import { db, vehiclesTable, zonesTable, ratePlansTable, partnersTable } from "@workspace/db";
 import {
   ListVehiclesQueryParams,
   ListVehiclesResponse,
@@ -21,10 +21,40 @@ async function computeWithinZoneIds(orgId: number, lat: number, lng: number): Pr
   return zones.filter((z) => isPointInPolygon({ lat, lng }, z.boundary)).map((z) => z.id);
 }
 
-/** Validates that a rate plan id (if given) belongs to the caller's org, so vehicles/zones never reference another tenant's pricing. */
-async function ratePlanBelongsToOrg(ratePlanId: number, orgId: number): Promise<boolean> {
+/** Fetches a rate plan scoped to the caller's org, so vehicles never reference another tenant's pricing. */
+async function fetchRatePlanInOrg(ratePlanId: number, orgId: number) {
   const [plan] = await db.select().from(ratePlansTable).where(eq(ratePlansTable.id, ratePlanId)).limit(1);
-  return !!plan && plan.orgId === orgId;
+  if (!plan || plan.orgId !== orgId) return null;
+  return plan;
+}
+
+const RIDE_CATEGORIES: Category[] = ["escooter", "ebike"];
+const BOOKABLE_CATEGORIES: Category[] = ["car", "truck", "equipment"];
+
+/** A per-minute plan only makes sense for escooter/e-bike rides; an hourly/daily plan only for car/truck/equipment bookings. */
+function validateRatePlanCategoryFit(category: Category, pricingModel: "per_minute" | "hourly_daily"): string | null {
+  if (pricingModel === "per_minute" && !RIDE_CATEGORIES.includes(category)) {
+    return `A per-minute rate plan cannot be assigned to a ${category} vehicle; use an hourly/daily plan instead`;
+  }
+  if (pricingModel === "hourly_daily" && !BOOKABLE_CATEGORIES.includes(category)) {
+    return `An hourly/daily rate plan cannot be assigned to a ${category} vehicle; use a per-minute plan instead`;
+  }
+  return null;
+}
+
+async function partnerBelongsToOrg(partnerId: number, orgId: number): Promise<boolean> {
+  const [partner] = await db.select().from(partnersTable).where(eq(partnersTable.id, partnerId)).limit(1);
+  return !!partner && partner.orgId === orgId;
+}
+
+const CATEGORIES = ["escooter", "ebike", "car", "truck", "equipment"] as const;
+type Category = (typeof CATEGORIES)[number];
+
+/** A named partner is only valid alongside ownership "partner", and required in that case. */
+function validateOwnership(ownership: "in_house" | "partner", partnerId: number | null | undefined): string | null {
+  if (ownership === "partner" && !partnerId) return 'partnerId is required when ownership is "partner"';
+  if (ownership === "in_house" && partnerId) return 'partnerId must be omitted when ownership is "in_house"';
+  return null;
 }
 
 function serializeVehicle(row: typeof vehiclesTable.$inferSelect, withinZoneIds: number[]) {
@@ -32,11 +62,16 @@ function serializeVehicle(row: typeof vehiclesTable.$inferSelect, withinZoneIds:
     id: row.id,
     orgId: row.orgId,
     code: row.code,
+    category: row.category as Category,
     status: row.status as "available" | "in_ride" | "low_battery" | "maintenance" | "out_of_service",
     batteryPercent: row.batteryPercent,
     lat: row.lat,
     lng: row.lng,
     locked: row.locked,
+    ownership: row.ownership as "in_house" | "partner",
+    partnerId: row.partnerId,
+    licensePlate: row.licensePlate,
+    dailyRate: row.dailyRate,
     ratePlanId: row.ratePlanId,
     withinZoneIds,
     lastPingAt: row.lastPingAt.toISOString(),
@@ -79,8 +114,25 @@ router.post("/fleet/vehicles", requireStaff, requireRole("admin", "ops"), async 
   const input = parsed.data;
   const orgId = req.orgId!;
 
-  if (input.ratePlanId != null && !(await ratePlanBelongsToOrg(input.ratePlanId, orgId))) {
-    res.status(400).json({ error: `Rate plan ${input.ratePlanId} not found` });
+  if (input.ratePlanId != null) {
+    const plan = await fetchRatePlanInOrg(input.ratePlanId, orgId);
+    if (!plan) {
+      res.status(400).json({ error: `Rate plan ${input.ratePlanId} not found` });
+      return;
+    }
+    const fitError = validateRatePlanCategoryFit(input.category, plan.pricingModel as "per_minute" | "hourly_daily");
+    if (fitError) {
+      res.status(400).json({ error: fitError });
+      return;
+    }
+  }
+  const ownershipError = validateOwnership(input.ownership, input.partnerId);
+  if (ownershipError) {
+    res.status(400).json({ error: ownershipError });
+    return;
+  }
+  if (input.partnerId != null && !(await partnerBelongsToOrg(input.partnerId, orgId))) {
+    res.status(400).json({ error: `Partner ${input.partnerId} not found` });
     return;
   }
 
@@ -88,11 +140,16 @@ router.post("/fleet/vehicles", requireStaff, requireRole("admin", "ops"), async 
     .insert(vehiclesTable)
     .values({
       code: input.code,
+      category: input.category,
       status: input.status,
       batteryPercent: input.batteryPercent,
       lat: input.lat,
       lng: input.lng,
       locked: input.locked,
+      ownership: input.ownership,
+      partnerId: input.partnerId ?? null,
+      licensePlate: input.licensePlate ?? null,
+      dailyRate: input.dailyRate ?? null,
       ratePlanId: input.ratePlanId ?? null,
       orgId,
     })
@@ -102,6 +159,11 @@ router.post("/fleet/vehicles", requireStaff, requireRole("admin", "ops"), async 
   req.log.info({ vehicleId: row!.id, code: row!.code }, "Added vehicle to fleet");
   res.status(201).json(CreateVehicleResponse.parse(serializeVehicle(row!, withinZoneIds)));
 });
+
+// Mechanics only need to report live vehicle state (status/battery/location/lock);
+// everything else -- category, ownership/partner, pricing, plate -- is fleet
+// configuration and restricted to admin/ops, mirroring vehicle create/delete.
+const MECHANIC_EDITABLE_FIELDS = new Set(["status", "batteryPercent", "lat", "lng", "locked"]);
 
 router.patch("/fleet/vehicles/:id", requireStaff, async (req, res): Promise<void> => {
   const paramsParsed = UpdateVehicleParams.safeParse(req.params);
@@ -128,8 +190,48 @@ router.patch("/fleet/vehicles/:id", requireStaff, async (req, res): Promise<void
   }
 
   const updates = bodyParsed.data;
-  if (updates.ratePlanId != null && !(await ratePlanBelongsToOrg(updates.ratePlanId, orgId))) {
+  // Clients (e.g. an edit form) may resubmit the vehicle's current values for
+  // fields they didn't mean to touch, so only treat a restricted field as
+  // "changed" -- and gate it to admin/ops -- when its value actually differs
+  // from what's stored. This keeps mechanics able to update status/battery/
+  // location/lock without being rejected for round-tripping unrelated fields.
+  const restrictedFieldsTouched = (Object.keys(updates) as Array<keyof typeof updates>).filter((key) => {
+    if (MECHANIC_EDITABLE_FIELDS.has(key)) return false;
+    const existingValue = (existing as Record<string, unknown>)[key];
+    const nextValue = updates[key];
+    return nextValue !== existingValue && !(nextValue == null && existingValue == null);
+  });
+  if (restrictedFieldsTouched.length > 0 && !["admin", "ops"].includes(req.staff!.role)) {
+    res.status(403).json({ error: `Only admin/ops can change: ${restrictedFieldsTouched.join(", ")}` });
+    return;
+  }
+
+  const nextCategory = (updates.category ?? existing.category) as Category;
+  const categoryOrPlanChanging = updates.category !== undefined || updates.ratePlanId !== undefined;
+  const effectiveRatePlanId = updates.ratePlanId === undefined ? existing.ratePlanId : updates.ratePlanId;
+  if (updates.ratePlanId != null && !(await fetchRatePlanInOrg(updates.ratePlanId, orgId))) {
     res.status(400).json({ error: `Rate plan ${updates.ratePlanId} not found` });
+    return;
+  }
+  if (categoryOrPlanChanging && effectiveRatePlanId != null) {
+    const plan = await fetchRatePlanInOrg(effectiveRatePlanId, orgId);
+    if (plan) {
+      const fitError = validateRatePlanCategoryFit(nextCategory, plan.pricingModel as "per_minute" | "hourly_daily");
+      if (fitError) {
+        res.status(400).json({ error: fitError });
+        return;
+      }
+    }
+  }
+  const nextOwnership = updates.ownership ?? (existing.ownership as "in_house" | "partner");
+  const nextPartnerId = updates.partnerId === undefined ? existing.partnerId : updates.partnerId;
+  const ownershipError = validateOwnership(nextOwnership, nextPartnerId);
+  if (ownershipError) {
+    res.status(400).json({ error: ownershipError });
+    return;
+  }
+  if (updates.partnerId != null && !(await partnerBelongsToOrg(updates.partnerId, orgId))) {
+    res.status(400).json({ error: `Partner ${updates.partnerId} not found` });
     return;
   }
 
@@ -138,6 +240,7 @@ router.patch("/fleet/vehicles/:id", requireStaff, async (req, res): Promise<void
     .set({
       ...updates,
       ratePlanId: updates.ratePlanId === undefined ? undefined : updates.ratePlanId,
+      partnerId: updates.partnerId === undefined ? undefined : updates.partnerId,
       updatedAt: new Date(),
     })
     .where(eq(vehiclesTable.id, id))

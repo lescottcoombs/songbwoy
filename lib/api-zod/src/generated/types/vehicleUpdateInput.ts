@@ -5,11 +5,14 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { VehicleCategory } from './vehicleCategory';
+import type { VehicleOwnership } from './vehicleOwnership';
 import type { VehicleStatus } from './vehicleStatus';
 
 export interface VehicleUpdateInput {
   /** @minLength 1 */
   code?: string;
+  category?: VehicleCategory;
   status?: VehicleStatus;
   /**
      * @minimum 0
@@ -27,6 +30,16 @@ export interface VehicleUpdateInput {
      */
   lng?: number;
   locked?: boolean;
+  ownership?: VehicleOwnership;
+  /** @nullable */
+  partnerId?: number | null;
+  /** @nullable */
+  licensePlate?: string | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  dailyRate?: number | null;
   /** @nullable */
   ratePlanId?: number | null;
 }

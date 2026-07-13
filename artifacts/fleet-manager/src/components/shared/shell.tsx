@@ -16,7 +16,9 @@ import {
   LogOut,
   CarFront,
   Building2,
-  ChevronsUpDown
+  ChevronsUpDown,
+  CalendarClock,
+  Handshake
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -126,6 +128,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
             href="/rides" 
             isActive={location.startsWith("/rides")} 
           />
+          <SidebarItem
+            icon={<CalendarClock size={18} />}
+            label="Bookings"
+            href="/bookings"
+            isActive={location.startsWith("/bookings")}
+          />
           
           <div className="text-xs font-semibold text-sidebar-foreground/50 uppercase tracking-wider mt-6 mb-2 px-3">
             Maintenance
@@ -146,6 +154,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
             href="/zones" 
             isActive={location.startsWith("/zones")} 
           />
+          {(staff?.role === 'admin' || staff?.role === 'ops') && (
+            <SidebarItem
+              icon={<Handshake size={18} />}
+              label="Partners"
+              href="/partners"
+              isActive={location.startsWith("/partners")}
+            />
+          )}
           {(staff?.role === 'admin') && (
             <>
               <SidebarItem 

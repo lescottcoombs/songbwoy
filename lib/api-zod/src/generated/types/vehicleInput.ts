@@ -5,6 +5,8 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { VehicleCategory } from './vehicleCategory';
+import type { VehicleOwnership } from './vehicleOwnership';
 import type { VehicleStatus } from './vehicleStatus';
 
 export interface VehicleInput {
@@ -13,6 +15,7 @@ export interface VehicleInput {
      * @minLength 1
      */
   code: string;
+  category: VehicleCategory;
   status: VehicleStatus;
   /**
      * @minimum 0
@@ -30,6 +33,23 @@ export interface VehicleInput {
      */
   lng: number;
   locked: boolean;
+  ownership: VehicleOwnership;
+  /**
+     * Required when ownership is "partner"; must be null when "in_house".
+     * @nullable
+     */
+  partnerId?: number | null;
+  /**
+     * Cars/trucks only.
+     * @nullable
+     */
+  licensePlate?: string | null;
+  /**
+     * Optional per-vehicle daily rate override for cars/trucks/equipment.
+     * @minimum 0
+     * @nullable
+     */
+  dailyRate?: number | null;
   /** @nullable */
   ratePlanId?: number | null;
 }
