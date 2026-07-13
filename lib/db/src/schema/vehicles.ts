@@ -2,6 +2,7 @@ import { pgTable, serial, text, integer, doublePrecision, boolean, timestamp } f
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { ratePlansTable } from "./ratePlans";
+import { organizationsTable } from "./organizations";
 
 // A single scooter in the fleet. Location/battery are updated by hardware
 // pings (or manual ops corrections) via PATCH /fleet/vehicles/:id.
@@ -14,6 +15,9 @@ export const vehiclesTable = pgTable("fleet_vehicles", {
   lng: doublePrecision("lng").notNull(),
   locked: boolean("locked").notNull().default(true),
   ratePlanId: integer("rate_plan_id").references(() => ratePlansTable.id),
+  orgId: integer("org_id")
+    .notNull()
+    .references(() => organizationsTable.id),
   lastPingAt: timestamp("last_ping_at", { withTimezone: true }).notNull().defaultNow(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

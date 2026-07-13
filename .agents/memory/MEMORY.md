@@ -3,3 +3,5 @@
 - [One-off DB scripts in pnpm monorepo](pnpm-oneoff-db-scripts.md) — a standalone .mjs script can't import a workspace package like @workspace/db unless it lives in a package that declares it as a dependency.
 - [Multi-territory offline routing](multi-territory-routing.md) — road-network node IDs aren't globally unique across territories; resolve territory before touching node IDs, and gate rollout by launch not "all regions".
 - [Overpass/Nominatim rate limits](overpass-nominatim-rate-limits.md) — Nominatim 429s and Overpass 504s happen under load in this sandbox; support a bbox override env var to skip Nominatim when needed.
+- [Adding a required column to a populated table with drizzle-kit push](drizzle-required-column-backfill.md) — two-pass migration: nullable column -> backfill -> notNull, since push can't add NOT NULL to populated rows without a default.
+- [Cross-package .d.ts staleness in the pnpm TS project-reference graph](pnpm-project-references-stale-dts.md) — editing a source-only lib package can leave downstream packages typechecking against stale emitted .d.ts until `tsc --build` reruns.

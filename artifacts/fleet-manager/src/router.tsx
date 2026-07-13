@@ -10,6 +10,7 @@ import Pricing from "@/pages/pricing";
 import Maintenance from "@/pages/maintenance";
 import Rides from "@/pages/rides";
 import Staff from "@/pages/staff";
+import Organizations from "@/pages/organizations";
 
 export function HomeRedirect() {
   return (
@@ -53,6 +54,7 @@ export function MainRouter() {
       <ProtectedRoute path="/maintenance" component={Maintenance} />
       <ProtectedRoute path="/rides" component={Rides} />
       <ProtectedRoute path="/staff" component={Staff} />
+      <ProtectedRoute path="/organizations" component={Organizations} />
       
       <Route>
         <div className="flex h-screen w-full flex-col items-center justify-center bg-background">

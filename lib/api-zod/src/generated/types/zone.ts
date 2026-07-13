@@ -9,5 +9,6 @@ import type { ZoneInput } from './zoneInput';
 
 export type Zone = ZoneInput & {
   id: number;
+  orgId: number;
   createdAt: Date;
 };

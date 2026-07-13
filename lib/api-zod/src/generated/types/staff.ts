@@ -13,5 +13,7 @@ export interface Staff {
   /** @nullable */
   email: string | null;
   role: StaffRole;
+  orgId: number;
+  orgName: string;
   createdAt: Date;
 }

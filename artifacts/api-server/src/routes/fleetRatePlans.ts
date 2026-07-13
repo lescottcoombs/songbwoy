@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db, ratePlansTable } from "@workspace/db";
 import {
   ListRatePlansResponse,
@@ -17,6 +17,7 @@ const router: IRouter = Router();
 function serializeRatePlan(row: typeof ratePlansTable.$inferSelect) {
   return {
     id: row.id,
+    orgId: row.orgId,
     name: row.name,
     unlockFee: row.unlockFee,
     perMinuteRate: row.perMinuteRate,
@@ -27,8 +28,12 @@ function serializeRatePlan(row: typeof ratePlansTable.$inferSelect) {
   };
 }
 
-router.get("/fleet/rate-plans", requireStaff, async (_req, res): Promise<void> => {
-  const rows = await db.select().from(ratePlansTable).orderBy(ratePlansTable.createdAt);
+router.get("/fleet/rate-plans", requireStaff, async (req, res): Promise<void> => {
+  const rows = await db
+    .select()
+    .from(ratePlansTable)
+    .where(eq(ratePlansTable.orgId, req.orgId!))
+    .orderBy(ratePlansTable.createdAt);
   res.json(ListRatePlansResponse.parse(rows.map(serializeRatePlan)));
 });
 
@@ -49,6 +54,7 @@ router.post("/fleet/rate-plans", requireStaff, requireRole("admin"), async (req,
       passPrice: input.passPrice ?? null,
       passDurationDays: input.passDurationDays ?? null,
       isActive: input.isActive,
+      orgId: req.orgId!,
     })
     .returning();
 
@@ -68,7 +74,11 @@ router.patch("/fleet/rate-plans/:id", requireStaff, requireRole("admin"), async 
   }
 
   const { id } = paramsParsed.data;
-  const [existing] = await db.select().from(ratePlansTable).where(eq(ratePlansTable.id, id)).limit(1);
+  const [existing] = await db
+    .select()
+    .from(ratePlansTable)
+    .where(and(eq(ratePlansTable.id, id), eq(ratePlansTable.orgId, req.orgId!)))
+    .limit(1);
   if (!existing) {
     res.status(404).json({ error: `Rate plan ${id} not found` });
     return;
@@ -90,7 +100,11 @@ router.delete("/fleet/rate-plans/:id", requireStaff, requireRole("admin"), async
   }
   const { id } = parsed.data;
 
-  const [existing] = await db.select().from(ratePlansTable).where(eq(ratePlansTable.id, id)).limit(1);
+  const [existing] = await db
+    .select()
+    .from(ratePlansTable)
+    .where(and(eq(ratePlansTable.id, id), eq(ratePlansTable.orgId, req.orgId!)))
+    .limit(1);
   if (!existing) {
     res.status(404).json({ error: `Rate plan ${id} not found` });
     return;

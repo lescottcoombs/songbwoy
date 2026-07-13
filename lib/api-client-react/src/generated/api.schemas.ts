@@ -306,17 +306,45 @@ export const StaffRole = {
   mechanic: 'mechanic',
 } as const;
 
+export interface Organization {
+  id: number;
+  name: string;
+  slug: string;
+  /**
+     * Null for a root (head office) organization.
+     * @nullable
+     */
+  parentOrgId: number | null;
+  createdAt: string;
+}
+
+export interface OrganizationInput {
+  /** @minLength 1 */
+  name: string;
+  /**
+     * @minLength 1
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  slug: string;
+  /** Organization this one is nested under. Must be an organization the caller controls (their own org, or one of its descendants). */
+  parentOrgId: number;
+}
+
 export interface Staff {
   id: number;
   name: string;
   /** @nullable */
   email: string | null;
   role: StaffRole;
+  orgId: number;
+  orgName: string;
   createdAt: string;
 }
 
 export interface StaffUpdateInput {
-  role: StaffRole;
+  role?: StaffRole;
+  /** Reassign this staff member to a different organization. Admin-only, and the target org must be one the caller controls (their own org or a descendant). */
+  orgId?: number;
 }
 
 export type VehicleStatus = typeof VehicleStatus[keyof typeof VehicleStatus];
@@ -396,6 +424,7 @@ export interface VehicleUpdateInput {
 
 export type Vehicle = VehicleInput & {
   id: number;
+  orgId: number;
   /** IDs of every zone whose boundary currently contains this vehicle's location. */
   withinZoneIds: number[];
   lastPingAt: string;
@@ -438,6 +467,7 @@ export interface ZoneUpdateInput {
 
 export type Zone = ZoneInput & {
   id: number;
+  orgId: number;
   createdAt: string;
 };
 
@@ -483,6 +513,7 @@ export interface RatePlanUpdateInput {
 
 export type RatePlan = RatePlanInput & {
   id: number;
+  orgId: number;
   createdAt: string;
 };
 
@@ -506,6 +537,7 @@ export interface MaintenanceLogInput {
 
 export type MaintenanceLog = MaintenanceLogInput & ({
   id: number;
+  orgId: number;
   /** @nullable */
   performedByStaffId: number | null;
   /** @nullable */
@@ -586,6 +618,7 @@ export interface RideUpdateInput {
 
 export interface Ride {
   id: number;
+  orgId: number;
   vehicleId: number;
   vehicleCode: string;
   riderName: string;
@@ -621,6 +654,16 @@ export interface FleetSummary {
   openAlertsCount: number;
   zonesCount: number;
   staffCount: number;
+}
+
+export type OrgFleetSummary = FleetSummary & {
+  orgId: number;
+  orgName: string;
+};
+
+export interface OrgRollupSummary {
+  combined: FleetSummary;
+  byOrg: OrgFleetSummary[];
 }
 
 export type GeocodeAddressParams = {

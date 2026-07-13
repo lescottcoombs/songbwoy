@@ -2,6 +2,7 @@ import { pgTable, serial, text, integer, jsonb, timestamp } from "drizzle-orm/pg
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { ratePlansTable } from "./ratePlans";
+import { organizationsTable } from "./organizations";
 
 export type ZonePoint = { lat: number; lng: number };
 
@@ -14,6 +15,9 @@ export const zonesTable = pgTable("fleet_zones", {
   type: text("type").notNull(), // operating_area | parking_hub | no_ride | no_parking
   boundary: jsonb("boundary").$type<ZonePoint[]>().notNull(),
   ratePlanId: integer("rate_plan_id").references(() => ratePlansTable.id),
+  orgId: integer("org_id")
+    .notNull()
+    .references(() => organizationsTable.id),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

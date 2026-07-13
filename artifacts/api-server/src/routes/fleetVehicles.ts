@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
-import { eq } from "drizzle-orm";
-import { db, vehiclesTable, zonesTable } from "@workspace/db";
+import { and, eq } from "drizzle-orm";
+import { db, vehiclesTable, zonesTable, ratePlansTable } from "@workspace/db";
 import {
   ListVehiclesQueryParams,
   ListVehiclesResponse,
@@ -16,14 +16,21 @@ import { isPointInPolygon } from "../lib/fleet";
 
 const router: IRouter = Router();
 
-async function computeWithinZoneIds(lat: number, lng: number): Promise<number[]> {
-  const zones = await db.select().from(zonesTable);
+async function computeWithinZoneIds(orgId: number, lat: number, lng: number): Promise<number[]> {
+  const zones = await db.select().from(zonesTable).where(eq(zonesTable.orgId, orgId));
   return zones.filter((z) => isPointInPolygon({ lat, lng }, z.boundary)).map((z) => z.id);
+}
+
+/** Validates that a rate plan id (if given) belongs to the caller's org, so vehicles/zones never reference another tenant's pricing. */
+async function ratePlanBelongsToOrg(ratePlanId: number, orgId: number): Promise<boolean> {
+  const [plan] = await db.select().from(ratePlansTable).where(eq(ratePlansTable.id, ratePlanId)).limit(1);
+  return !!plan && plan.orgId === orgId;
 }
 
 function serializeVehicle(row: typeof vehiclesTable.$inferSelect, withinZoneIds: number[]) {
   return {
     id: row.id,
+    orgId: row.orgId,
     code: row.code,
     status: row.status as "available" | "in_ride" | "low_battery" | "maintenance" | "out_of_service",
     batteryPercent: row.batteryPercent,
@@ -45,11 +52,12 @@ router.get("/fleet/vehicles", requireStaff, async (req, res): Promise<void> => {
     return;
   }
   const { status, zoneId } = parsed.data;
+  const orgId = req.orgId!;
 
-  let rows = await db.select().from(vehiclesTable);
+  let rows = await db.select().from(vehiclesTable).where(eq(vehiclesTable.orgId, orgId));
   if (status) rows = rows.filter((r) => r.status === status);
 
-  const zones = await db.select().from(zonesTable);
+  const zones = await db.select().from(zonesTable).where(eq(zonesTable.orgId, orgId));
   let data = rows.map((r) => {
     const withinZoneIds = zones.filter((z) => isPointInPolygon(r, z.boundary)).map((z) => z.id);
     return serializeVehicle(r, withinZoneIds);
@@ -69,6 +77,12 @@ router.post("/fleet/vehicles", requireStaff, requireRole("admin", "ops"), async 
     return;
   }
   const input = parsed.data;
+  const orgId = req.orgId!;
+
+  if (input.ratePlanId != null && !(await ratePlanBelongsToOrg(input.ratePlanId, orgId))) {
+    res.status(400).json({ error: `Rate plan ${input.ratePlanId} not found` });
+    return;
+  }
 
   const [row] = await db
     .insert(vehiclesTable)
@@ -80,10 +94,11 @@ router.post("/fleet/vehicles", requireStaff, requireRole("admin", "ops"), async 
       lng: input.lng,
       locked: input.locked,
       ratePlanId: input.ratePlanId ?? null,
+      orgId,
     })
     .returning();
 
-  const withinZoneIds = await computeWithinZoneIds(row!.lat, row!.lng);
+  const withinZoneIds = await computeWithinZoneIds(orgId, row!.lat, row!.lng);
   req.log.info({ vehicleId: row!.id, code: row!.code }, "Added vehicle to fleet");
   res.status(201).json(CreateVehicleResponse.parse(serializeVehicle(row!, withinZoneIds)));
 });
@@ -101,13 +116,23 @@ router.patch("/fleet/vehicles/:id", requireStaff, async (req, res): Promise<void
   }
 
   const { id } = paramsParsed.data;
-  const [existing] = await db.select().from(vehiclesTable).where(eq(vehiclesTable.id, id)).limit(1);
+  const orgId = req.orgId!;
+  const [existing] = await db
+    .select()
+    .from(vehiclesTable)
+    .where(and(eq(vehiclesTable.id, id), eq(vehiclesTable.orgId, orgId)))
+    .limit(1);
   if (!existing) {
     res.status(404).json({ error: `Vehicle ${id} not found` });
     return;
   }
 
   const updates = bodyParsed.data;
+  if (updates.ratePlanId != null && !(await ratePlanBelongsToOrg(updates.ratePlanId, orgId))) {
+    res.status(400).json({ error: `Rate plan ${updates.ratePlanId} not found` });
+    return;
+  }
+
   const [row] = await db
     .update(vehiclesTable)
     .set({
@@ -118,7 +143,7 @@ router.patch("/fleet/vehicles/:id", requireStaff, async (req, res): Promise<void
     .where(eq(vehiclesTable.id, id))
     .returning();
 
-  const withinZoneIds = await computeWithinZoneIds(row!.lat, row!.lng);
+  const withinZoneIds = await computeWithinZoneIds(orgId, row!.lat, row!.lng);
   res.json(UpdateVehicleResponse.parse(serializeVehicle(row!, withinZoneIds)));
 });
 
@@ -130,7 +155,11 @@ router.delete("/fleet/vehicles/:id", requireStaff, requireRole("admin", "ops"), 
   }
   const { id } = parsed.data;
 
-  const [existing] = await db.select().from(vehiclesTable).where(eq(vehiclesTable.id, id)).limit(1);
+  const [existing] = await db
+    .select()
+    .from(vehiclesTable)
+    .where(and(eq(vehiclesTable.id, id), eq(vehiclesTable.orgId, req.orgId!)))
+    .limit(1);
   if (!existing) {
     res.status(404).json({ error: `Vehicle ${id} not found` });
     return;

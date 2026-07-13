@@ -4,6 +4,7 @@ import { useAuth } from "@clerk/react";
 import { cn } from "@/lib/utils";
 import { BRAND } from "@/lib/constants";
 import { useGetCurrentStaff } from "@/hooks/use-fleet";
+import { useOrgContext } from "@/contexts/org-context";
 import { 
   LayoutDashboard, 
   Map, 
@@ -13,10 +14,15 @@ import {
   History, 
   Users, 
   LogOut,
-  CarFront
+  CarFront,
+  Building2,
+  ChevronsUpDown
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger
+} from "@/components/ui/dropdown-menu";
 
 interface SidebarItemProps {
   icon: React.ReactNode;
@@ -45,6 +51,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   
   // Safe to call, Clerk provides auth session, backend returns staff record based on it
   const { data: staff, isLoading } = useGetCurrentStaff();
+  const { activeOrg, organizations, isHeadOffice, switchOrg } = useOrgContext();
 
   return (
     <div className="flex min-h-screen w-full bg-background">
@@ -57,6 +64,39 @@ export function Shell({ children }: { children: React.ReactNode }) {
             {BRAND.shortName} Ops
           </Link>
         </div>
+
+        {isHeadOffice ? (
+          <div className="px-3 pt-4">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  className="w-full justify-between bg-sidebar-accent/40 border-sidebar-border text-sidebar-foreground hover:bg-sidebar-accent"
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    <Building2 size={16} className="shrink-0 text-primary" />
+                    <span className="truncate text-sm font-medium">{activeOrg?.name ?? "Select org"}</span>
+                  </span>
+                  <ChevronsUpDown size={14} className="shrink-0 opacity-60" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-56">
+                <DropdownMenuLabel className="text-xs text-muted-foreground">Viewing organization</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {organizations.map((org) => (
+                  <DropdownMenuItem
+                    key={org.id}
+                    onClick={() => switchOrg(org.id)}
+                    className={org.id === activeOrg?.id ? "bg-accent font-medium" : undefined}
+                  >
+                    {org.parentOrgId === null ? "🏢 " : "— "}
+                    {org.name}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        ) : null}
         
         <div className="flex-1 py-6 px-3 flex flex-col gap-1 overflow-y-auto">
           <div className="text-xs font-semibold text-sidebar-foreground/50 uppercase tracking-wider mb-2 px-3">
@@ -120,6 +160,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 href="/staff" 
                 isActive={location.startsWith("/staff")} 
               />
+              {isHeadOffice && (
+                <SidebarItem
+                  icon={<Building2 size={18} />}
+                  label="Organizations"
+                  href="/organizations"
+                  isActive={location.startsWith("/organizations")}
+                />
+              )}
             </>
           )}
         </div>

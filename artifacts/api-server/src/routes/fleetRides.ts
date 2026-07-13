@@ -17,6 +17,7 @@ const router: IRouter = Router();
 function serializeRide(row: typeof ridesTable.$inferSelect, vehicleCode: string) {
   return {
     id: row.id,
+    orgId: row.orgId,
     vehicleId: row.vehicleId,
     vehicleCode,
     riderName: row.riderName,
@@ -45,6 +46,7 @@ router.get("/fleet/rides", requireStaff, async (req, res): Promise<void> => {
     .select({ ride: ridesTable, vehicleCode: vehiclesTable.code })
     .from(ridesTable)
     .innerJoin(vehiclesTable, eq(ridesTable.vehicleId, vehiclesTable.id))
+    .where(eq(ridesTable.orgId, req.orgId!))
     .orderBy(desc(ridesTable.startedAt))
     .limit(limit);
 
@@ -66,8 +68,13 @@ router.post("/fleet/rides", requireStaff, async (req, res): Promise<void> => {
     return;
   }
   const input = parsed.data;
+  const orgId = req.orgId!;
 
-  const [vehicle] = await db.select().from(vehiclesTable).where(eq(vehiclesTable.id, input.vehicleId)).limit(1);
+  const [vehicle] = await db
+    .select()
+    .from(vehiclesTable)
+    .where(and(eq(vehiclesTable.id, input.vehicleId), eq(vehiclesTable.orgId, orgId)))
+    .limit(1);
   if (!vehicle) {
     res.status(400).json({ error: `Vehicle ${input.vehicleId} not found` });
     return;
@@ -86,6 +93,7 @@ router.post("/fleet/rides", requireStaff, async (req, res): Promise<void> => {
       startLat: input.startLat,
       startLng: input.startLng,
       startedAt: input.startedAt ?? new Date(),
+      orgId,
     })
     .returning();
 
@@ -111,7 +119,11 @@ router.patch("/fleet/rides/:id", requireStaff, async (req, res): Promise<void> =
   }
 
   const { id } = paramsParsed.data;
-  const [existing] = await db.select().from(ridesTable).where(eq(ridesTable.id, id)).limit(1);
+  const [existing] = await db
+    .select()
+    .from(ridesTable)
+    .where(and(eq(ridesTable.id, id), eq(ridesTable.orgId, req.orgId!)))
+    .limit(1);
   if (!existing) {
     res.status(404).json({ error: `Ride ${id} not found` });
     return;

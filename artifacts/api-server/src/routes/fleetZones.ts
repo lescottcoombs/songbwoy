@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
-import { eq } from "drizzle-orm";
-import { db, zonesTable } from "@workspace/db";
+import { and, eq } from "drizzle-orm";
+import { db, zonesTable, ratePlansTable } from "@workspace/db";
 import {
   ListZonesResponse,
   CreateZoneBody,
@@ -14,9 +14,15 @@ import { requireStaff, requireRole } from "../middlewares/fleetAuth";
 
 const router: IRouter = Router();
 
+async function ratePlanBelongsToOrg(ratePlanId: number, orgId: number): Promise<boolean> {
+  const [plan] = await db.select().from(ratePlansTable).where(eq(ratePlansTable.id, ratePlanId)).limit(1);
+  return !!plan && plan.orgId === orgId;
+}
+
 function serializeZone(row: typeof zonesTable.$inferSelect) {
   return {
     id: row.id,
+    orgId: row.orgId,
     name: row.name,
     type: row.type as "operating_area" | "parking_hub" | "no_ride" | "no_parking",
     boundary: row.boundary,
@@ -25,8 +31,8 @@ function serializeZone(row: typeof zonesTable.$inferSelect) {
   };
 }
 
-router.get("/fleet/zones", requireStaff, async (_req, res): Promise<void> => {
-  const rows = await db.select().from(zonesTable).orderBy(zonesTable.createdAt);
+router.get("/fleet/zones", requireStaff, async (req, res): Promise<void> => {
+  const rows = await db.select().from(zonesTable).where(eq(zonesTable.orgId, req.orgId!)).orderBy(zonesTable.createdAt);
   res.json(ListZonesResponse.parse(rows.map(serializeZone)));
 });
 
@@ -37,6 +43,12 @@ router.post("/fleet/zones", requireStaff, requireRole("admin", "ops"), async (re
     return;
   }
   const input = parsed.data;
+  const orgId = req.orgId!;
+
+  if (input.ratePlanId != null && !(await ratePlanBelongsToOrg(input.ratePlanId, orgId))) {
+    res.status(400).json({ error: `Rate plan ${input.ratePlanId} not found` });
+    return;
+  }
 
   const [row] = await db
     .insert(zonesTable)
@@ -45,6 +57,7 @@ router.post("/fleet/zones", requireStaff, requireRole("admin", "ops"), async (re
       type: input.type,
       boundary: input.boundary,
       ratePlanId: input.ratePlanId ?? null,
+      orgId,
     })
     .returning();
 
@@ -65,9 +78,19 @@ router.patch("/fleet/zones/:id", requireStaff, requireRole("admin", "ops"), asyn
   }
 
   const { id } = paramsParsed.data;
-  const [existing] = await db.select().from(zonesTable).where(eq(zonesTable.id, id)).limit(1);
+  const orgId = req.orgId!;
+  const [existing] = await db
+    .select()
+    .from(zonesTable)
+    .where(and(eq(zonesTable.id, id), eq(zonesTable.orgId, orgId)))
+    .limit(1);
   if (!existing) {
     res.status(404).json({ error: `Zone ${id} not found` });
+    return;
+  }
+
+  if (bodyParsed.data.ratePlanId != null && !(await ratePlanBelongsToOrg(bodyParsed.data.ratePlanId, orgId))) {
+    res.status(400).json({ error: `Rate plan ${bodyParsed.data.ratePlanId} not found` });
     return;
   }
 
@@ -83,7 +106,11 @@ router.delete("/fleet/zones/:id", requireStaff, requireRole("admin", "ops"), asy
   }
   const { id } = parsed.data;
 
-  const [existing] = await db.select().from(zonesTable).where(eq(zonesTable.id, id)).limit(1);
+  const [existing] = await db
+    .select()
+    .from(zonesTable)
+    .where(and(eq(zonesTable.id, id), eq(zonesTable.orgId, req.orgId!)))
+    .limit(1);
   if (!existing) {
     res.status(404).json({ error: `Zone ${id} not found` });
     return;

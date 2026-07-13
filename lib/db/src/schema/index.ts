@@ -19,6 +19,7 @@
 
 export * from "./tripSamples";
 export * from "./businesses";
+export * from "./organizations";
 export * from "./staff";
 export * from "./ratePlans";
 export * from "./vehicles";

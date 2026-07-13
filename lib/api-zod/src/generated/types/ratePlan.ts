@@ -9,5 +9,6 @@ import type { RatePlanInput } from './ratePlanInput';
 
 export type RatePlan = RatePlanInput & {
   id: number;
+  orgId: number;
   createdAt: Date;
 };

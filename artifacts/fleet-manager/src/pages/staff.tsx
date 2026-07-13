@@ -12,12 +12,14 @@ import { Badge } from "@/components/ui/badge";
 import { StaffRole } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getListStaffQueryKey } from "@/hooks/use-fleet";
+import { useOrgContext } from "@/contexts/org-context";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { Redirect } from "wouter";
 
 export default function Staff() {
   const permissions = usePermissions();
+  const { activeOrg, organizations, isHeadOffice } = useOrgContext();
   if (!permissions.isAdmin) {
     return <Redirect to="/dashboard" />;
   }
@@ -36,12 +38,24 @@ export default function Staff() {
     });
   };
 
+  const handleOrgChange = (id: number, orgId: number) => {
+    updateMut.mutate({ id, data: { orgId } }, {
+      onSuccess: () => {
+        toast.success("Staff moved to new organization");
+        queryClient.invalidateQueries({ queryKey: getListStaffQueryKey() });
+      },
+      onError: (err: any) => toast.error(err.message)
+    });
+  };
+
   return (
     <Shell>
       <div className="p-8 max-w-5xl mx-auto space-y-6">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Staff Management</h1>
-          <p className="text-muted-foreground mt-1">Manage platform access and roles.</p>
+          <p className="text-muted-foreground mt-1">
+            Manage platform access and roles{activeOrg ? ` for ${activeOrg.name}` : ""}.
+          </p>
         </div>
 
         <div className="bg-white border rounded-lg shadow-sm overflow-hidden">
@@ -51,14 +65,15 @@ export default function Staff() {
                 <TableHead>Name</TableHead>
                 <TableHead>Email</TableHead>
                 <TableHead>Role</TableHead>
+                {isHeadOffice && <TableHead>Organization</TableHead>}
                 <TableHead>Joined</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {isLoading ? (
-                <TableRow><TableCell colSpan={4} className="text-center py-8">Loading staff...</TableCell></TableRow>
+                <TableRow><TableCell colSpan={isHeadOffice ? 5 : 4} className="text-center py-8">Loading staff...</TableCell></TableRow>
               ) : staff.length === 0 ? (
-                <TableRow><TableCell colSpan={4} className="text-center py-8 text-muted-foreground">No staff found.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={isHeadOffice ? 5 : 4} className="text-center py-8 text-muted-foreground">No staff found.</TableCell></TableRow>
               ) : (
                 staff.map(s => (
                   <TableRow key={s.id}>
@@ -80,6 +95,24 @@ export default function Staff() {
                         </SelectContent>
                       </Select>
                     </TableCell>
+                    {isHeadOffice && (
+                      <TableCell>
+                        <Select
+                          value={String(s.orgId)}
+                          onValueChange={(val) => handleOrgChange(s.id, Number(val))}
+                          disabled={updateMut.isPending}
+                        >
+                          <SelectTrigger className="w-[160px] h-8 text-xs">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {organizations.map((org) => (
+                              <SelectItem key={org.id} value={String(org.id)}>{org.name}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </TableCell>
+                    )}
                     <TableCell className="text-xs text-muted-foreground">
                       {format(new Date(s.createdAt), "MMM d, yyyy")}
                     </TableCell>

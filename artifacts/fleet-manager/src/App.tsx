@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/reac
 import { Toaster } from "@/components/ui/sonner";
 
 import { HomeRedirect, ProtectedRoute, MainRouter } from "./router";
+import { OrgProvider } from "@/contexts/org-context";
 
 const queryClient = new QueryClient();
 
@@ -149,11 +150,13 @@ function ClerkProviderWithRoutes() {
     >
       <QueryClientProvider client={queryClient}>
         <ClerkQueryClientCacheInvalidator />
-        <Switch>
-          <Route path="/sign-in/*?" component={SignInPage} />
-          <Route path="/sign-up/*?" component={SignUpPage} />
-          <Route path="/*" component={MainRouter} />
-        </Switch>
+        <OrgProvider>
+          <Switch>
+            <Route path="/sign-in/*?" component={SignInPage} />
+            <Route path="/sign-up/*?" component={SignUpPage} />
+            <Route path="/*" component={MainRouter} />
+          </Switch>
+        </OrgProvider>
       </QueryClientProvider>
     </ClerkProvider>
   );

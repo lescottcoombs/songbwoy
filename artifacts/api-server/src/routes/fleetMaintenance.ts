@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, desc, sql } from "drizzle-orm";
+import { and, eq, desc, sql } from "drizzle-orm";
 import { db, maintenanceLogsTable, staffTable, vehiclesTable } from "@workspace/db";
 import {
   ListMaintenanceLogsQueryParams,
@@ -20,17 +20,24 @@ router.get("/fleet/maintenance-logs", requireStaff, async (req, res): Promise<vo
     return;
   }
   const { vehicleId, limit } = parsed.data;
+  const orgId = req.orgId!;
 
   const rows = await db
     .select({ log: maintenanceLogsTable, staffName: staffTable.name })
     .from(maintenanceLogsTable)
     .leftJoin(staffTable, eq(maintenanceLogsTable.performedByStaffId, staffTable.id))
-    .where(vehicleId !== undefined ? eq(maintenanceLogsTable.vehicleId, vehicleId) : undefined)
+    .where(
+      and(
+        eq(maintenanceLogsTable.orgId, orgId),
+        vehicleId !== undefined ? eq(maintenanceLogsTable.vehicleId, vehicleId) : undefined,
+      ),
+    )
     .orderBy(desc(maintenanceLogsTable.performedAt))
     .limit(limit);
 
   const data = rows.map(({ log, staffName }) => ({
     id: log.id,
+    orgId: log.orgId,
     vehicleId: log.vehicleId,
     type: log.type as "battery_swap" | "repair" | "inspection" | "other",
     notes: log.notes,
@@ -50,8 +57,13 @@ router.post("/fleet/maintenance-logs", requireStaff, async (req, res): Promise<v
     return;
   }
   const input = parsed.data;
+  const orgId = req.orgId!;
 
-  const [vehicle] = await db.select().from(vehiclesTable).where(eq(vehiclesTable.id, input.vehicleId)).limit(1);
+  const [vehicle] = await db
+    .select()
+    .from(vehiclesTable)
+    .where(and(eq(vehiclesTable.id, input.vehicleId), eq(vehiclesTable.orgId, orgId)))
+    .limit(1);
   if (!vehicle) {
     res.status(400).json({ error: `Vehicle ${input.vehicleId} not found` });
     return;
@@ -64,6 +76,7 @@ router.post("/fleet/maintenance-logs", requireStaff, async (req, res): Promise<v
       type: input.type,
       notes: input.notes ?? null,
       performedByStaffId: req.staff!.id,
+      orgId,
       performedAt: input.performedAt ?? new Date(),
     })
     .returning();
@@ -79,6 +92,7 @@ router.post("/fleet/maintenance-logs", requireStaff, async (req, res): Promise<v
   res.status(201).json(
     CreateMaintenanceLogResponse.parse({
       id: row!.id,
+      orgId: row!.orgId,
       vehicleId: row!.vehicleId,
       type: row!.type,
       notes: row!.notes,
@@ -90,14 +104,15 @@ router.post("/fleet/maintenance-logs", requireStaff, async (req, res): Promise<v
   );
 });
 
-router.get("/fleet/alerts", requireStaff, async (_req, res): Promise<void> => {
-  const vehicles = await db.select().from(vehiclesTable);
+router.get("/fleet/alerts", requireStaff, async (req, res): Promise<void> => {
+  const vehicles = await db.select().from(vehiclesTable).where(eq(vehiclesTable.orgId, req.orgId!));
   const lastServiced = await db
     .select({
       vehicleId: maintenanceLogsTable.vehicleId,
       lastAt: sql<string>`max(${maintenanceLogsTable.performedAt})`,
     })
     .from(maintenanceLogsTable)
+    .where(eq(maintenanceLogsTable.orgId, req.orgId!))
     .groupBy(maintenanceLogsTable.vehicleId);
   const lastServicedMap = new Map(lastServiced.map((r) => [r.vehicleId, new Date(r.lastAt)]));
 

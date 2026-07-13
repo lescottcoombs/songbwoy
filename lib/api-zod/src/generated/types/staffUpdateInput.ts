@@ -8,5 +8,7 @@
 import type { StaffRole } from './staffRole';
 
 export interface StaffUpdateInput {
-  role: StaffRole;
+  role?: StaffRole;
+  /** Reassign this staff member to a different organization. Admin-only, and the target org must be one the caller controls (their own org or a descendant). */
+  orgId?: number;
 }

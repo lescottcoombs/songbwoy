@@ -15,8 +15,11 @@ const DEFAULT_JSON_ACCEPT = "application/json, application/problem+json";
 // Module-level configuration
 // ---------------------------------------------------------------------------
 
+export type OrgIdGetter = () => number | string | null | undefined;
+
 let _baseUrl: string | null = null;
 let _authTokenGetter: AuthTokenGetter | null = null;
+let _orgIdGetter: OrgIdGetter | null = null;
 
 /**
  * Set a base URL that is prepended to every relative request URL
@@ -42,6 +45,19 @@ export function setBaseUrl(url: string | null): void {
  */
 export function setAuthTokenGetter(getter: AuthTokenGetter | null): void {
   _authTokenGetter = getter;
+}
+
+/**
+ * Register a getter that supplies the "active organization" id for
+ * multi-tenant APIs. Before every fetch the getter is invoked; when it
+ * returns a value, an `X-Org-Id` header is attached to the request so the
+ * server scopes/writes data to that organization (used for switching
+ * between orgs in a hierarchy, e.g. head-office rollup views).
+ *
+ * Pass `null` to clear the getter.
+ */
+export function setActiveOrgIdGetter(getter: OrgIdGetter | null): void {
+  _orgIdGetter = getter;
 }
 
 function isRequest(input: RequestInfo | URL): input is Request {
@@ -355,6 +371,13 @@ export async function customFetch<T = unknown>(
     const token = await _authTokenGetter();
     if (token) {
       headers.set("authorization", `Bearer ${token}`);
+    }
+  }
+
+  if (_orgIdGetter && !headers.has("x-org-id")) {
+    const orgId = _orgIdGetter();
+    if (orgId !== null && orgId !== undefined) {
+      headers.set("x-org-id", String(orgId));
     }
   }
 

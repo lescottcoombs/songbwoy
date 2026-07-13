@@ -9,6 +9,7 @@ import type { VehicleInput } from './vehicleInput';
 
 export type Vehicle = VehicleInput & {
   id: number;
+  orgId: number;
   /** IDs of every zone whose boundary currently contains this vehicle's location. */
   withinZoneIds: number[];
   lastPingAt: Date;

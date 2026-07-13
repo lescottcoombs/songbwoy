@@ -9,10 +9,11 @@ const router: IRouter = Router();
 
 const VEHICLE_STATUSES = ["available", "in_ride", "low_battery", "maintenance", "out_of_service"] as const;
 
-router.get("/fleet/summary", requireStaff, async (_req, res): Promise<void> => {
-  const vehicles = await db.select().from(vehiclesTable);
-  const [{ value: zonesCount }] = await db.select({ value: count() }).from(zonesTable);
-  const [{ value: staffCount }] = await db.select({ value: count() }).from(staffTable);
+/** Computes a FleetSummary for a single organization (no cross-org aggregation). */
+export async function computeOrgSummary(orgId: number) {
+  const vehicles = await db.select().from(vehiclesTable).where(eq(vehiclesTable.orgId, orgId));
+  const [{ value: zonesCount }] = await db.select({ value: count() }).from(zonesTable).where(eq(zonesTable.orgId, orgId));
+  const [{ value: staffCount }] = await db.select({ value: count() }).from(staffTable).where(eq(staffTable.orgId, orgId));
 
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
@@ -20,7 +21,7 @@ router.get("/fleet/summary", requireStaff, async (_req, res): Promise<void> => {
   const todaysRides = await db
     .select()
     .from(ridesTable)
-    .where(gte(ridesTable.startedAt, startOfToday));
+    .where(and(eq(ridesTable.orgId, orgId), gte(ridesTable.startedAt, startOfToday)));
 
   const activeRidesCount = vehicles.filter((v) => v.status === "in_ride").length;
   const ridesTodayCount = todaysRides.length;
@@ -40,18 +41,20 @@ router.get("/fleet/summary", requireStaff, async (_req, res): Promise<void> => {
     count: vehicles.filter((v) => v.status === status).length,
   }));
 
-  res.json(
-    GetFleetSummaryResponse.parse({
-      totalVehicles: vehicles.length,
-      vehiclesByStatus,
-      activeRidesCount,
-      ridesTodayCount,
-      revenueTodayTotal,
-      openAlertsCount,
-      zonesCount,
-      staffCount,
-    }),
-  );
+  return {
+    totalVehicles: vehicles.length,
+    vehiclesByStatus,
+    activeRidesCount,
+    ridesTodayCount,
+    revenueTodayTotal,
+    openAlertsCount,
+    zonesCount,
+    staffCount,
+  };
+}
+
+router.get("/fleet/summary", requireStaff, async (req, res): Promise<void> => {
+  res.json(GetFleetSummaryResponse.parse(await computeOrgSummary(req.orgId!)));
 });
 
 export default router;

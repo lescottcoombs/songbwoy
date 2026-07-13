@@ -39,6 +39,9 @@ import type {
   ListVehiclesParams,
   MaintenanceLog,
   MaintenanceLogInput,
+  OrgRollupSummary,
+  Organization,
+  OrganizationInput,
   RatePlan,
   RatePlanInput,
   RatePlanUpdateInput,
@@ -924,6 +927,234 @@ export function useGetFleetSummary<TData = Awaited<ReturnType<typeof getFleetSum
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetFleetSummaryQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListOrganizationsUrl = () => {
+
+
+
+
+  return `/api/fleet/organizations`
+}
+
+/**
+ * Returns the caller's own organization plus every descendant organization beneath it in the hierarchy. Staff in a leaf organization just see their own org; head-office-level staff (an org with children) see their whole subtree.
+ * @summary List organizations visible to the caller
+ */
+export const listOrganizations = async ( options?: RequestInit): Promise<Organization[]> => {
+
+  return customFetch<Organization[]>(getListOrganizationsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListOrganizationsQueryKey = () => {
+    return [
+    `/api/fleet/organizations`
+    ] as const;
+    }
+
+
+export const getListOrganizationsQueryOptions = <TData = Awaited<ReturnType<typeof listOrganizations>>, TError = ErrorType<RoutingError>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listOrganizations>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListOrganizationsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listOrganizations>>> = ({ signal }) => listOrganizations({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listOrganizations>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListOrganizationsQueryResult = NonNullable<Awaited<ReturnType<typeof listOrganizations>>>
+export type ListOrganizationsQueryError = ErrorType<RoutingError>
+
+
+/**
+ * @summary List organizations visible to the caller
+ */
+
+export function useListOrganizations<TData = Awaited<ReturnType<typeof listOrganizations>>, TError = ErrorType<RoutingError>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listOrganizations>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListOrganizationsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateOrganizationUrl = () => {
+
+
+
+
+  return `/api/fleet/organizations`
+}
+
+/**
+ * Admin-only. Creates a new organization under a parent the caller controls (their own org or one of its descendants) -- e.g. a head office admin adding a new country's org.
+ * @summary Create a child organization
+ */
+export const createOrganization = async (organizationInput: OrganizationInput, options?: RequestInit): Promise<Organization> => {
+
+  return customFetch<Organization>(getCreateOrganizationUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(organizationInput)
+  }
+);}
+
+
+
+
+
+export const getCreateOrganizationMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOrganization>>, TError,{data: BodyType<OrganizationInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createOrganization>>, TError,{data: BodyType<OrganizationInput>}, TContext> => {
+
+const mutationKey = ['createOrganization'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createOrganization>>, {data: BodyType<OrganizationInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createOrganization(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateOrganizationMutationResult = NonNullable<Awaited<ReturnType<typeof createOrganization>>>
+    export type CreateOrganizationMutationBody = BodyType<OrganizationInput>
+    export type CreateOrganizationMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Create a child organization
+ */
+export const useCreateOrganization = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOrganization>>, TError,{data: BodyType<OrganizationInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createOrganization>>,
+        TError,
+        {data: BodyType<OrganizationInput>},
+        TContext
+      > => {
+      return useMutation(getCreateOrganizationMutationOptions(options));
+    }
+
+export const getGetOrganizationsRollupSummaryUrl = () => {
+
+
+
+
+  return `/api/fleet/organizations/summary`
+}
+
+/**
+ * Combined fleet summary across the caller's organization and every descendant, plus a per-organization breakdown. Only available to head-office-level staff (an org with at least one child).
+ * @summary Head-office rollup summary across all descendant organizations
+ */
+export const getOrganizationsRollupSummary = async ( options?: RequestInit): Promise<OrgRollupSummary> => {
+
+  return customFetch<OrgRollupSummary>(getGetOrganizationsRollupSummaryUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOrganizationsRollupSummaryQueryKey = () => {
+    return [
+    `/api/fleet/organizations/summary`
+    ] as const;
+    }
+
+
+export const getGetOrganizationsRollupSummaryQueryOptions = <TData = Awaited<ReturnType<typeof getOrganizationsRollupSummary>>, TError = ErrorType<RoutingError>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsRollupSummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOrganizationsRollupSummaryQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOrganizationsRollupSummary>>> = ({ signal }) => getOrganizationsRollupSummary({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsRollupSummary>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetOrganizationsRollupSummaryQueryResult = NonNullable<Awaited<ReturnType<typeof getOrganizationsRollupSummary>>>
+export type GetOrganizationsRollupSummaryQueryError = ErrorType<RoutingError>
+
+
+/**
+ * @summary Head-office rollup summary across all descendant organizations
+ */
+
+export function useGetOrganizationsRollupSummary<TData = Awaited<ReturnType<typeof getOrganizationsRollupSummary>>, TError = ErrorType<RoutingError>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getOrganizationsRollupSummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetOrganizationsRollupSummaryQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

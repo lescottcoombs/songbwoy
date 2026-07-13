@@ -527,6 +527,82 @@ export const GetFleetSummaryResponse = zod.object({
 
 
 /**
+ * Returns the caller's own organization plus every descendant organization beneath it in the hierarchy. Staff in a leaf organization just see their own org; head-office-level staff (an org with children) see their whole subtree.
+ * @summary List organizations visible to the caller
+ */
+export const ListOrganizationsResponseItem = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "slug": zod.string(),
+  "parentOrgId": zod.number().nullable().describe('Null for a root (head office) organization.'),
+  "createdAt": zod.coerce.date()
+})
+export const ListOrganizationsResponse = zod.array(ListOrganizationsResponseItem)
+
+
+/**
+ * Admin-only. Creates a new organization under a parent the caller controls (their own org or one of its descendants) -- e.g. a head office admin adding a new country's org.
+ * @summary Create a child organization
+ */
+
+
+
+export const createOrganizationBodySlugRegExp = new RegExp('^[a-z0-9]+(-[a-z0-9]+)*$');
+
+
+export const CreateOrganizationBody = zod.object({
+  "name": zod.string().min(1),
+  "slug": zod.string().min(1).regex(createOrganizationBodySlugRegExp),
+  "parentOrgId": zod.number().describe('Organization this one is nested under. Must be an organization the caller controls (their own org, or one of its descendants).\n')
+})
+
+export const CreateOrganizationResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "slug": zod.string(),
+  "parentOrgId": zod.number().nullable().describe('Null for a root (head office) organization.'),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * Combined fleet summary across the caller's organization and every descendant, plus a per-organization breakdown. Only available to head-office-level staff (an org with at least one child).
+ * @summary Head-office rollup summary across all descendant organizations
+ */
+export const GetOrganizationsRollupSummaryResponse = zod.object({
+  "combined": zod.object({
+  "totalVehicles": zod.number(),
+  "vehiclesByStatus": zod.array(zod.object({
+  "status": zod.enum(['available', 'in_ride', 'low_battery', 'maintenance', 'out_of_service']),
+  "count": zod.number()
+})),
+  "activeRidesCount": zod.number(),
+  "ridesTodayCount": zod.number(),
+  "revenueTodayTotal": zod.number(),
+  "openAlertsCount": zod.number(),
+  "zonesCount": zod.number(),
+  "staffCount": zod.number()
+}),
+  "byOrg": zod.array(zod.object({
+  "totalVehicles": zod.number(),
+  "vehiclesByStatus": zod.array(zod.object({
+  "status": zod.enum(['available', 'in_ride', 'low_battery', 'maintenance', 'out_of_service']),
+  "count": zod.number()
+})),
+  "activeRidesCount": zod.number(),
+  "ridesTodayCount": zod.number(),
+  "revenueTodayTotal": zod.number(),
+  "openAlertsCount": zod.number(),
+  "zonesCount": zod.number(),
+  "staffCount": zod.number()
+}).and(zod.object({
+  "orgId": zod.number(),
+  "orgName": zod.string()
+})))
+})
+
+
+/**
  * Returns the staff record for the currently signed-in Clerk user, creating one on first sign-in. The very first staff account ever created becomes "admin"; every later account defaults to "ops" until an admin changes it.
  * @summary Get (and auto-provision) the current signed-in staff record
  */
@@ -535,6 +611,8 @@ export const GetCurrentStaffResponse = zod.object({
   "name": zod.string(),
   "email": zod.string().nullable(),
   "role": zod.enum(['admin', 'ops', 'mechanic']),
+  "orgId": zod.number(),
+  "orgName": zod.string(),
   "createdAt": zod.coerce.date()
 })
 
@@ -548,6 +626,8 @@ export const ListStaffResponseItem = zod.object({
   "name": zod.string(),
   "email": zod.string().nullable(),
   "role": zod.enum(['admin', 'ops', 'mechanic']),
+  "orgId": zod.number(),
+  "orgName": zod.string(),
   "createdAt": zod.coerce.date()
 })
 export const ListStaffResponse = zod.array(ListStaffResponseItem)
@@ -562,7 +642,8 @@ export const UpdateStaffParams = zod.object({
 })
 
 export const UpdateStaffBody = zod.object({
-  "role": zod.enum(['admin', 'ops', 'mechanic'])
+  "role": zod.enum(['admin', 'ops', 'mechanic']).optional(),
+  "orgId": zod.number().optional().describe('Reassign this staff member to a different organization. Admin-only, and the target org must be one the caller controls (their own org or a descendant).\n')
 })
 
 export const UpdateStaffResponse = zod.object({
@@ -570,6 +651,8 @@ export const UpdateStaffResponse = zod.object({
   "name": zod.string(),
   "email": zod.string().nullable(),
   "role": zod.enum(['admin', 'ops', 'mechanic']),
+  "orgId": zod.number(),
+  "orgName": zod.string(),
   "createdAt": zod.coerce.date()
 })
 
@@ -605,6 +688,7 @@ export const ListVehiclesResponseItem = zod.object({
   "ratePlanId": zod.number().nullish()
 }).and(zod.object({
   "id": zod.number(),
+  "orgId": zod.number(),
   "withinZoneIds": zod.array(zod.number()).describe('IDs of every zone whose boundary currently contains this vehicle\'s location.'),
   "lastPingAt": zod.coerce.date(),
   "createdAt": zod.coerce.date(),
@@ -660,6 +744,7 @@ export const CreateVehicleResponse = zod.object({
   "ratePlanId": zod.number().nullish()
 }).and(zod.object({
   "id": zod.number(),
+  "orgId": zod.number(),
   "withinZoneIds": zod.array(zod.number()).describe('IDs of every zone whose boundary currently contains this vehicle\'s location.'),
   "lastPingAt": zod.coerce.date(),
   "createdAt": zod.coerce.date(),
@@ -719,6 +804,7 @@ export const UpdateVehicleResponse = zod.object({
   "ratePlanId": zod.number().nullish()
 }).and(zod.object({
   "id": zod.number(),
+  "orgId": zod.number(),
   "withinZoneIds": zod.array(zod.number()).describe('IDs of every zone whose boundary currently contains this vehicle\'s location.'),
   "lastPingAt": zod.coerce.date(),
   "createdAt": zod.coerce.date(),
@@ -760,6 +846,7 @@ export const ListZonesResponseItem = zod.object({
   "ratePlanId": zod.number().nullish()
 }).and(zod.object({
   "id": zod.number(),
+  "orgId": zod.number(),
   "createdAt": zod.coerce.date()
 }))
 export const ListZonesResponse = zod.array(ListZonesResponseItem)
@@ -810,6 +897,7 @@ export const CreateZoneResponse = zod.object({
   "ratePlanId": zod.number().nullish()
 }).and(zod.object({
   "id": zod.number(),
+  "orgId": zod.number(),
   "createdAt": zod.coerce.date()
 }))
 
@@ -863,6 +951,7 @@ export const UpdateZoneResponse = zod.object({
   "ratePlanId": zod.number().nullish()
 }).and(zod.object({
   "id": zod.number(),
+  "orgId": zod.number(),
   "createdAt": zod.coerce.date()
 }))
 
@@ -899,6 +988,7 @@ export const ListRatePlansResponseItem = zod.object({
   "isActive": zod.boolean()
 }).and(zod.object({
   "id": zod.number(),
+  "orgId": zod.number(),
   "createdAt": zod.coerce.date()
 }))
 export const ListRatePlansResponse = zod.array(ListRatePlansResponseItem)
@@ -946,6 +1036,7 @@ export const CreateRatePlanResponse = zod.object({
   "isActive": zod.boolean()
 }).and(zod.object({
   "id": zod.number(),
+  "orgId": zod.number(),
   "createdAt": zod.coerce.date()
 }))
 
@@ -996,6 +1087,7 @@ export const UpdateRatePlanResponse = zod.object({
   "isActive": zod.boolean()
 }).and(zod.object({
   "id": zod.number(),
+  "orgId": zod.number(),
   "createdAt": zod.coerce.date()
 }))
 
@@ -1031,6 +1123,7 @@ export const ListMaintenanceLogsResponseItem = zod.object({
   "performedAt": zod.coerce.date().optional()
 }).and(zod.object({
   "id": zod.number(),
+  "orgId": zod.number(),
   "performedByStaffId": zod.number().nullable(),
   "performedByStaffName": zod.string().nullable(),
   "createdAt": zod.coerce.date()
@@ -1056,6 +1149,7 @@ export const CreateMaintenanceLogResponse = zod.object({
   "performedAt": zod.coerce.date().optional()
 }).and(zod.object({
   "id": zod.number(),
+  "orgId": zod.number(),
   "performedByStaffId": zod.number().nullable(),
   "performedByStaffName": zod.string().nullable(),
   "createdAt": zod.coerce.date()
@@ -1093,6 +1187,7 @@ export const ListRidesQueryParams = zod.object({
 
 export const ListRidesResponseItem = zod.object({
   "id": zod.number(),
+  "orgId": zod.number(),
   "vehicleId": zod.number(),
   "vehicleCode": zod.string(),
   "riderName": zod.string(),
@@ -1133,6 +1228,7 @@ export const CreateRideBody = zod.object({
 
 export const CreateRideResponse = zod.object({
   "id": zod.number(),
+  "orgId": zod.number(),
   "vehicleId": zod.number(),
   "vehicleCode": zod.string(),
   "riderName": zod.string(),
@@ -1180,6 +1276,7 @@ export const UpdateRideBody = zod.object({
 
 export const UpdateRideResponse = zod.object({
   "id": zod.number(),
+  "orgId": zod.number(),
   "vehicleId": zod.number(),
   "vehicleCode": zod.string(),
   "riderName": zod.string(),

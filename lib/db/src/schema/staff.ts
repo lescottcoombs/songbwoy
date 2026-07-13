@@ -1,6 +1,7 @@
-import { pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, integer, timestamp } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
+import { organizationsTable } from "./organizations";
 
 // Fleet-manager staff accounts, keyed by Clerk user id. Kept separate from
 // Clerk's own user store because role-gated permissions (admin/ops/mechanic)
@@ -11,6 +12,9 @@ export const staffTable = pgTable("fleet_staff", {
   name: text("name").notNull(),
   email: text("email"),
   role: text("role").notNull().default("ops"), // "admin" | "ops" | "mechanic"
+  orgId: integer("org_id")
+    .notNull()
+    .references(() => organizationsTable.id),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

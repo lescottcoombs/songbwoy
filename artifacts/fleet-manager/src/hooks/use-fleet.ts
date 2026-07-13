@@ -1,4 +1,7 @@
 import { 
+  useListOrganizations,
+  useCreateOrganization,
+  useGetOrganizationsRollupSummary,
   useGetFleetSummary, 
   useGetCurrentStaff, 
   useListStaff, 
@@ -21,6 +24,8 @@ import {
   useListRides, 
   useCreateRide, 
   useUpdateRide,
+  getListOrganizationsQueryKey,
+  getGetOrganizationsRollupSummaryQueryKey,
   getGetFleetSummaryQueryKey,
   getGetCurrentStaffQueryKey,
   getListStaffQueryKey,
@@ -35,6 +40,9 @@ import { useQueryClient } from "@tanstack/react-query";
 
 // Export standard hooks
 export {
+  useListOrganizations,
+  useCreateOrganization,
+  useGetOrganizationsRollupSummary,
   useGetFleetSummary, 
   useGetCurrentStaff, 
   useListStaff, 
@@ -58,6 +66,8 @@ export {
   useCreateRide, 
   useUpdateRide,
   
+  getListOrganizationsQueryKey,
+  getGetOrganizationsRollupSummaryQueryKey,
   getGetFleetSummaryQueryKey,
   getGetCurrentStaffQueryKey,
   getListStaffQueryKey,
@@ -88,5 +98,7 @@ export function usePermissions() {
     canManageRides: role === 'admin' || role === 'ops',
     // Mechanics can update vehicles (status/battery/etc) but not create/delete
     canUpdateVehicleState: role === 'admin' || role === 'ops' || role === 'mechanic',
+    // Only admins can create sub-organizations or move staff between orgs
+    canManageOrganizations: role === 'admin',
   };
 }

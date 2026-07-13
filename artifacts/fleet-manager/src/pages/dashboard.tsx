@@ -1,4 +1,5 @@
 import { useGetFleetSummary, useListAlerts } from "@/hooks/use-fleet";
+import { useOrgContext } from "@/contexts/org-context";
 import { Shell } from "@/components/shared/shell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -43,6 +44,7 @@ function StatCard({
 export default function Dashboard() {
   const { data: summary, isLoading: isLoadingSummary } = useGetFleetSummary();
   const { data: alerts, isLoading: isLoadingAlerts } = useListAlerts();
+  const { activeOrg, isHeadOffice } = useOrgContext();
 
   const activeAlerts = alerts?.filter(a => a.severity === 'critical') || [];
 
@@ -52,7 +54,14 @@ export default function Dashboard() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-bold tracking-tight">Fleet Overview</h1>
-            <p className="text-muted-foreground mt-1">Live status of the Kingstown network.</p>
+            <p className="text-muted-foreground mt-1">
+              {activeOrg ? `Live status of ${activeOrg.name}.` : "Live status of the network."}
+              {isHeadOffice && (
+                <Link href="/organizations" className="text-primary font-medium hover:underline ml-1">
+                  View combined rollup across all orgs &rarr;
+                </Link>
+              )}
+            </p>
           </div>
           <div className="text-sm text-muted-foreground flex items-center gap-2">
             <Clock size={14} />

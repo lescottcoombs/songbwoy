@@ -3,6 +3,7 @@ import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { vehiclesTable } from "./vehicles";
 import { staffTable } from "./staff";
+import { organizationsTable } from "./organizations";
 
 export const maintenanceLogsTable = pgTable("fleet_maintenance_logs", {
   id: serial("id").primaryKey(),
@@ -12,6 +13,9 @@ export const maintenanceLogsTable = pgTable("fleet_maintenance_logs", {
   type: text("type").notNull(), // battery_swap | repair | inspection | other
   notes: text("notes"),
   performedByStaffId: integer("performed_by_staff_id").references(() => staffTable.id),
+  orgId: integer("org_id")
+    .notNull()
+    .references(() => organizationsTable.id),
   performedAt: timestamp("performed_at", { withTimezone: true }).notNull().defaultNow(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

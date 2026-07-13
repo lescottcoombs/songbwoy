@@ -14,6 +14,8 @@ tags:
     description: Offline OpenStreetMap-based distance and duration matrix
   - name: businesses
     description: Merchant/business directory across all covered Caribbean territories
+  - name: fleet-organizations
+    description: Multi-tenant organization hierarchy (head office and regional orgs)
   - name: fleet-staff
     description: Fleet manager staff accounts and roles
   - name: fleet-vehicles
@@ -342,6 +344,96 @@ paths:
                 $ref: "#/components/schemas/FleetSummary"
         "401":
           description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/organizations:
+    get:
+      operationId: listOrganizations
+      tags: [fleet-organizations]
+      summary: List organizations visible to the caller
+      description: >
+        Returns the caller's own organization plus every descendant organization beneath it in
+        the hierarchy. Staff in a leaf organization just see their own org; head-office-level
+        staff (an org with children) see their whole subtree.
+      responses:
+        "200":
+          description: Visible organizations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Organization"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+    post:
+      operationId: createOrganization
+      tags: [fleet-organizations]
+      summary: Create a child organization
+      description: >
+        Admin-only. Creates a new organization under a parent the caller controls (their own org
+        or one of its descendants) -- e.g. a head office admin adding a new country's org.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrganizationInput"
+      responses:
+        "201":
+          description: Organization created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Organization"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "403":
+          description: Not an admin, or parent org is outside the caller's reach
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/organizations/summary:
+    get:
+      operationId: getOrganizationsRollupSummary
+      tags: [fleet-organizations]
+      summary: Head-office rollup summary across all descendant organizations
+      description: >
+        Combined fleet summary across the caller's organization and every descendant, plus a
+        per-organization breakdown. Only available to head-office-level staff (an org with at
+        least one child).
+      responses:
+        "200":
+          description: Rollup summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrgRollupSummary"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "403":
+          description: Caller's organization has no descendants to roll up
           content:
             application/json:
               schema:
@@ -1415,6 +1507,38 @@ components:
     StaffRole:
       type: string
       enum: [admin, ops, mechanic]
+    Organization:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        slug:
+          type: string
+        parentOrgId:
+          description: Null for a root (head office) organization.
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, name, slug, parentOrgId, createdAt]
+    OrganizationInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        slug:
+          type: string
+          minLength: 1
+          pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+        parentOrgId:
+          description: >
+            Organization this one is nested under. Must be an organization the caller controls
+            (their own org, or one of its descendants).
+          type: integer
+      required: [name, slug, parentOrgId]
     Staff:
       type: object
       properties:
@@ -1426,16 +1550,24 @@ components:
           type: ["string", "null"]
         role:
           $ref: "#/components/schemas/StaffRole"
+        orgId:
+          type: integer
+        orgName:
+          type: string
         createdAt:
           type: string
           format: date-time
-      required: [id, name, email, role, createdAt]
+      required: [id, name, email, role, orgId, orgName, createdAt]
     StaffUpdateInput:
       type: object
       properties:
         role:
           $ref: "#/components/schemas/StaffRole"
-      required: [role]
+        orgId:
+          description: >
+            Reassign this staff member to a different organization. Admin-only, and the target
+            org must be one the caller controls (their own org or a descendant).
+          type: integer
     VehicleStatus:
       type: string
       enum: [available, in_ride, low_battery, maintenance, out_of_service]
@@ -1508,6 +1640,8 @@ components:
           properties:
             id:
               type: integer
+            orgId:
+              type: integer
             withinZoneIds:
               description: IDs of every zone whose boundary currently contains this vehicle's location.
               type: array
@@ -1522,7 +1656,7 @@ components:
             updatedAt:
               type: string
               format: date-time
-          required: [id, withinZoneIds, lastPingAt, createdAt, updatedAt]
+          required: [id, orgId, withinZoneIds, lastPingAt, createdAt, updatedAt]
     ZoneType:
       type: string
       enum: [operating_area, parking_hub, no_ride, no_parking]
@@ -1565,10 +1699,12 @@ components:
           properties:
             id:
               type: integer
+            orgId:
+              type: integer
             createdAt:
               type: string
               format: date-time
-          required: [id, createdAt]
+          required: [id, orgId, createdAt]
     RatePlanInput:
       type: object
       properties:
@@ -1617,10 +1753,12 @@ components:
           properties:
             id:
               type: integer
+            orgId:
+              type: integer
             createdAt:
               type: string
               format: date-time
-          required: [id, createdAt]
+          required: [id, orgId, createdAt]
     MaintenanceType:
       type: string
       enum: [battery_swap, repair, inspection, other]
@@ -1644,6 +1782,8 @@ components:
           properties:
             id:
               type: integer
+            orgId:
+              type: integer
             performedByStaffId:
               type: ["integer", "null"]
             performedByStaffName:
@@ -1651,7 +1791,7 @@ components:
             createdAt:
               type: string
               format: date-time
-          required: [id, performedByStaffId, performedByStaffName, createdAt]
+          required: [id, orgId, performedByStaffId, performedByStaffName, createdAt]
     AlertSeverity:
       type: string
       enum: [warning, critical]
@@ -1723,6 +1863,8 @@ components:
       properties:
         id:
           type: integer
+        orgId:
+          type: integer
         vehicleId:
           type: integer
         vehicleCode:
@@ -1752,7 +1894,7 @@ components:
         fare:
           type: ["number", "null"]
       required:
-        [id, vehicleId, vehicleCode, riderName, status, startLat, startLng, endLat, endLng,
+        [id, orgId, vehicleId, vehicleCode, riderName, status, startLat, startLng, endLat, endLng,
          startedAt, endedAt, distanceMeters, durationSeconds, fare]
     VehicleStatusCount:
       type: object
@@ -1786,4 +1928,24 @@ components:
       required:
         [totalVehicles, vehiclesByStatus, activeRidesCount, ridesTodayCount, revenueTodayTotal,
          openAlertsCount, zonesCount, staffCount]
+    OrgFleetSummary:
+      allOf:
+        - $ref: "#/components/schemas/FleetSummary"
+        - type: object
+          properties:
+            orgId:
+              type: integer
+            orgName:
+              type: string
+          required: [orgId, orgName]
+    OrgRollupSummary:
+      type: object
+      properties:
+        combined:
+          $ref: "#/components/schemas/FleetSummary"
+        byOrg:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrgFleetSummary"
+      required: [combined, byOrg]
 

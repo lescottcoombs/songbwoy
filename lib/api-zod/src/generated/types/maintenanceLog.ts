@@ -9,6 +9,7 @@ import type { MaintenanceLogInput } from './maintenanceLogInput';
 
 export type MaintenanceLog = MaintenanceLogInput & ({
   id: number;
+  orgId: number;
   /** @nullable */
   performedByStaffId: number | null;
   /** @nullable */

@@ -9,6 +9,7 @@ import type { RideStatus } from './rideStatus';
 
 export interface Ride {
   id: number;
+  orgId: number;
   vehicleId: number;
   vehicleCode: string;
   riderName: string;
