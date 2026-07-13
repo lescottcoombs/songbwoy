@@ -16,6 +16,7 @@ import {
 import { requireStaff, requireRole } from "../middlewares/fleetAuth";
 import { isPointInPolygon } from "../lib/fleet";
 import { validateVehicleAttributes } from "../lib/vehicleAttributes";
+import { notifyPartner } from "./fleetPartnerPortal";
 
 const router: IRouter = Router();
 
@@ -379,6 +380,23 @@ router.patch("/fleet/vehicles/:id", requireStaff, async (req, res): Promise<void
     })
     .where(eq(vehiclesTable.id, id))
     .returning();
+
+  if (existing.ownership === "partner" && existing.partnerId) {
+    const changedFields = (Object.keys(updates) as Array<keyof typeof updates>).filter((key) => {
+      const nextValue = updates[key];
+      const existingValue = (existing as Record<string, unknown>)[key];
+      return nextValue !== existingValue && !(nextValue == null && existingValue == null);
+    });
+    if (changedFields.length > 0) {
+      await notifyPartner(existing.partnerId, orgId, {
+        type: "listing_edited_by_staff",
+        severity: "info",
+        title: `Staff updated ${existing.code}'s listing`,
+        message: `Staff changed: ${changedFields.join(", ")}.`,
+        vehicleId: existing.id,
+      });
+    }
+  }
 
   const withinZoneIds = await computeWithinZoneIds(orgId, row!.lat, row!.lng);
   res.json(UpdateVehicleResponse.parse(serializeVehicle(row!, withinZoneIds)));

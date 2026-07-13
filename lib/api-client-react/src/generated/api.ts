@@ -46,6 +46,8 @@ import type {
   ListBookingsParams,
   ListBusinessesParams,
   ListMaintenanceLogsParams,
+  ListPartnerApplicationsParams,
+  ListPartnerNotificationsResult,
   ListRiderVehiclesParams,
   ListRidesParams,
   ListTripSamplesParams,
@@ -53,6 +55,7 @@ import type {
   MaintenanceLog,
   MaintenanceLogInput,
   MarkAllBillingNotificationsReadResult,
+  MarkAllPartnerNotificationsReadResult,
   MyRentals,
   OrgRollupSummary,
   OrgSubscription,
@@ -60,7 +63,10 @@ import type {
   Organization,
   OrganizationInput,
   Partner,
+  PartnerApplication,
+  PartnerApplicationInput,
   PartnerInput,
+  PartnerNotification,
   PartnerPortalIdentity,
   PartnerPortalVehicleUpdateInput,
   PartnerUpdateInput,
@@ -69,6 +75,7 @@ import type {
   RatePlan,
   RatePlanInput,
   RatePlanUpdateInput,
+  RejectPartnerApplicationInput,
   Ride,
   RideInput,
   RideUpdateInput,
@@ -3440,6 +3447,305 @@ export const useRevokePartnerUser = <TError = ErrorType<RoutingError>,
       return useMutation(getRevokePartnerUserMutationOptions(options));
     }
 
+export const getSubmitPartnerApplicationUrl = () => {
+
+
+
+
+  return `/api/partner-applications`
+}
+
+/**
+ * Unauthenticated -- anyone can apply from the partner-portal marketing site. Staff review the resulting row under /fleet/partner-applications and approve or reject it; approval is what actually creates the fleet_partners company record and its first portal invite.
+ * @summary Submit a public application to become a fleet partner
+ */
+export const submitPartnerApplication = async (partnerApplicationInput: PartnerApplicationInput, options?: RequestInit): Promise<PartnerApplication> => {
+
+  return customFetch<PartnerApplication>(getSubmitPartnerApplicationUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(partnerApplicationInput)
+  }
+);}
+
+
+
+
+
+export const getSubmitPartnerApplicationMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitPartnerApplication>>, TError,{data: BodyType<PartnerApplicationInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof submitPartnerApplication>>, TError,{data: BodyType<PartnerApplicationInput>}, TContext> => {
+
+const mutationKey = ['submitPartnerApplication'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitPartnerApplication>>, {data: BodyType<PartnerApplicationInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  submitPartnerApplication(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SubmitPartnerApplicationMutationResult = NonNullable<Awaited<ReturnType<typeof submitPartnerApplication>>>
+    export type SubmitPartnerApplicationMutationBody = BodyType<PartnerApplicationInput>
+    export type SubmitPartnerApplicationMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Submit a public application to become a fleet partner
+ */
+export const useSubmitPartnerApplication = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitPartnerApplication>>, TError,{data: BodyType<PartnerApplicationInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof submitPartnerApplication>>,
+        TError,
+        {data: BodyType<PartnerApplicationInput>},
+        TContext
+      > => {
+      return useMutation(getSubmitPartnerApplicationMutationOptions(options));
+    }
+
+export const getListPartnerApplicationsUrl = (params?: ListPartnerApplicationsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/fleet/partner-applications?${stringifiedParams}` : `/api/fleet/partner-applications`
+}
+
+/**
+ * @summary List partner applications for staff review
+ */
+export const listPartnerApplications = async (params?: ListPartnerApplicationsParams, options?: RequestInit): Promise<PartnerApplication[]> => {
+
+  return customFetch<PartnerApplication[]>(getListPartnerApplicationsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListPartnerApplicationsQueryKey = (params?: ListPartnerApplicationsParams,) => {
+    return [
+    `/api/fleet/partner-applications`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListPartnerApplicationsQueryOptions = <TData = Awaited<ReturnType<typeof listPartnerApplications>>, TError = ErrorType<RoutingError>>(params?: ListPartnerApplicationsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listPartnerApplications>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPartnerApplicationsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPartnerApplications>>> = ({ signal }) => listPartnerApplications(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPartnerApplications>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListPartnerApplicationsQueryResult = NonNullable<Awaited<ReturnType<typeof listPartnerApplications>>>
+export type ListPartnerApplicationsQueryError = ErrorType<RoutingError>
+
+
+/**
+ * @summary List partner applications for staff review
+ */
+
+export function useListPartnerApplications<TData = Awaited<ReturnType<typeof listPartnerApplications>>, TError = ErrorType<RoutingError>>(
+ params?: ListPartnerApplicationsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listPartnerApplications>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListPartnerApplicationsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getApprovePartnerApplicationUrl = (id: number,) => {
+
+
+
+
+  return `/api/fleet/partner-applications/${id}/approve`
+}
+
+/**
+ * @summary Approve an application -- creates the partner company and its first portal invite
+ */
+export const approvePartnerApplication = async (id: number, options?: RequestInit): Promise<PartnerApplication> => {
+
+  return customFetch<PartnerApplication>(getApprovePartnerApplicationUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getApprovePartnerApplicationMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approvePartnerApplication>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof approvePartnerApplication>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['approvePartnerApplication'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof approvePartnerApplication>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  approvePartnerApplication(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ApprovePartnerApplicationMutationResult = NonNullable<Awaited<ReturnType<typeof approvePartnerApplication>>>
+
+    export type ApprovePartnerApplicationMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Approve an application -- creates the partner company and its first portal invite
+ */
+export const useApprovePartnerApplication = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approvePartnerApplication>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof approvePartnerApplication>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getApprovePartnerApplicationMutationOptions(options));
+    }
+
+export const getRejectPartnerApplicationUrl = (id: number,) => {
+
+
+
+
+  return `/api/fleet/partner-applications/${id}/reject`
+}
+
+/**
+ * @summary Reject an application
+ */
+export const rejectPartnerApplication = async (id: number,
+    rejectPartnerApplicationInput?: RejectPartnerApplicationInput, options?: RequestInit): Promise<PartnerApplication> => {
+
+  return customFetch<PartnerApplication>(getRejectPartnerApplicationUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(rejectPartnerApplicationInput)
+  }
+);}
+
+
+
+
+
+export const getRejectPartnerApplicationMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rejectPartnerApplication>>, TError,{id: number;data?: BodyType<RejectPartnerApplicationInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof rejectPartnerApplication>>, TError,{id: number;data?: BodyType<RejectPartnerApplicationInput>}, TContext> => {
+
+const mutationKey = ['rejectPartnerApplication'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof rejectPartnerApplication>>, {id: number;data?: BodyType<RejectPartnerApplicationInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  rejectPartnerApplication(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RejectPartnerApplicationMutationResult = NonNullable<Awaited<ReturnType<typeof rejectPartnerApplication>>>
+    export type RejectPartnerApplicationMutationBody = BodyType<RejectPartnerApplicationInput> | undefined
+    export type RejectPartnerApplicationMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Reject an application
+ */
+export const useRejectPartnerApplication = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rejectPartnerApplication>>, TError,{id: number;data?: BodyType<RejectPartnerApplicationInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof rejectPartnerApplication>>,
+        TError,
+        {id: number;data?: BodyType<RejectPartnerApplicationInput>},
+        TContext
+      > => {
+      return useMutation(getRejectPartnerApplicationMutationOptions(options));
+    }
+
 export const getGetPartnerPortalMeUrl = () => {
 
 
@@ -3665,6 +3971,226 @@ export const useUpdatePartnerPortalVehicle = <TError = ErrorType<RoutingError>,
         TContext
       > => {
       return useMutation(getUpdatePartnerPortalVehicleMutationOptions(options));
+    }
+
+export const getListPartnerPortalNotificationsUrl = () => {
+
+
+
+
+  return `/api/fleet/partner-portal/notifications`
+}
+
+/**
+ * Most-recent-first. Fed by booking activity (new booking = prepare for pickup, cancellations), a periodic sweep (return due soon/overdue, low battery), and staff edits to the partner's own vehicle listings.
+ * @summary List the signed-in partner's in-app alerts
+ */
+export const listPartnerPortalNotifications = async ( options?: RequestInit): Promise<ListPartnerNotificationsResult> => {
+
+  return customFetch<ListPartnerNotificationsResult>(getListPartnerPortalNotificationsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListPartnerPortalNotificationsQueryKey = () => {
+    return [
+    `/api/fleet/partner-portal/notifications`
+    ] as const;
+    }
+
+
+export const getListPartnerPortalNotificationsQueryOptions = <TData = Awaited<ReturnType<typeof listPartnerPortalNotifications>>, TError = ErrorType<RoutingError>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listPartnerPortalNotifications>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPartnerPortalNotificationsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPartnerPortalNotifications>>> = ({ signal }) => listPartnerPortalNotifications({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPartnerPortalNotifications>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListPartnerPortalNotificationsQueryResult = NonNullable<Awaited<ReturnType<typeof listPartnerPortalNotifications>>>
+export type ListPartnerPortalNotificationsQueryError = ErrorType<RoutingError>
+
+
+/**
+ * @summary List the signed-in partner's in-app alerts
+ */
+
+export function useListPartnerPortalNotifications<TData = Awaited<ReturnType<typeof listPartnerPortalNotifications>>, TError = ErrorType<RoutingError>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listPartnerPortalNotifications>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListPartnerPortalNotificationsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getMarkPartnerNotificationReadUrl = (notificationId: number,) => {
+
+
+
+
+  return `/api/fleet/partner-portal/notifications/${notificationId}/read`
+}
+
+/**
+ * @summary Mark one partner notification as read
+ */
+export const markPartnerNotificationRead = async (notificationId: number, options?: RequestInit): Promise<PartnerNotification> => {
+
+  return customFetch<PartnerNotification>(getMarkPartnerNotificationReadUrl(notificationId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getMarkPartnerNotificationReadMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markPartnerNotificationRead>>, TError,{notificationId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof markPartnerNotificationRead>>, TError,{notificationId: number}, TContext> => {
+
+const mutationKey = ['markPartnerNotificationRead'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markPartnerNotificationRead>>, {notificationId: number}> = (props) => {
+          const {notificationId} = props ?? {};
+
+          return  markPartnerNotificationRead(notificationId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarkPartnerNotificationReadMutationResult = NonNullable<Awaited<ReturnType<typeof markPartnerNotificationRead>>>
+
+    export type MarkPartnerNotificationReadMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Mark one partner notification as read
+ */
+export const useMarkPartnerNotificationRead = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markPartnerNotificationRead>>, TError,{notificationId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof markPartnerNotificationRead>>,
+        TError,
+        {notificationId: number},
+        TContext
+      > => {
+      return useMutation(getMarkPartnerNotificationReadMutationOptions(options));
+    }
+
+export const getMarkAllPartnerNotificationsReadUrl = () => {
+
+
+
+
+  return `/api/fleet/partner-portal/notifications/read-all`
+}
+
+/**
+ * @summary Mark every one of the signed-in partner's unread notifications as read
+ */
+export const markAllPartnerNotificationsRead = async ( options?: RequestInit): Promise<MarkAllPartnerNotificationsReadResult> => {
+
+  return customFetch<MarkAllPartnerNotificationsReadResult>(getMarkAllPartnerNotificationsReadUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getMarkAllPartnerNotificationsReadMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markAllPartnerNotificationsRead>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof markAllPartnerNotificationsRead>>, TError,void, TContext> => {
+
+const mutationKey = ['markAllPartnerNotificationsRead'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markAllPartnerNotificationsRead>>, void> = () => {
+
+
+          return  markAllPartnerNotificationsRead(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarkAllPartnerNotificationsReadMutationResult = NonNullable<Awaited<ReturnType<typeof markAllPartnerNotificationsRead>>>
+
+    export type MarkAllPartnerNotificationsReadMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Mark every one of the signed-in partner's unread notifications as read
+ */
+export const useMarkAllPartnerNotificationsRead = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markAllPartnerNotificationsRead>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof markAllPartnerNotificationsRead>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getMarkAllPartnerNotificationsReadMutationOptions(options));
     }
 
 export const getListBookingsUrl = (params?: ListBookingsParams,) => {

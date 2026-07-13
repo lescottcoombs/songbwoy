@@ -157,12 +157,20 @@ export function Shell({ children }: { children: React.ReactNode }) {
             isActive={location.startsWith("/zones")} 
           />
           {(staff?.role === 'admin' || staff?.role === 'ops') && (
-            <SidebarItem
-              icon={<Handshake size={18} />}
-              label="Partners"
-              href="/partners"
-              isActive={location.startsWith("/partners")}
-            />
+            <>
+              <SidebarItem
+                icon={<Handshake size={18} />}
+                label="Partners"
+                href="/partners"
+                isActive={location === "/partners"}
+              />
+              <SidebarItem
+                icon={<Handshake size={18} />}
+                label="Partner Applications"
+                href="/partner-applications"
+                isActive={location.startsWith("/partner-applications")}
+              />
+            </>
           )}
           {(staff?.role === 'admin') && (
             <>

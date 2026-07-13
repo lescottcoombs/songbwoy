@@ -3,6 +3,7 @@ import { logger } from "./lib/logger";
 import { warmGraphs } from "./lib/osm/graph";
 import { startLearnedTrafficRefresh } from "./lib/osm/traffic";
 import { startBillingDunningSweep } from "./routes/fleetBilling";
+import { startPartnerAlertSweep } from "./routes/fleetPartnerPortal";
 
 // Pre-build the offline routing graphs at startup so the first request
 // doesn't pay the graph-construction cost.
@@ -11,6 +12,10 @@ startLearnedTrafficRefresh();
 // Periodically escalates unresolved past_due subscriptions and re-notifies admins -- see
 // runBillingDunningSweep in fleetBilling.ts for why this exists alongside the webhook handler.
 startBillingDunningSweep();
+// Periodically alerts partners about bookings approaching/past return time and
+// low-battery ride vehicles they supply -- see runPartnerAlertSweep in
+// fleetPartnerPortal.ts for why this exists alongside the immediate-insert call sites.
+startPartnerAlertSweep();
 
 const rawPort = process.env["PORT"];
 

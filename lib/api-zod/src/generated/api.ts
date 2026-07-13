@@ -1603,6 +1603,147 @@ export const RevokePartnerUserResponse = zod.void()
 
 
 /**
+ * Unauthenticated -- anyone can apply from the partner-portal marketing site. Staff review the resulting row under /fleet/partner-applications and approve or reject it; approval is what actually creates the fleet_partners company record and its first portal invite.
+ * @summary Submit a public application to become a fleet partner
+ */
+
+
+
+
+
+export const SubmitPartnerApplicationBody = zod.object({
+  "orgId": zod.number(),
+  "companyName": zod.string().min(1),
+  "contactName": zod.string().min(1),
+  "contactEmail": zod.string(),
+  "contactPhone": zod.string().nullish(),
+  "categoriesInterested": zod.string().min(1),
+  "message": zod.string().nullish()
+})
+
+
+
+
+
+
+export const SubmitPartnerApplicationResponse = zod.object({
+  "orgId": zod.number(),
+  "companyName": zod.string().min(1),
+  "contactName": zod.string().min(1),
+  "contactEmail": zod.string(),
+  "contactPhone": zod.string().nullish(),
+  "categoriesInterested": zod.string().min(1),
+  "message": zod.string().nullish()
+}).and(zod.object({
+  "id": zod.number(),
+  "status": zod.enum(['pending', 'approved', 'rejected']),
+  "reviewNote": zod.string().nullable(),
+  "reviewedByStaffId": zod.number().nullable(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "partnerId": zod.number().nullable(),
+  "createdAt": zod.coerce.date()
+}))
+
+
+/**
+ * @summary List partner applications for staff review
+ */
+export const ListPartnerApplicationsQueryParams = zod.object({
+  "status": zod.enum(['pending', 'approved', 'rejected']).optional()
+})
+
+
+
+
+
+
+export const ListPartnerApplicationsResponseItem = zod.object({
+  "orgId": zod.number(),
+  "companyName": zod.string().min(1),
+  "contactName": zod.string().min(1),
+  "contactEmail": zod.string(),
+  "contactPhone": zod.string().nullish(),
+  "categoriesInterested": zod.string().min(1),
+  "message": zod.string().nullish()
+}).and(zod.object({
+  "id": zod.number(),
+  "status": zod.enum(['pending', 'approved', 'rejected']),
+  "reviewNote": zod.string().nullable(),
+  "reviewedByStaffId": zod.number().nullable(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "partnerId": zod.number().nullable(),
+  "createdAt": zod.coerce.date()
+}))
+export const ListPartnerApplicationsResponse = zod.array(ListPartnerApplicationsResponseItem)
+
+
+/**
+ * @summary Approve an application -- creates the partner company and its first portal invite
+ */
+export const ApprovePartnerApplicationParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+
+
+
+
+export const ApprovePartnerApplicationResponse = zod.object({
+  "orgId": zod.number(),
+  "companyName": zod.string().min(1),
+  "contactName": zod.string().min(1),
+  "contactEmail": zod.string(),
+  "contactPhone": zod.string().nullish(),
+  "categoriesInterested": zod.string().min(1),
+  "message": zod.string().nullish()
+}).and(zod.object({
+  "id": zod.number(),
+  "status": zod.enum(['pending', 'approved', 'rejected']),
+  "reviewNote": zod.string().nullable(),
+  "reviewedByStaffId": zod.number().nullable(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "partnerId": zod.number().nullable(),
+  "createdAt": zod.coerce.date()
+}))
+
+
+/**
+ * @summary Reject an application
+ */
+export const RejectPartnerApplicationParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const RejectPartnerApplicationBody = zod.object({
+  "reviewNote": zod.string().nullish()
+})
+
+
+
+
+
+
+export const RejectPartnerApplicationResponse = zod.object({
+  "orgId": zod.number(),
+  "companyName": zod.string().min(1),
+  "contactName": zod.string().min(1),
+  "contactEmail": zod.string(),
+  "contactPhone": zod.string().nullish(),
+  "categoriesInterested": zod.string().min(1),
+  "message": zod.string().nullish()
+}).and(zod.object({
+  "id": zod.number(),
+  "status": zod.enum(['pending', 'approved', 'rejected']),
+  "reviewNote": zod.string().nullable(),
+  "reviewedByStaffId": zod.number().nullable(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "partnerId": zod.number().nullable(),
+  "createdAt": zod.coerce.date()
+}))
+
+
+/**
  * @summary Get the signed-in partner portal user's identity
  */
 export const GetPartnerPortalMeResponse = zod.object({
@@ -1698,6 +1839,58 @@ export const UpdatePartnerPortalVehicleResponse = zod.object({
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 }))
+
+
+/**
+ * Most-recent-first. Fed by booking activity (new booking = prepare for pickup, cancellations), a periodic sweep (return due soon/overdue, low battery), and staff edits to the partner's own vehicle listings.
+ * @summary List the signed-in partner's in-app alerts
+ */
+export const ListPartnerPortalNotificationsResponse = zod.object({
+  "notifications": zod.array(zod.object({
+  "id": zod.number(),
+  "partnerId": zod.number(),
+  "orgId": zod.number(),
+  "type": zod.enum(['booking_created', 'booking_cancelled', 'return_due_soon', 'return_overdue', 'low_battery', 'listing_edited_by_staff']),
+  "severity": zod.enum(['info', 'warning', 'critical']),
+  "title": zod.string(),
+  "message": zod.string(),
+  "vehicleId": zod.number().nullable(),
+  "bookingId": zod.number().nullable(),
+  "isRead": zod.boolean(),
+  "createdAt": zod.coerce.date()
+})),
+  "unreadCount": zod.number()
+})
+
+
+/**
+ * @summary Mark one partner notification as read
+ */
+export const MarkPartnerNotificationReadParams = zod.object({
+  "notificationId": zod.coerce.number()
+})
+
+export const MarkPartnerNotificationReadResponse = zod.object({
+  "id": zod.number(),
+  "partnerId": zod.number(),
+  "orgId": zod.number(),
+  "type": zod.enum(['booking_created', 'booking_cancelled', 'return_due_soon', 'return_overdue', 'low_battery', 'listing_edited_by_staff']),
+  "severity": zod.enum(['info', 'warning', 'critical']),
+  "title": zod.string(),
+  "message": zod.string(),
+  "vehicleId": zod.number().nullable(),
+  "bookingId": zod.number().nullable(),
+  "isRead": zod.boolean(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Mark every one of the signed-in partner's unread notifications as read
+ */
+export const MarkAllPartnerNotificationsReadResponse = zod.object({
+  "updated": zod.number()
+})
 
 
 /**

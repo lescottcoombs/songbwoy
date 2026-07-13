@@ -30,3 +30,5 @@ export * from "./partners";
 export * from "./partnerUsers";
 export * from "./bookings";
 export * from "./billing";
+export * from "./partnerApplications";
+export * from "./partnerNotifications";

@@ -13,3 +13,4 @@
 - [In-app notifications for billing dunning](in-app-dunning-notifications.md) — per-recipient notification rows are an acceptable "real" dunning channel when no email provider is connected; keep a sweep job for time-based escalation.
 - [Public rider-facing API alongside staff backend](rider-facing-public-api-pattern.md) — add a separate unauthenticated route tag reusing existing tables; derive org/price/fare server-side, never trust client input.
 - [React Query cache key mismatch](react-query-cache-key-mismatch.md) — invalidateQueries with a hand-typed key silently no-ops; always use the generated getXQueryKey helper.
+- [Design subagent generated-client import mistakes](design-subagent-generated-import-errors.md) — deep-path imports, missing queryKey, bare-scalar mutate() calls pass the subagent's own check but fail full typecheck.

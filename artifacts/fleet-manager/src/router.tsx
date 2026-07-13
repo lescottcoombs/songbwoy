@@ -12,6 +12,7 @@ import Maintenance from "@/pages/maintenance";
 import Rides from "@/pages/rides";
 import Bookings from "@/pages/bookings";
 import Partners from "@/pages/partners";
+import PartnerApplications from "@/pages/partner-applications";
 import Staff from "@/pages/staff";
 import Organizations from "@/pages/organizations";
 import Billing from "@/pages/billing";
@@ -62,6 +63,7 @@ function StaffRouter() {
       <ProtectedRoute path="/rides" component={Rides} />
       <ProtectedRoute path="/bookings" component={Bookings} />
       <ProtectedRoute path="/partners" component={Partners} />
+      <ProtectedRoute path="/partner-applications" component={PartnerApplications} />
       <ProtectedRoute path="/staff" component={Staff} />
       <ProtectedRoute path="/organizations" component={Organizations} />
       <ProtectedRoute path="/billing" component={Billing} />

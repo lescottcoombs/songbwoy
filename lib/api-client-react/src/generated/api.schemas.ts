@@ -852,6 +852,49 @@ export interface PartnerUser {
   createdAt: string;
 }
 
+export type PartnerApplicationStatus = typeof PartnerApplicationStatus[keyof typeof PartnerApplicationStatus];
+
+
+export const PartnerApplicationStatus = {
+  pending: 'pending',
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export interface PartnerApplicationInput {
+  orgId: number;
+  /** @minLength 1 */
+  companyName: string;
+  /** @minLength 1 */
+  contactName: string;
+  contactEmail: string;
+  /** @nullable */
+  contactPhone?: string | null;
+  /** @minLength 1 */
+  categoriesInterested: string;
+  /** @nullable */
+  message?: string | null;
+}
+
+export interface RejectPartnerApplicationInput {
+  /** @nullable */
+  reviewNote?: string | null;
+}
+
+export type PartnerApplication = PartnerApplicationInput & ({
+  id: number;
+  status: PartnerApplicationStatus;
+  /** @nullable */
+  reviewNote: string | null;
+  /** @nullable */
+  reviewedByStaffId: number | null;
+  /** @nullable */
+  reviewedAt: string | null;
+  /** @nullable */
+  partnerId: number | null;
+  createdAt: string;
+});
+
 export type SessionType = typeof SessionType[keyof typeof SessionType];
 
 
@@ -1117,6 +1160,52 @@ export interface MarkAllBillingNotificationsReadResult {
   updated: number;
 }
 
+export type PartnerNotificationType = typeof PartnerNotificationType[keyof typeof PartnerNotificationType];
+
+
+export const PartnerNotificationType = {
+  booking_created: 'booking_created',
+  booking_cancelled: 'booking_cancelled',
+  return_due_soon: 'return_due_soon',
+  return_overdue: 'return_overdue',
+  low_battery: 'low_battery',
+  listing_edited_by_staff: 'listing_edited_by_staff',
+} as const;
+
+export type PartnerNotificationSeverity = typeof PartnerNotificationSeverity[keyof typeof PartnerNotificationSeverity];
+
+
+export const PartnerNotificationSeverity = {
+  info: 'info',
+  warning: 'warning',
+  critical: 'critical',
+} as const;
+
+export interface PartnerNotification {
+  id: number;
+  partnerId: number;
+  orgId: number;
+  type: PartnerNotificationType;
+  severity: PartnerNotificationSeverity;
+  title: string;
+  message: string;
+  /** @nullable */
+  vehicleId: number | null;
+  /** @nullable */
+  bookingId: number | null;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface ListPartnerNotificationsResult {
+  notifications: PartnerNotification[];
+  unreadCount: number;
+}
+
+export interface MarkAllPartnerNotificationsReadResult {
+  updated: number;
+}
+
 export type BillingWebhookInputEventType = typeof BillingWebhookInputEventType[keyof typeof BillingWebhookInputEventType];
 
 
@@ -1292,6 +1381,10 @@ status?: RideStatus;
  * @maximum 500
  */
 limit?: number;
+};
+
+export type ListPartnerApplicationsParams = {
+status?: PartnerApplicationStatus;
 };
 
 export type ListBookingsParams = {

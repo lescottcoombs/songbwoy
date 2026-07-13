@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/partner-portal/"
+title = "VONZUU Partner Hub"
+version = "1.0.0"
+id = "artifacts/partner-portal"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/partner-portal/" ]
+localPort = 25041
+
+[services.development]
+run = "pnpm --filter @workspace/partner-portal run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/partner-portal", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/partner-portal/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "25041"
+BASE_PATH = "/partner-portal/"

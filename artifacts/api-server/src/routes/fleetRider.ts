@@ -9,6 +9,7 @@ import {
   bookingsTable,
   EXCLUSION_VIOLATION_ERROR_CODE,
 } from "@workspace/db";
+import { notifyPartner } from "./fleetPartnerPortal";
 import {
   ListRiderOrgsResponse,
   ListRiderVehiclesQueryParams,
@@ -315,6 +316,17 @@ router.post("/rider/bookings", async (req, res): Promise<void> => {
     throw err;
   }
 
+  if (vehicle.ownership === "partner" && vehicle.partnerId) {
+    await notifyPartner(vehicle.partnerId, vehicle.orgId, {
+      type: "booking_created",
+      severity: "info",
+      title: `${vehicle.code} was booked`,
+      message: `Prepare ${vehicle.code} for pickup -- booked by ${input.riderName} from ${input.startAt.toISOString()} to ${input.plannedEndAt.toISOString()}.`,
+      vehicleId: vehicle.id,
+      bookingId: row.id,
+    });
+  }
+
   req.log.info({ bookingId: row.id, vehicleId: input.vehicleId }, "Rider reserved a booking");
   res.status(201).json(CreateRiderBookingResponse.parse(serializeBooking(row, vehicle.code)));
 });
@@ -347,6 +359,16 @@ router.patch("/rider/bookings/:id/cancel", async (req, res): Promise<void> => {
   }
 
   const [vehicle] = await db.select().from(vehiclesTable).where(eq(vehiclesTable.id, existing.vehicleId)).limit(1);
+  if (vehicle?.ownership === "partner" && vehicle.partnerId) {
+    await notifyPartner(vehicle.partnerId, vehicle.orgId, {
+      type: "booking_cancelled",
+      severity: "info",
+      title: `Booking on ${vehicle.code} was cancelled`,
+      message: `The booking scheduled from ${existing.startAt.toISOString()} to ${existing.plannedEndAt.toISOString()} was cancelled.`,
+      vehicleId: vehicle.id,
+      bookingId: id,
+    });
+  }
   req.log.info({ bookingId: id }, "Rider cancelled a booking");
   res.json(CancelRiderBookingResponse.parse(serializeBooking(row!, vehicle?.code ?? "")));
 });

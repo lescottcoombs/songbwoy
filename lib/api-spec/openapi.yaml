@@ -1454,6 +1454,157 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RoutingError"
+  /partner-applications:
+    post:
+      operationId: submitPartnerApplication
+      tags: [fleet-partner-applications]
+      summary: Submit a public application to become a fleet partner
+      description: >
+        Unauthenticated -- anyone can apply from the partner-portal marketing
+        site. Staff review the resulting row under /fleet/partner-applications
+        and approve or reject it; approval is what actually creates the
+        fleet_partners company record and its first portal invite.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PartnerApplicationInput"
+      responses:
+        "201":
+          description: Application submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerApplication"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/partner-applications:
+    get:
+      operationId: listPartnerApplications
+      tags: [fleet-partner-applications]
+      summary: List partner applications for staff review
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/PartnerApplicationStatus"
+      responses:
+        "200":
+          description: Applications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PartnerApplication"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "403":
+          description: Mechanics cannot review applications
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/partner-applications/{id}/approve:
+    post:
+      operationId: approvePartnerApplication
+      tags: [fleet-partner-applications]
+      summary: Approve an application -- creates the partner company and its first portal invite
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Application approved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerApplication"
+        "400":
+          description: Application already reviewed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "403":
+          description: Mechanics cannot review applications
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "404":
+          description: Application not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/partner-applications/{id}/reject:
+    post:
+      operationId: rejectPartnerApplication
+      tags: [fleet-partner-applications]
+      summary: Reject an application
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RejectPartnerApplicationInput"
+      responses:
+        "200":
+          description: Application rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerApplication"
+        "400":
+          description: Application already reviewed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "403":
+          description: Mechanics cannot review applications
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "404":
+          description: Application not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
   /fleet/partner-portal/me:
     get:
       operationId: getPartnerPortalMe
@@ -1553,6 +1704,94 @@ paths:
                 $ref: "#/components/schemas/RoutingError"
         "404":
           description: Vehicle not found, or not owned by this partner
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/partner-portal/notifications:
+    get:
+      operationId: listPartnerPortalNotifications
+      tags: [fleet-partner-portal]
+      summary: List the signed-in partner's in-app alerts
+      description: >
+        Most-recent-first. Fed by booking activity (new booking = prepare for
+        pickup, cancellations), a periodic sweep (return due soon/overdue,
+        low battery), and staff edits to the partner's own vehicle listings.
+      responses:
+        "200":
+          description: Notifications
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListPartnerNotificationsResult"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "403":
+          description: No partner portal account for this user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/partner-portal/notifications/{notificationId}/read:
+    post:
+      operationId: markPartnerNotificationRead
+      tags: [fleet-partner-portal]
+      summary: Mark one partner notification as read
+      parameters:
+        - name: notificationId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Notification marked read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerNotification"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "403":
+          description: No partner portal account for this user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "404":
+          description: Notification not found, or belongs to a different partner
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /fleet/partner-portal/notifications/read-all:
+    post:
+      operationId: markAllPartnerNotificationsRead
+      tags: [fleet-partner-portal]
+      summary: Mark every one of the signed-in partner's unread notifications as read
+      responses:
+        "200":
+          description: Notifications marked read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarkAllPartnerNotificationsReadResult"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "403":
+          description: No partner portal account for this user
           content:
             application/json:
               schema:
@@ -3092,6 +3331,57 @@ components:
           type: string
           format: date-time
       required: [id, partnerId, orgId, email, name, status, createdAt]
+    PartnerApplicationStatus:
+      type: string
+      enum: [pending, approved, rejected]
+    PartnerApplicationInput:
+      type: object
+      properties:
+        orgId:
+          type: integer
+        companyName:
+          type: string
+          minLength: 1
+        contactName:
+          type: string
+          minLength: 1
+        contactEmail:
+          type: string
+        contactPhone:
+          type: ["string", "null"]
+        categoriesInterested:
+          type: string
+          minLength: 1
+        message:
+          type: ["string", "null"]
+      required: [orgId, companyName, contactName, contactEmail, categoriesInterested]
+    RejectPartnerApplicationInput:
+      type: object
+      properties:
+        reviewNote:
+          type: ["string", "null"]
+    PartnerApplication:
+      allOf:
+        - $ref: "#/components/schemas/PartnerApplicationInput"
+        - type: object
+          properties:
+            id:
+              type: integer
+            status:
+              $ref: "#/components/schemas/PartnerApplicationStatus"
+            reviewNote:
+              type: ["string", "null"]
+            reviewedByStaffId:
+              type: ["integer", "null"]
+            reviewedAt:
+              type: ["string", "null"]
+              format: date-time
+            partnerId:
+              type: ["integer", "null"]
+            createdAt:
+              type: string
+              format: date-time
+          required: [id, status, reviewNote, reviewedByStaffId, reviewedAt, partnerId, createdAt]
     SessionType:
       type: string
       enum: [staff, partner, new_staff]
@@ -3419,6 +3709,51 @@ components:
           type: integer
       required: [notifications, unreadCount]
     MarkAllBillingNotificationsReadResult:
+      type: object
+      properties:
+        updated:
+          type: integer
+      required: [updated]
+    PartnerNotification:
+      type: object
+      properties:
+        id:
+          type: integer
+        partnerId:
+          type: integer
+        orgId:
+          type: integer
+        type:
+          type: string
+          enum: [booking_created, booking_cancelled, return_due_soon, return_overdue, low_battery, listing_edited_by_staff]
+        severity:
+          type: string
+          enum: [info, warning, critical]
+        title:
+          type: string
+        message:
+          type: string
+        vehicleId:
+          type: ["integer", "null"]
+        bookingId:
+          type: ["integer", "null"]
+        isRead:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, partnerId, orgId, type, severity, title, message, vehicleId, bookingId, isRead, createdAt]
+    ListPartnerNotificationsResult:
+      type: object
+      properties:
+        notifications:
+          type: array
+          items:
+            $ref: "#/components/schemas/PartnerNotification"
+        unreadCount:
+          type: integer
+      required: [notifications, unreadCount]
+    MarkAllPartnerNotificationsReadResult:
       type: object
       properties:
         updated:
