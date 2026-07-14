@@ -57,6 +57,8 @@ import type {
   MaintenanceLogInput,
   MarkAllBillingNotificationsReadResult,
   MarkAllPartnerNotificationsReadResult,
+  MenuCrawlInput,
+  MenuCrawlResult,
   MyRentals,
   OrgRollupSummary,
   OrgSubscription,
@@ -5631,5 +5633,77 @@ export const useMarkAllBillingNotificationsRead = <TError = ErrorType<RoutingErr
         TContext
       > => {
       return useMutation(getMarkAllBillingNotificationsReadMutationOptions(options));
+    }
+
+export const getCrawlMerchantMenuUrl = () => {
+
+
+
+
+  return `/api/menu-crawler/crawl`
+}
+
+/**
+ * Fetches the given URL, extracts product/menu items (name, price, image, category), and returns both the structured items (for an on-screen preview) and a ready-to-download CSV string matching the delivery app's bulk product upload template.
+ * @summary Crawl a merchant page and convert its products/menu items to CSV
+ */
+export const crawlMerchantMenu = async (menuCrawlInput: MenuCrawlInput, options?: RequestInit): Promise<MenuCrawlResult> => {
+
+  return customFetch<MenuCrawlResult>(getCrawlMerchantMenuUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(menuCrawlInput)
+  }
+);}
+
+
+
+
+
+export const getCrawlMerchantMenuMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof crawlMerchantMenu>>, TError,{data: BodyType<MenuCrawlInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof crawlMerchantMenu>>, TError,{data: BodyType<MenuCrawlInput>}, TContext> => {
+
+const mutationKey = ['crawlMerchantMenu'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof crawlMerchantMenu>>, {data: BodyType<MenuCrawlInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  crawlMerchantMenu(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CrawlMerchantMenuMutationResult = NonNullable<Awaited<ReturnType<typeof crawlMerchantMenu>>>
+    export type CrawlMerchantMenuMutationBody = BodyType<MenuCrawlInput>
+    export type CrawlMerchantMenuMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Crawl a merchant page and convert its products/menu items to CSV
+ */
+export const useCrawlMerchantMenu = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof crawlMerchantMenu>>, TError,{data: BodyType<MenuCrawlInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof crawlMerchantMenu>>,
+        TError,
+        {data: BodyType<MenuCrawlInput>},
+        TContext
+      > => {
+      return useMutation(getCrawlMerchantMenuMutationOptions(options));
     }
 

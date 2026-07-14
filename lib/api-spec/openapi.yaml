@@ -36,6 +36,10 @@ tags:
     description: >
       Public, unauthenticated surface for the VONZUU Rentals rider app -- demo-login riders
       browsing vehicles, unlocking rides, and reserving bookings. No Clerk session required.
+  - name: menu-crawler
+    description: >
+      Crawls a merchant's product/menu listing page and converts the items found into a CSV
+      matching the delivery app's bulk product upload template.
 paths:
   /healthz:
     get:
@@ -2371,6 +2375,34 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RoutingError"
+  /menu-crawler/crawl:
+    post:
+      operationId: crawlMerchantMenu
+      tags: [menu-crawler]
+      summary: Crawl a merchant page and convert its products/menu items to CSV
+      description: >
+        Fetches the given URL, extracts product/menu items (name, price, image, category), and
+        returns both the structured items (for an on-screen preview) and a ready-to-download CSV
+        string matching the delivery app's bulk product upload template.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MenuCrawlInput"
+      responses:
+        "200":
+          description: Crawl result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MenuCrawlResult"
+        "400":
+          description: Invalid request, or the page could not be fetched/parsed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
 components:
   schemas:
     HealthStatus:
@@ -3964,4 +3996,64 @@ components:
           items:
             $ref: "#/components/schemas/Booking"
       required: [rides, bookings]
+    MenuCrawlInput:
+      type: object
+      properties:
+        url:
+          type: string
+          minLength: 1
+          description: The merchant's product listing / menu page URL to crawl.
+        category:
+          type: ["string", "null"]
+          description: >
+            Optional category label to stamp on every row in the output CSV (e.g. "Alcoholic
+            Beverages"). Falls back to a detected page heading, then "General".
+      required: [url]
+    MenuCrawlItem:
+      type: object
+      properties:
+        title:
+          type: string
+        price:
+          type: ["number", "null"]
+        imageUrl:
+          type: ["string", "null"]
+        sourceUrl:
+          type: ["string", "null"]
+        sku:
+          type: ["string", "null"]
+      required: [title, price, imageUrl, sourceUrl, sku]
+    MenuCrawlResult:
+      type: object
+      properties:
+        sourceUrl:
+          type: string
+        category:
+          type: string
+        itemCount:
+          type: integer
+        pagesCrawled:
+          type: integer
+          description: >
+            Number of listing pages fetched and merged. 1 when the source page had no
+            pagination, or when pagination was detected but capped by pageLimit.
+        totalPagesDetected:
+          type: ["integer", "null"]
+          description: >
+            Total number of pages the site reports (from its pagination controls), or
+            null if the page has no pagination. May be higher than pagesCrawled if the
+            crawl was capped.
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/MenuCrawlItem"
+        csv:
+          type: string
+          description: Ready-to-download CSV content matching the delivery app's upload template.
+        warnings:
+          type: array
+          items:
+            type: string
+      required:
+        [sourceUrl, category, itemCount, pagesCrawled, totalPagesDetected, items, csv, warnings]
 

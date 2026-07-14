@@ -2428,3 +2428,33 @@ export const MarkAllBillingNotificationsReadResponse = zod.object({
 })
 
 
+/**
+ * Fetches the given URL, extracts product/menu items (name, price, image, category), and returns both the structured items (for an on-screen preview) and a ready-to-download CSV string matching the delivery app's bulk product upload template.
+ * @summary Crawl a merchant page and convert its products/menu items to CSV
+ */
+
+
+
+export const CrawlMerchantMenuBody = zod.object({
+  "url": zod.string().min(1).describe('The merchant\'s product listing \/ menu page URL to crawl.'),
+  "category": zod.string().nullish().describe('Optional category label to stamp on every row in the output CSV (e.g. \"Alcoholic Beverages\"). Falls back to a detected page heading, then \"General\".\n')
+})
+
+export const CrawlMerchantMenuResponse = zod.object({
+  "sourceUrl": zod.string(),
+  "category": zod.string(),
+  "itemCount": zod.number(),
+  "pagesCrawled": zod.number().describe('Number of listing pages fetched and merged. 1 when the source page had no pagination, or when pagination was detected but capped by pageLimit.\n'),
+  "totalPagesDetected": zod.number().nullable().describe('Total number of pages the site reports (from its pagination controls), or null if the page has no pagination. May be higher than pagesCrawled if the crawl was capped.\n'),
+  "items": zod.array(zod.object({
+  "title": zod.string(),
+  "price": zod.number().nullable(),
+  "imageUrl": zod.string().nullable(),
+  "sourceUrl": zod.string().nullable(),
+  "sku": zod.string().nullable()
+})),
+  "csv": zod.string().describe('Ready-to-download CSV content matching the delivery app\'s upload template.'),
+  "warnings": zod.array(zod.string())
+})
+
+

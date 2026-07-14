@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/menu-csv-crawler/"
+title = "Menu CSV Crawler"
+version = "1.0.0"
+id = "artifacts/menu-csv-crawler"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/menu-csv-crawler/" ]
+localPort = 18674
+
+[services.development]
+run = "pnpm --filter @workspace/menu-csv-crawler run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/menu-csv-crawler", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/menu-csv-crawler/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18674"
+BASE_PATH = "/menu-csv-crawler/"

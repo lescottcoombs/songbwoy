@@ -1359,6 +1359,48 @@ export interface MyRentals {
   bookings: Booking[];
 }
 
+export interface MenuCrawlInput {
+  /**
+     * The merchant's product listing / menu page URL to crawl.
+     * @minLength 1
+     */
+  url: string;
+  /**
+     * Optional category label to stamp on every row in the output CSV (e.g. "Alcoholic Beverages"). Falls back to a detected page heading, then "General".
+     * @nullable
+     */
+  category?: string | null;
+}
+
+export interface MenuCrawlItem {
+  title: string;
+  /** @nullable */
+  price: number | null;
+  /** @nullable */
+  imageUrl: string | null;
+  /** @nullable */
+  sourceUrl: string | null;
+  /** @nullable */
+  sku: string | null;
+}
+
+export interface MenuCrawlResult {
+  sourceUrl: string;
+  category: string;
+  itemCount: number;
+  /** Number of listing pages fetched and merged. 1 when the source page had no pagination, or when pagination was detected but capped by pageLimit. */
+  pagesCrawled: number;
+  /**
+     * Total number of pages the site reports (from its pagination controls), or null if the page has no pagination. May be higher than pagesCrawled if the crawl was capped.
+     * @nullable
+     */
+  totalPagesDetected: number | null;
+  items: MenuCrawlItem[];
+  /** Ready-to-download CSV content matching the delivery app's upload template. */
+  csv: string;
+  warnings: string[];
+}
+
 export type GeocodeAddressParams = {
 /**
  * @minLength 2
