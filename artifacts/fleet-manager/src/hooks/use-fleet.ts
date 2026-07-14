@@ -54,6 +54,8 @@ import {
   useApprovePartnerApplication,
   useRejectPartnerApplication,
   getListPartnerApplicationsQueryKey,
+  useListVehicleActivity,
+  getListVehicleActivityQueryKey,
   getListOrganizationsQueryKey,
   getGetOrganizationsRollupSummaryQueryKey,
   getGetFleetSummaryQueryKey,
@@ -130,6 +132,8 @@ export {
   useListPartnerApplications,
   useApprovePartnerApplication,
   useRejectPartnerApplication,
+  useListVehicleActivity,
+  getListVehicleActivityQueryKey,
 
   getListPartnerApplicationsQueryKey,
   getListOrganizationsQueryKey,

@@ -51,6 +51,7 @@ import type {
   ListRiderVehiclesParams,
   ListRidesParams,
   ListTripSamplesParams,
+  ListVehicleActivityResult,
   ListVehiclesParams,
   MaintenanceLog,
   MaintenanceLogInput,
@@ -1804,6 +1805,84 @@ export const useDeleteVehicle = <TError = ErrorType<RoutingError>,
       > => {
       return useMutation(getDeleteVehicleMutationOptions(options));
     }
+
+export const getListVehicleActivityUrl = (id: number,) => {
+
+
+
+
+  return `/api/fleet/vehicles/${id}/activity`
+}
+
+/**
+ * Most-recent-first log of field-level changes made to this vehicle, each tagged with who made it -- staff, or the supplying partner via their own portal -- so staff can see at a glance whether a listing was recently touched by a partner without diffing it themselves.
+ * @summary Recent edit history for one vehicle
+ */
+export const listVehicleActivity = async (id: number, options?: RequestInit): Promise<ListVehicleActivityResult> => {
+
+  return customFetch<ListVehicleActivityResult>(getListVehicleActivityUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListVehicleActivityQueryKey = (id: number,) => {
+    return [
+    `/api/fleet/vehicles/${id}/activity`
+    ] as const;
+    }
+
+
+export const getListVehicleActivityQueryOptions = <TData = Awaited<ReturnType<typeof listVehicleActivity>>, TError = ErrorType<RoutingError>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listVehicleActivity>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListVehicleActivityQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listVehicleActivity>>> = ({ signal }) => listVehicleActivity(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listVehicleActivity>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListVehicleActivityQueryResult = NonNullable<Awaited<ReturnType<typeof listVehicleActivity>>>
+export type ListVehicleActivityQueryError = ErrorType<RoutingError>
+
+
+/**
+ * @summary Recent edit history for one vehicle
+ */
+
+export function useListVehicleActivity<TData = Awaited<ReturnType<typeof listVehicleActivity>>, TError = ErrorType<RoutingError>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listVehicleActivity>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListVehicleActivityQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getListZonesUrl = () => {
 

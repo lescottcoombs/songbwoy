@@ -6,13 +6,24 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { VehicleInput } from './vehicleInput';
+import type { VehicleLastEditedBySource } from './vehicleLastEditedBySource';
 
-export type Vehicle = VehicleInput & {
+export type Vehicle = VehicleInput & ({
   id: number;
   orgId: number;
   /** IDs of every zone whose boundary currently contains this vehicle's location. */
   withinZoneIds: number[];
   lastPingAt: Date;
+  /**
+     * Who last changed this vehicle's fields -- staff, or the supplying partner via their own portal. Null if it has never been edited since creation.
+     * @nullable
+     */
+  lastEditedBySource: VehicleLastEditedBySource;
+  /**
+     * Display name of whoever last edited this vehicle (a staff member's or partner's name). Null if it has never been edited since creation.
+     * @nullable
+     */
+  lastEditedByLabel: string | null;
   createdAt: Date;
   updatedAt: Date;
-};
+});

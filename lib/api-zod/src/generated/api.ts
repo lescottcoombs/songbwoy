@@ -710,6 +710,8 @@ export const ListVehiclesResponseItem = zod.object({
   "orgId": zod.number(),
   "withinZoneIds": zod.array(zod.number()).describe('IDs of every zone whose boundary currently contains this vehicle\'s location.'),
   "lastPingAt": zod.coerce.date(),
+  "lastEditedBySource": zod.union([zod.literal('staff'),zod.literal('partner'),zod.literal(null)]).nullable().describe('Who last changed this vehicle\'s fields -- staff, or the supplying partner via their own portal. Null if it has never been edited since creation.'),
+  "lastEditedByLabel": zod.string().nullable().describe('Display name of whoever last edited this vehicle (a staff member\'s or partner\'s name). Null if it has never been edited since creation.'),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 }))
@@ -774,6 +776,8 @@ export const CreateVehicleResponse = zod.object({
   "orgId": zod.number(),
   "withinZoneIds": zod.array(zod.number()).describe('IDs of every zone whose boundary currently contains this vehicle\'s location.'),
   "lastPingAt": zod.coerce.date(),
+  "lastEditedBySource": zod.union([zod.literal('staff'),zod.literal('partner'),zod.literal(null)]).nullable().describe('Who last changed this vehicle\'s fields -- staff, or the supplying partner via their own portal. Null if it has never been edited since creation.'),
+  "lastEditedByLabel": zod.string().nullable().describe('Display name of whoever last edited this vehicle (a staff member\'s or partner\'s name). Null if it has never been edited since creation.'),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 }))
@@ -840,6 +844,8 @@ export const BulkCreateVehiclesResponse = zod.object({
   "orgId": zod.number(),
   "withinZoneIds": zod.array(zod.number()).describe('IDs of every zone whose boundary currently contains this vehicle\'s location.'),
   "lastPingAt": zod.coerce.date(),
+  "lastEditedBySource": zod.union([zod.literal('staff'),zod.literal('partner'),zod.literal(null)]).nullable().describe('Who last changed this vehicle\'s fields -- staff, or the supplying partner via their own portal. Null if it has never been edited since creation.'),
+  "lastEditedByLabel": zod.string().nullable().describe('Display name of whoever last edited this vehicle (a staff member\'s or partner\'s name). Null if it has never been edited since creation.'),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 }))),
@@ -914,6 +920,8 @@ export const UpdateVehicleResponse = zod.object({
   "orgId": zod.number(),
   "withinZoneIds": zod.array(zod.number()).describe('IDs of every zone whose boundary currently contains this vehicle\'s location.'),
   "lastPingAt": zod.coerce.date(),
+  "lastEditedBySource": zod.union([zod.literal('staff'),zod.literal('partner'),zod.literal(null)]).nullable().describe('Who last changed this vehicle\'s fields -- staff, or the supplying partner via their own portal. Null if it has never been edited since creation.'),
+  "lastEditedByLabel": zod.string().nullable().describe('Display name of whoever last edited this vehicle (a staff member\'s or partner\'s name). Null if it has never been edited since creation.'),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 }))
@@ -927,6 +935,27 @@ export const DeleteVehicleParams = zod.object({
 })
 
 export const DeleteVehicleResponse = zod.void()
+
+
+/**
+ * Most-recent-first log of field-level changes made to this vehicle, each tagged with who made it -- staff, or the supplying partner via their own portal -- so staff can see at a glance whether a listing was recently touched by a partner without diffing it themselves.
+ * @summary Recent edit history for one vehicle
+ */
+export const ListVehicleActivityParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const ListVehicleActivityResponse = zod.object({
+  "activity": zod.array(zod.object({
+  "id": zod.number(),
+  "vehicleId": zod.number(),
+  "orgId": zod.number(),
+  "source": zod.enum(['staff', 'partner']),
+  "actorLabel": zod.string().describe('Display name of whoever made the change (a staff member\'s or partner\'s name).'),
+  "changes": zod.record(zod.string(), zod.unknown()).describe('Map of field name to { from, to } for each field this edit actually changed. Category-specific attribute fields appear as \"attributes.<key>\", e.g. \"attributes.dailyRate\".\n'),
+  "createdAt": zod.coerce.date()
+}))
+})
 
 
 /**
@@ -1788,6 +1817,8 @@ export const ListPartnerPortalVehiclesResponseItem = zod.object({
   "orgId": zod.number(),
   "withinZoneIds": zod.array(zod.number()).describe('IDs of every zone whose boundary currently contains this vehicle\'s location.'),
   "lastPingAt": zod.coerce.date(),
+  "lastEditedBySource": zod.union([zod.literal('staff'),zod.literal('partner'),zod.literal(null)]).nullable().describe('Who last changed this vehicle\'s fields -- staff, or the supplying partner via their own portal. Null if it has never been edited since creation.'),
+  "lastEditedByLabel": zod.string().nullable().describe('Display name of whoever last edited this vehicle (a staff member\'s or partner\'s name). Null if it has never been edited since creation.'),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 }))
@@ -1836,6 +1867,8 @@ export const UpdatePartnerPortalVehicleResponse = zod.object({
   "orgId": zod.number(),
   "withinZoneIds": zod.array(zod.number()).describe('IDs of every zone whose boundary currently contains this vehicle\'s location.'),
   "lastPingAt": zod.coerce.date(),
+  "lastEditedBySource": zod.union([zod.literal('staff'),zod.literal('partner'),zod.literal(null)]).nullable().describe('Who last changed this vehicle\'s fields -- staff, or the supplying partner via their own portal. Null if it has never been edited since creation.'),
+  "lastEditedByLabel": zod.string().nullable().describe('Display name of whoever last edited this vehicle (a staff member\'s or partner\'s name). Null if it has never been edited since creation.'),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 }))

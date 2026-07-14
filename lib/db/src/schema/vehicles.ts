@@ -30,6 +30,11 @@ export const vehiclesTable = pgTable("fleet_vehicles", {
     .notNull()
     .references(() => organizationsTable.id),
   lastPingAt: timestamp("last_ping_at", { withTimezone: true }).notNull().defaultNow(),
+  // Denormalized "who touched this last" so the vehicles list can show it at a
+  // glance without joining the activity log below. Null until the vehicle's
+  // first PATCH (e.g. a freshly-created or bulk-imported vehicle).
+  lastEditedBySource: text("last_edited_by_source"), // "staff" | "partner"
+  lastEditedByLabel: text("last_edited_by_label"), // e.g. staff member name or partner name
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -42,3 +47,29 @@ export const insertVehicleSchema = createInsertSchema(vehiclesTable).omit({
 });
 export type InsertVehicle = z.infer<typeof insertVehicleSchema>;
 export type Vehicle = typeof vehiclesTable.$inferSelect;
+
+// Append-only audit trail of edits to a vehicle listing -- lets staff see
+// *when* and *by whom* (staff vs. the supplying partner) a vehicle's fields
+// changed, since partners can now edit their own listings directly
+// (see fleetPartnerPortal.ts) without staff necessarily noticing a diff.
+export const vehicleActivityTable = pgTable("fleet_vehicle_activity", {
+  id: serial("id").primaryKey(),
+  vehicleId: integer("vehicle_id")
+    .notNull()
+    .references(() => vehiclesTable.id),
+  orgId: integer("org_id")
+    .notNull()
+    .references(() => organizationsTable.id),
+  source: text("source").notNull(), // "staff" | "partner"
+  actorLabel: text("actor_label").notNull(), // display name of whoever made the change
+  // Only the fields that actually changed, e.g. { "status": { "from": "available", "to": "maintenance" } }
+  changes: jsonb("changes").$type<Record<string, { from: unknown; to: unknown }>>().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const insertVehicleActivitySchema = createInsertSchema(vehicleActivityTable).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertVehicleActivity = z.infer<typeof insertVehicleActivitySchema>;
+export type VehicleActivity = typeof vehicleActivityTable.$inferSelect;

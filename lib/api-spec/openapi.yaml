@@ -715,6 +715,41 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RoutingError"
+  /fleet/vehicles/{id}/activity:
+    get:
+      operationId: listVehicleActivity
+      tags: [fleet-vehicles]
+      summary: Recent edit history for one vehicle
+      description: >
+        Most-recent-first log of field-level changes made to this vehicle, each tagged with
+        who made it -- staff, or the supplying partner via their own portal -- so staff can see
+        at a glance whether a listing was recently touched by a partner without diffing it
+        themselves.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Activity log
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListVehicleActivityResult"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+        "404":
+          description: Vehicle not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
   /fleet/zones:
     get:
       operationId: listZones
@@ -2974,13 +3009,55 @@ components:
             lastPingAt:
               type: string
               format: date-time
+            lastEditedBySource:
+              description: Who last changed this vehicle's fields -- staff, or the supplying partner via their own portal. Null if it has never been edited since creation.
+              type: ["string", "null"]
+              enum: [staff, partner, null]
+            lastEditedByLabel:
+              description: Display name of whoever last edited this vehicle (a staff member's or partner's name). Null if it has never been edited since creation.
+              type: ["string", "null"]
             createdAt:
               type: string
               format: date-time
             updatedAt:
               type: string
               format: date-time
-          required: [id, orgId, withinZoneIds, lastPingAt, createdAt, updatedAt]
+          required: [id, orgId, withinZoneIds, lastPingAt, lastEditedBySource, lastEditedByLabel, createdAt, updatedAt]
+    VehicleActivitySource:
+      type: string
+      enum: [staff, partner]
+    VehicleActivityEntry:
+      type: object
+      properties:
+        id:
+          type: integer
+        vehicleId:
+          type: integer
+        orgId:
+          type: integer
+        source:
+          $ref: "#/components/schemas/VehicleActivitySource"
+        actorLabel:
+          description: Display name of whoever made the change (a staff member's or partner's name).
+          type: string
+        changes:
+          description: >
+            Map of field name to { from, to } for each field this edit actually changed.
+            Category-specific attribute fields appear as "attributes.<key>", e.g. "attributes.dailyRate".
+          type: object
+          additionalProperties: true
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, vehicleId, orgId, source, actorLabel, changes, createdAt]
+    ListVehicleActivityResult:
+      type: object
+      properties:
+        activity:
+          type: array
+          items:
+            $ref: "#/components/schemas/VehicleActivityEntry"
+      required: [activity]
     ZoneType:
       type: string
       enum: [operating_area, parking_hub, no_ride, no_parking]

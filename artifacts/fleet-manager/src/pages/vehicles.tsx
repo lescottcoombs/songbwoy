@@ -8,6 +8,8 @@ import {
   useListZones,
   useListRatePlans,
   useListPartners,
+  useListVehicleActivity,
+  getListVehicleActivityQueryKey,
   usePermissions 
 } from "@/hooks/use-fleet";
 import { StatusBadge, BatteryIndicator, CategoryBadge, OwnershipBadge } from "@/components/shared/badges";
@@ -22,7 +24,8 @@ import {
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue
 } from "@/components/ui/select";
-import { Plus, Search, MoreHorizontal, MapPin, Battery, Settings2, Trash2, Upload } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Plus, Search, MoreHorizontal, MapPin, Battery, Settings2, Trash2, Upload, History, Handshake } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { formatDistanceToNow } from "date-fns";
 import { VehicleStatus, VehicleCategory, VehicleOwnership, Vehicle } from "@workspace/api-client-react";
@@ -54,6 +57,7 @@ export default function Vehicles() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isBulkUploadOpen, setIsBulkUploadOpen] = useState(false);
   const [editVehicle, setEditVehicle] = useState<Vehicle | null>(null);
+  const [activityVehicle, setActivityVehicle] = useState<Vehicle | null>(null);
 
   const filtered = vehicles.filter(v => {
     if (filterStatus !== "ALL" && v.status !== filterStatus) return false;
@@ -202,7 +206,7 @@ export default function Vehicles() {
                 <TableHead>Details</TableHead>
                 <TableHead>Location</TableHead>
                 <TableHead>Lock State</TableHead>
-                <TableHead>Last Ping</TableHead>
+                <TableHead>Last Touched</TableHead>
                 <TableHead className="w-12"></TableHead>
               </TableRow>
             </TableHeader>
@@ -254,8 +258,28 @@ export default function Vehicles() {
                           {v.locked ? 'Locked' : 'Unlocked'}
                         </div>
                       </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">
-                        {formatDistanceToNow(new Date(v.lastPingAt), { addSuffix: true })}
+                      <TableCell>
+                        <button
+                          type="button"
+                          onClick={() => setActivityVehicle(v)}
+                          className="flex flex-col gap-0.5 text-left hover:underline"
+                          title="View edit history"
+                        >
+                          {v.lastEditedBySource ? (
+                            <Badge
+                              variant={v.lastEditedBySource === "partner" ? "outline" : "secondary"}
+                              className={`text-[11px] gap-1 w-fit ${v.lastEditedBySource === "partner" ? "border-amber-300 text-amber-800 bg-amber-50" : ""}`}
+                            >
+                              {v.lastEditedBySource === "partner" ? <Handshake size={11} /> : <Settings2 size={11} />}
+                              {v.lastEditedBySource === "partner" ? "Partner" : "Staff"}: {v.lastEditedByLabel}
+                            </Badge>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">No edits yet</span>
+                          )}
+                          <span className="text-[11px] text-muted-foreground">
+                            Pinged {formatDistanceToNow(new Date(v.lastPingAt), { addSuffix: true })}
+                          </span>
+                        </button>
                       </TableCell>
                       <TableCell>
                         <DropdownMenu>
@@ -266,6 +290,9 @@ export default function Vehicles() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuItem onClick={() => setActivityVehicle(v)}>
+                              <History className="mr-2 h-4 w-4" /> View edit history
+                            </DropdownMenuItem>
                             {permissions.canUpdateVehicleState && (
                               <DropdownMenuItem onClick={() => setEditVehicle(v)}>
                                 <Settings2 className="mr-2 h-4 w-4" /> Edit details
@@ -306,7 +333,68 @@ export default function Vehicles() {
         onOpenChange={setIsBulkUploadOpen}
         partners={partners}
       />
+
+      <VehicleActivityDialog
+        vehicle={activityVehicle}
+        onOpenChange={(v: boolean) => { if (!v) setActivityVehicle(null); }}
+      />
     </Shell>
+  );
+}
+
+function formatFieldValue(value: unknown): string {
+  if (value === null || value === undefined) return "—";
+  if (typeof value === "boolean") return value ? "Locked" : "Unlocked";
+  return String(value);
+}
+
+function VehicleActivityDialog({ vehicle, onOpenChange }: { vehicle: Vehicle | null; onOpenChange: (open: boolean) => void }) {
+  const { data, isLoading } = useListVehicleActivity(vehicle?.id ?? 0, {
+    query: { queryKey: getListVehicleActivityQueryKey(vehicle?.id ?? 0), enabled: !!vehicle },
+  });
+  const activity = data?.activity ?? [];
+
+  return (
+    <Dialog open={!!vehicle} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[520px]">
+        <DialogHeader>
+          <DialogTitle>Edit history{vehicle ? ` — ${vehicle.code}` : ""}</DialogTitle>
+        </DialogHeader>
+        <div className="max-h-[420px] overflow-y-auto -mx-1 px-1">
+          {isLoading ? (
+            <p className="text-sm text-muted-foreground py-6 text-center">Loading...</p>
+          ) : activity.length === 0 ? (
+            <p className="text-sm text-muted-foreground py-6 text-center">No edits recorded for this vehicle yet.</p>
+          ) : (
+            <ul className="space-y-3">
+              {activity.map((entry) => (
+                <li key={entry.id} className="border rounded-lg p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <Badge
+                      variant={entry.source === "partner" ? "outline" : "secondary"}
+                      className={`text-[11px] gap-1 ${entry.source === "partner" ? "border-amber-300 text-amber-800 bg-amber-50" : ""}`}
+                    >
+                      {entry.source === "partner" ? <Handshake size={11} /> : <Settings2 size={11} />}
+                      {entry.actorLabel}
+                    </Badge>
+                    <span className="text-[11px] text-muted-foreground">
+                      {formatDistanceToNow(new Date(entry.createdAt), { addSuffix: true })}
+                    </span>
+                  </div>
+                  <ul className="mt-2 space-y-1">
+                    {Object.entries(entry.changes as Record<string, { from: unknown; to: unknown }>).map(([field, change]) => (
+                      <li key={field} className="text-xs text-muted-foreground">
+                        <span className="font-medium text-foreground">{field}</span>: {formatFieldValue(change.from)} → {formatFieldValue(change.to)}
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

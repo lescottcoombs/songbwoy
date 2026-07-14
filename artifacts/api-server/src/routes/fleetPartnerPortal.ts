@@ -23,6 +23,7 @@ import {
 import { requirePartnerUser } from "../middlewares/fleetAuth";
 import { isPointInPolygon } from "../lib/fleet";
 import { validatePartnerVehicleAttributes, type VehicleCategory } from "../lib/vehicleAttributes";
+import { diffVehicleChanges, insertVehicleActivity } from "../lib/vehicleActivity";
 
 const router: IRouter = Router();
 
@@ -71,6 +72,8 @@ function serializeVehicle(row: typeof vehiclesTable.$inferSelect, withinZoneIds:
     ratePlanId: row.ratePlanId,
     withinZoneIds,
     lastPingAt: row.lastPingAt.toISOString(),
+    lastEditedBySource: row.lastEditedBySource as "staff" | "partner" | null,
+    lastEditedByLabel: row.lastEditedByLabel,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -154,11 +157,28 @@ router.patch("/fleet/partner-portal/vehicles/:id", requirePartnerUser, async (re
     nextAttributes = attributesResult.data;
   }
 
+  const partnerUserName = req.partnerUser!.name ?? "Partner contact";
+  const changes = diffVehicleChanges(existing, updates, nextAttributes);
+  const touchedActivityFields = Object.keys(changes).length > 0;
+
   const [row] = await db
     .update(vehiclesTable)
-    .set({ ...updates, attributes: nextAttributes, updatedAt: new Date() })
+    .set({
+      ...updates,
+      attributes: nextAttributes,
+      updatedAt: new Date(),
+      ...(touchedActivityFields ? { lastEditedBySource: "partner" as const, lastEditedByLabel: partnerUserName } : {}),
+    })
     .where(eq(vehiclesTable.id, id))
     .returning();
+
+  await insertVehicleActivity({
+    vehicleId: id,
+    orgId,
+    source: "partner",
+    actorLabel: partnerUserName,
+    changes,
+  });
 
   const zones = await db.select().from(zonesTable).where(eq(zonesTable.orgId, orgId));
   const withinZoneIds = zones.filter((z) => isPointInPolygon(row!, z.boundary)).map((z) => z.id);

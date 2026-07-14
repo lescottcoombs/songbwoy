@@ -493,15 +493,37 @@ export interface BulkVehicleImportRowError {
   error: string;
 }
 
-export type Vehicle = VehicleInput & {
+/**
+ * Who last changed this vehicle's fields -- staff, or the supplying partner via their own portal. Null if it has never been edited since creation.
+ * @nullable
+ */
+export type VehicleLastEditedBySource = typeof VehicleLastEditedBySource[keyof typeof VehicleLastEditedBySource] | null;
+
+
+export const VehicleLastEditedBySource = {
+  staff: 'staff',
+  partner: 'partner',
+} as const;
+
+export type Vehicle = VehicleInput & ({
   id: number;
   orgId: number;
   /** IDs of every zone whose boundary currently contains this vehicle's location. */
   withinZoneIds: number[];
   lastPingAt: string;
+  /**
+     * Who last changed this vehicle's fields -- staff, or the supplying partner via their own portal. Null if it has never been edited since creation.
+     * @nullable
+     */
+  lastEditedBySource: VehicleLastEditedBySource;
+  /**
+     * Display name of whoever last edited this vehicle (a staff member's or partner's name). Null if it has never been edited since creation.
+     * @nullable
+     */
+  lastEditedByLabel: string | null;
   createdAt: string;
   updatedAt: string;
-};
+});
 
 export interface BulkVehicleImportResponse {
   created: Vehicle[];
@@ -541,6 +563,35 @@ export interface VehicleUpdateInput {
   attributes?: VehicleUpdateInputAttributes;
   /** @nullable */
   ratePlanId?: number | null;
+}
+
+export type VehicleActivitySource = typeof VehicleActivitySource[keyof typeof VehicleActivitySource];
+
+
+export const VehicleActivitySource = {
+  staff: 'staff',
+  partner: 'partner',
+} as const;
+
+/**
+ * Map of field name to { from, to } for each field this edit actually changed. Category-specific attribute fields appear as "attributes.<key>", e.g. "attributes.dailyRate".
+ */
+export type VehicleActivityEntryChanges = { [key: string]: unknown };
+
+export interface VehicleActivityEntry {
+  id: number;
+  vehicleId: number;
+  orgId: number;
+  source: VehicleActivitySource;
+  /** Display name of whoever made the change (a staff member's or partner's name). */
+  actorLabel: string;
+  /** Map of field name to { from, to } for each field this edit actually changed. Category-specific attribute fields appear as "attributes.<key>", e.g. "attributes.dailyRate". */
+  changes: VehicleActivityEntryChanges;
+  createdAt: string;
+}
+
+export interface ListVehicleActivityResult {
+  activity: VehicleActivityEntry[];
 }
 
 export type ZoneType = typeof ZoneType[keyof typeof ZoneType];

@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { and, eq } from "drizzle-orm";
-import { db, vehiclesTable, zonesTable, ratePlansTable, partnersTable } from "@workspace/db";
+import { db, vehiclesTable, vehicleActivityTable, zonesTable, ratePlansTable, partnersTable } from "@workspace/db";
 import {
   ListVehiclesQueryParams,
   ListVehiclesResponse,
@@ -12,11 +12,14 @@ import {
   DeleteVehicleParams,
   BulkCreateVehiclesBody,
   BulkCreateVehiclesResponse,
+  ListVehicleActivityParams,
+  ListVehicleActivityResponse,
 } from "@workspace/api-zod";
 import { requireStaff, requireRole } from "../middlewares/fleetAuth";
 import { isPointInPolygon } from "../lib/fleet";
 import { validateVehicleAttributes } from "../lib/vehicleAttributes";
 import { notifyPartner } from "./fleetPartnerPortal";
+import { diffVehicleChanges, insertVehicleActivity, listVehicleActivity, serializeVehicleActivity } from "../lib/vehicleActivity";
 
 const router: IRouter = Router();
 
@@ -78,6 +81,8 @@ function serializeVehicle(row: typeof vehiclesTable.$inferSelect, withinZoneIds:
     ratePlanId: row.ratePlanId,
     withinZoneIds,
     lastPingAt: row.lastPingAt.toISOString(),
+    lastEditedBySource: row.lastEditedBySource as "staff" | "partner" | null,
+    lastEditedByLabel: row.lastEditedByLabel,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -369,6 +374,10 @@ router.patch("/fleet/vehicles/:id", requireStaff, async (req, res): Promise<void
     nextAttributes = attributesResult.data;
   }
 
+  const actorLabel = req.staff!.name;
+  const changes = diffVehicleChanges(existing, updates, nextAttributes);
+  const touchedActivityFields = Object.keys(changes).length > 0;
+
   const [row] = await db
     .update(vehiclesTable)
     .set({
@@ -377,6 +386,7 @@ router.patch("/fleet/vehicles/:id", requireStaff, async (req, res): Promise<void
       ratePlanId: updates.ratePlanId === undefined ? undefined : updates.ratePlanId,
       partnerId: updates.partnerId === undefined ? undefined : updates.partnerId,
       updatedAt: new Date(),
+      ...(touchedActivityFields ? { lastEditedBySource: "staff" as const, lastEditedByLabel: actorLabel } : {}),
     })
     .where(eq(vehiclesTable.id, id))
     .returning();
@@ -397,9 +407,33 @@ router.patch("/fleet/vehicles/:id", requireStaff, async (req, res): Promise<void
       });
     }
   }
+  await insertVehicleActivity({ vehicleId: id, orgId, source: "staff", actorLabel, changes });
 
   const withinZoneIds = await computeWithinZoneIds(orgId, row!.lat, row!.lng);
   res.json(UpdateVehicleResponse.parse(serializeVehicle(row!, withinZoneIds)));
+});
+
+router.get("/fleet/vehicles/:id/activity", requireStaff, async (req, res): Promise<void> => {
+  const parsed = ListVehicleActivityParams.safeParse(req.params);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const { id } = parsed.data;
+  const orgId = req.orgId!;
+
+  const [existing] = await db
+    .select({ id: vehiclesTable.id })
+    .from(vehiclesTable)
+    .where(and(eq(vehiclesTable.id, id), eq(vehiclesTable.orgId, orgId)))
+    .limit(1);
+  if (!existing) {
+    res.status(404).json({ error: `Vehicle ${id} not found` });
+    return;
+  }
+
+  const rows = await listVehicleActivity(id, orgId);
+  res.json(ListVehicleActivityResponse.parse({ activity: rows.map(serializeVehicleActivity) }));
 });
 
 router.delete("/fleet/vehicles/:id", requireStaff, requireRole("admin", "ops"), async (req, res): Promise<void> => {
@@ -420,6 +454,10 @@ router.delete("/fleet/vehicles/:id", requireStaff, requireRole("admin", "ops"), 
     return;
   }
 
+  // Clear this vehicle's activity log first -- it references vehicleId with no cascade, so a
+  // vehicle that's ever been edited (by staff or a partner) would otherwise fail to delete with
+  // a foreign key violation.
+  await db.delete(vehicleActivityTable).where(eq(vehicleActivityTable.vehicleId, id));
   await db.delete(vehiclesTable).where(eq(vehiclesTable.id, id));
   res.status(204).end();
 });

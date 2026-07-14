@@ -14,3 +14,4 @@
 - [Public rider-facing API alongside staff backend](rider-facing-public-api-pattern.md) — add a separate unauthenticated route tag reusing existing tables; derive org/price/fare server-side, never trust client input.
 - [React Query cache key mismatch](react-query-cache-key-mismatch.md) — invalidateQueries with a hand-typed key silently no-ops; always use the generated getXQueryKey helper.
 - [Design subagent generated-client import mistakes](design-subagent-generated-import-errors.md) — deep-path imports, missing queryKey, bare-scalar mutate() calls pass the subagent's own check but fail full typecheck.
+- [Per-entity audit log vs per-user notification](entity-activity-log-vs-notification.md) — an append-only "who changed what" log keyed by entity is a distinct, simpler pattern than fanned-out per-user notifications; pick based on whether the ask is "know at a glance" vs "get alerted".
