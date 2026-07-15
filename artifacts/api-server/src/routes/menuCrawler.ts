@@ -157,7 +157,7 @@ function buildPageUrl(pageUrl: URL, pageNumber: number): URL {
   return next;
 }
 
-const MAX_PAGES = 30;
+const MAX_PAGES = 150;
 
 async function fetchHtml(target: URL): Promise<string> {
   const response = await fetch(target.toString(), {
@@ -272,7 +272,7 @@ router.post("/menu-crawler/crawl", async (req, res) => {
 
   if (totalPages !== null && totalPages > MAX_PAGES) {
     warnings.push(
-      `This listing has ${totalPages} pages; only the first ${MAX_PAGES} were crawled to keep this fast. Narrow the URL to a smaller category to capture the rest.`,
+      `This listing has ${totalPages} pages; only the first ${MAX_PAGES} were crawled to keep this fast. Narrow the URL to a smaller category to capture the rest, or ask to raise the page limit further if you need the full catalog crawled in one go.`,
     );
   } else if (totalPages !== null && totalPages > 1) {
     warnings.push(`Detected pagination and crawled all ${pagesCrawled} page(s).`);
