@@ -64,7 +64,7 @@ export default function RoyaltiesPage() {
       return;
     }
     try {
-      await withdrawMut.mutateAsync({ amount: amt, method } as any);
+      await withdrawMut.mutateAsync({ data: { amount: amt, method } } as any);
       toast.success('Withdrawal requested!');
       setWithdrawOpen(false);
       setAmount('');

@@ -35,7 +35,7 @@ const PURPLE_SHADES = [
 export default function AnalyticsPage() {
   const [period, setPeriod] = useState<Period>('30D');
 
-  const { data, isLoading } = useGetSongbwoyStreams({ params: { query: { period } } } as any);
+  const { data, isLoading } = useGetSongbwoyStreams({ period: period.toLowerCase() as any });
   const analytics = data as any;
 
   const totalStreams = analytics?.totalStreams ?? 0;

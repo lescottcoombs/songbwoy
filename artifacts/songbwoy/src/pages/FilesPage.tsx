@@ -64,7 +64,7 @@ export default function FilesPage() {
   const queryClient = useQueryClient();
   const { data: files, isLoading } = useListSongbwoyFiles(
     activeType
-      ? { params: { query: { fileType: activeType as any } } }
+      ? { fileType: activeType as any }
       : undefined
   );
   const deleteMutation = useDeleteSongbwoyFile();

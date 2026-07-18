@@ -59,7 +59,7 @@ export default function ReleasesPage() {
 
   const qc = useQueryClient();
   const status = activeTab === 'All' ? undefined : activeTab.toLowerCase();
-  const { data, isLoading } = useListSongbwoyReleases(status ? { status } : undefined);
+  const { data, isLoading } = useListSongbwoyReleases(status ? { status: status as any } : undefined);
   const releases: any[] = Array.isArray(data) ? data : [];
 
   const createMut = useCreateSongbwoyRelease();
