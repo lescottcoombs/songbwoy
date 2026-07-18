@@ -60,6 +60,8 @@ tags:
     description: Songbwoy file manager for master files, artwork, and documents
   - name: songbwoy-link-in-bio
     description: Songbwoy artist link-in-bio page configuration
+  - name: songbwoy-campaigns
+    description: Songbwoy release campaign hub — checklists, task management, and launch progress
 paths:
   /healthz:
     get:
@@ -2885,6 +2887,121 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RoutingError"
+  # ── Campaign Hub ─────────────────────────────────────────────────────────
+  /songbwoy/campaigns:
+    get:
+      operationId: listSongbwoyCampaigns
+      tags: [songbwoy-campaigns]
+      summary: List all campaigns with progress stats
+      responses:
+        "200":
+          description: Campaign list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CampaignSummary"
+    post:
+      operationId: createSongbwoyCampaign
+      tags: [songbwoy-campaigns]
+      summary: Create a campaign (auto-populates default checklist tasks)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCampaignInput"
+      responses:
+        "201":
+          description: Created campaign with tasks
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignWithTasks"
+  /songbwoy/campaigns/{id}:
+    get:
+      operationId: getSongbwoyCampaign
+      tags: [songbwoy-campaigns]
+      summary: Get a campaign with all its tasks
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Campaign detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignWithTasks"
+    patch:
+      operationId: updateSongbwoyCampaign
+      tags: [songbwoy-campaigns]
+      summary: Update campaign metadata (title, releaseDate, status)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCampaignInput"
+      responses:
+        "200":
+          description: Updated campaign
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignWithTasks"
+    delete:
+      operationId: deleteSongbwoyCampaign
+      tags: [songbwoy-campaigns]
+      summary: Delete a campaign and all its tasks
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "204":
+          description: Deleted
+  /songbwoy/campaigns/{id}/tasks:
+    post:
+      operationId: addSongbwoyCampaignTask
+      tags: [songbwoy-campaigns]
+      summary: Add a custom task to a campaign
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddCampaignTaskInput"
+      responses:
+        "201":
+          description: Created task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignTask"
+  /songbwoy/campaigns/{id}/tasks/{taskId}:
+    patch:
+      operationId: updateSongbwoyCampaignTask
+      tags: [songbwoy-campaigns]
+      summary: Update a task (toggle status, set due date, add notes)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: taskId, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCampaignTaskInput"
+      responses:
+        "200":
+          description: Updated task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignTask"
   # ── end Songbwoy paths ────────────────────────────────────────────────────
   /menu-crawler/crawl:
     post:
@@ -4904,6 +5021,77 @@ components:
       required:
         [releaseId, overallScore, artworkScore, metadataScore,
          playlistReadiness, releaseReadiness, marketingReadiness, suggestions]
+    CampaignTask:
+      type: object
+      properties:
+        id:          { type: integer }
+        campaignId:  { type: integer }
+        category:    { type: string }
+        label:       { type: string }
+        description: { type: ["string", "null"] }
+        status:      { type: string, enum: [todo, in_progress, done, skipped] }
+        dueDate:     { type: ["string", "null"] }
+        notes:       { type: ["string", "null"] }
+        sortOrder:   { type: integer }
+        createdAt:   { type: string }
+        updatedAt:   { type: string }
+      required: [id, campaignId, category, label, status, sortOrder, createdAt, updatedAt]
+    CampaignSummary:
+      type: object
+      properties:
+        id:          { type: integer }
+        title:       { type: string }
+        releaseId:   { type: ["integer", "null"] }
+        releaseDate: { type: ["string", "null"] }
+        status:      { type: string, enum: [active, completed, archived] }
+        totalTasks:  { type: integer }
+        doneTasks:   { type: integer }
+        createdAt:   { type: string }
+        updatedAt:   { type: string }
+      required: [id, title, status, totalTasks, doneTasks, createdAt, updatedAt]
+    CampaignWithTasks:
+      type: object
+      properties:
+        id:          { type: integer }
+        title:       { type: string }
+        releaseId:   { type: ["integer", "null"] }
+        releaseDate: { type: ["string", "null"] }
+        status:      { type: string, enum: [active, completed, archived] }
+        createdAt:   { type: string }
+        updatedAt:   { type: string }
+        tasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/CampaignTask"
+      required: [id, title, status, createdAt, updatedAt, tasks]
+    CreateCampaignInput:
+      type: object
+      properties:
+        title:       { type: string, minLength: 1 }
+        releaseId:   { type: ["integer", "null"] }
+        releaseDate: { type: ["string", "null"] }
+      required: [title]
+    UpdateCampaignInput:
+      type: object
+      properties:
+        title:       { type: string, minLength: 1 }
+        releaseDate: { type: ["string", "null"] }
+        status:      { type: string, enum: [active, completed, archived] }
+    AddCampaignTaskInput:
+      type: object
+      properties:
+        category:    { type: string }
+        label:       { type: string, minLength: 1 }
+        description: { type: ["string", "null"] }
+        dueDate:     { type: ["string", "null"] }
+      required: [label]
+    UpdateCampaignTaskInput:
+      type: object
+      properties:
+        status:  { type: string, enum: [todo, in_progress, done, skipped] }
+        dueDate: { type: ["string", "null"] }
+        notes:   { type: ["string", "null"] }
+        label:   { type: string }
     # ── end Songbwoy schemas ──────────────────────────────────────────────────
     MenuCrawlInput:
       type: object

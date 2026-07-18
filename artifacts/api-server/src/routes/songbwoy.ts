@@ -19,6 +19,8 @@ import {
   songbwoyLinkInBioTable,
   songbwoyPlansTable,
   songbwoyArtistSubscriptionsTable,
+  songbwoyCampaignsTable,
+  songbwoyCampaignTasksTable,
 } from "@workspace/db";
 
 const router: IRouter = Router();
@@ -1206,6 +1208,266 @@ router.post("/songbwoy/ai/generate", async (req, res) => {
     }
 
     res.json({ contentType, content });
+  } catch (err: any) {
+    res.status(err.status ?? 500).json({ error: err.message });
+  }
+});
+
+// ─── Campaign Hub ─────────────────────────────────────────────────────────────
+
+/** Default checklist tasks auto-created for every new campaign. */
+const DEFAULT_CAMPAIGN_TASKS = [
+  // Artwork
+  { category: "artwork", label: "Commission / finalise cover art", description: "3000×3000px, RGB, JPG/PNG", sortOrder: 10 },
+  { category: "artwork", label: "Export artwork in all required sizes", description: "Single, EP, album variants", sortOrder: 11 },
+  { category: "artwork", label: "Create lyric video artwork or visualiser", sortOrder: 12 },
+  // Pre-save
+  { category: "pre_save", label: "Create pre-save / pre-add link", description: "Use Distrokid, ToneDen, or Feature.fm", sortOrder: 20 },
+  { category: "pre_save", label: "Share pre-save link on all socials", sortOrder: 21 },
+  { category: "pre_save", label: "Add pre-save link to email newsletter", sortOrder: 22 },
+  // Press
+  { category: "press", label: "Write press release", description: "Include streaming links, bio, hi-res photo", sortOrder: 30 },
+  { category: "press", label: "Submit to music blogs & media outlets", sortOrder: 31 },
+  { category: "press", label: "Send to journalists & tastemaker contacts", sortOrder: 32 },
+  // Social
+  { category: "social", label: "Plan content calendar for release week", sortOrder: 40 },
+  { category: "social", label: "Record & schedule teaser clips / reels", sortOrder: 41 },
+  { category: "social", label: "Update bio with release info on all platforms", sortOrder: 42 },
+  { category: "social", label: "Pin release announcement post", sortOrder: 43 },
+  // DJ Servicing
+  { category: "dj_servicing", label: "Submit to promo pools (POOL, Audiio, etc.)", sortOrder: 50 },
+  { category: "dj_servicing", label: "Send directly to key DJs & selectors", sortOrder: 51 },
+  // Radio
+  { category: "radio", label: "Submit to college / community radio stations", sortOrder: 60 },
+  { category: "radio", label: "Submit to commercial / regional radio", sortOrder: 61 },
+  { category: "radio", label: "Send to music directors with one-pager", sortOrder: 62 },
+  // Playlist Pitching
+  { category: "playlist", label: "Submit Spotify editorial pitch (≥7 days before release)", description: "Via Spotify for Artists", sortOrder: 70 },
+  { category: "playlist", label: "Submit to SubmitHub curators", sortOrder: 71 },
+  { category: "playlist", label: "Reach out to independent playlist curators", sortOrder: 72 },
+  { category: "playlist", label: "Add to own editorial playlists", sortOrder: 73 },
+  // Music Video
+  { category: "music_video", label: "Film music video / visualiser", sortOrder: 80 },
+  { category: "music_video", label: "Complete editing & colour grade", sortOrder: 81 },
+  { category: "music_video", label: "Upload to YouTube (public or premiere)", sortOrder: 82 },
+  { category: "music_video", label: "Share short clip to social platforms", sortOrder: 83 },
+  // Release Day
+  { category: "release_day", label: "Post across all social platforms on release day", sortOrder: 90 },
+  { category: "release_day", label: "Update streaming profiles with new release", sortOrder: 91 },
+  { category: "release_day", label: "Send thank-you messages to curators & supporters", sortOrder: 92 },
+  { category: "release_day", label: "Monitor charts and first-day streams", sortOrder: 93 },
+  { category: "release_day", label: "Send to fans via email & SMS lists", sortOrder: 94 },
+];
+
+/** Helper: assert campaign belongs to the authenticated artist. */
+async function getCampaignForArtist(campaignId: number, artistId: number) {
+  const [campaign] = await db
+    .select()
+    .from(songbwoyCampaignsTable)
+    .where(
+      and(
+        eq(songbwoyCampaignsTable.id, campaignId),
+        eq(songbwoyCampaignsTable.artistId, artistId)
+      )
+    )
+    .limit(1);
+  if (!campaign) throw Object.assign(new Error("Campaign not found"), { status: 404 });
+  return campaign;
+}
+
+// List campaigns
+router.get("/songbwoy/campaigns", async (req, res) => {
+  try {
+    const clerkUserId = requireAuth(req);
+    const artist = await getOrCreateArtist(clerkUserId);
+
+    const campaigns = await db
+      .select()
+      .from(songbwoyCampaignsTable)
+      .where(eq(songbwoyCampaignsTable.artistId, artist.id))
+      .orderBy(desc(songbwoyCampaignsTable.createdAt));
+
+    // Attach progress counts
+    const result = await Promise.all(
+      campaigns.map(async (c) => {
+        const tasks = await db
+          .select({ status: songbwoyCampaignTasksTable.status })
+          .from(songbwoyCampaignTasksTable)
+          .where(eq(songbwoyCampaignTasksTable.campaignId, c.id));
+        return {
+          ...c,
+          totalTasks: tasks.length,
+          doneTasks: tasks.filter((t) => t.status === "done").length,
+        };
+      })
+    );
+
+    res.json(result);
+  } catch (err: any) {
+    res.status(err.status ?? 500).json({ error: err.message });
+  }
+});
+
+// Create campaign (auto-populates default tasks)
+router.post("/songbwoy/campaigns", async (req, res) => {
+  try {
+    const clerkUserId = requireAuth(req);
+    const artist = await getOrCreateArtist(clerkUserId);
+    const { title, releaseId, releaseDate } = req.body;
+
+    if (!title) return res.status(400).json({ error: "title is required" });
+
+    const [campaign] = await db
+      .insert(songbwoyCampaignsTable)
+      .values({
+        artistId: artist.id,
+        releaseId: releaseId ?? null,
+        title,
+        releaseDate: releaseDate ?? null,
+        status: "active",
+      })
+      .returning();
+
+    // Auto-populate default tasks
+    await db.insert(songbwoyCampaignTasksTable).values(
+      DEFAULT_CAMPAIGN_TASKS.map((t) => ({
+        campaignId: campaign.id,
+        category: t.category,
+        label: t.label,
+        description: t.description ?? null,
+        status: "todo",
+        sortOrder: t.sortOrder,
+      }))
+    );
+
+    const tasks = await db
+      .select()
+      .from(songbwoyCampaignTasksTable)
+      .where(eq(songbwoyCampaignTasksTable.campaignId, campaign.id))
+      .orderBy(songbwoyCampaignTasksTable.sortOrder);
+
+    res.status(201).json({ ...campaign, tasks });
+  } catch (err: any) {
+    res.status(err.status ?? 500).json({ error: err.message });
+  }
+});
+
+// Get single campaign with tasks
+router.get("/songbwoy/campaigns/:id", async (req, res) => {
+  try {
+    const clerkUserId = requireAuth(req);
+    const artist = await getOrCreateArtist(clerkUserId);
+    const campaign = await getCampaignForArtist(parseInt(req.params.id), artist.id);
+
+    const tasks = await db
+      .select()
+      .from(songbwoyCampaignTasksTable)
+      .where(eq(songbwoyCampaignTasksTable.campaignId, campaign.id))
+      .orderBy(songbwoyCampaignTasksTable.sortOrder);
+
+    res.json({ ...campaign, tasks });
+  } catch (err: any) {
+    res.status(err.status ?? 500).json({ error: err.message });
+  }
+});
+
+// Update campaign metadata
+router.patch("/songbwoy/campaigns/:id", async (req, res) => {
+  try {
+    const clerkUserId = requireAuth(req);
+    const artist = await getOrCreateArtist(clerkUserId);
+    const campaign = await getCampaignForArtist(parseInt(req.params.id), artist.id);
+
+    const { title, releaseDate, status } = req.body;
+    const [updated] = await db
+      .update(songbwoyCampaignsTable)
+      .set({
+        ...(title !== undefined && { title }),
+        ...(releaseDate !== undefined && { releaseDate }),
+        ...(status !== undefined && { status }),
+        updatedAt: new Date(),
+      })
+      .where(eq(songbwoyCampaignsTable.id, campaign.id))
+      .returning();
+
+    const tasks = await db
+      .select()
+      .from(songbwoyCampaignTasksTable)
+      .where(eq(songbwoyCampaignTasksTable.campaignId, campaign.id))
+      .orderBy(songbwoyCampaignTasksTable.sortOrder);
+
+    res.json({ ...updated, tasks });
+  } catch (err: any) {
+    res.status(err.status ?? 500).json({ error: err.message });
+  }
+});
+
+// Delete campaign
+router.delete("/songbwoy/campaigns/:id", async (req, res) => {
+  try {
+    const clerkUserId = requireAuth(req);
+    const artist = await getOrCreateArtist(clerkUserId);
+    await getCampaignForArtist(parseInt(req.params.id), artist.id);
+    await db
+      .delete(songbwoyCampaignsTable)
+      .where(eq(songbwoyCampaignsTable.id, parseInt(req.params.id)));
+    res.status(204).end();
+  } catch (err: any) {
+    res.status(err.status ?? 500).json({ error: err.message });
+  }
+});
+
+// Add custom task to a campaign
+router.post("/songbwoy/campaigns/:id/tasks", async (req, res) => {
+  try {
+    const clerkUserId = requireAuth(req);
+    const artist = await getOrCreateArtist(clerkUserId);
+    const campaign = await getCampaignForArtist(parseInt(req.params.id), artist.id);
+    const { label, category, description, dueDate } = req.body;
+
+    if (!label) return res.status(400).json({ error: "label is required" });
+
+    const [task] = await db
+      .insert(songbwoyCampaignTasksTable)
+      .values({
+        campaignId: campaign.id,
+        category: category ?? "custom",
+        label,
+        description: description ?? null,
+        dueDate: dueDate ?? null,
+        status: "todo",
+        sortOrder: 999,
+      })
+      .returning();
+
+    res.status(201).json(task);
+  } catch (err: any) {
+    res.status(err.status ?? 500).json({ error: err.message });
+  }
+});
+
+// Update a task (toggle status, notes, due date)
+router.patch("/songbwoy/campaigns/:id/tasks/:taskId", async (req, res) => {
+  try {
+    const clerkUserId = requireAuth(req);
+    const artist = await getOrCreateArtist(clerkUserId);
+    await getCampaignForArtist(parseInt(req.params.id), artist.id);
+
+    const { status, dueDate, notes, label } = req.body;
+    const [task] = await db
+      .update(songbwoyCampaignTasksTable)
+      .set({
+        ...(status !== undefined && { status }),
+        ...(dueDate !== undefined && { dueDate }),
+        ...(notes !== undefined && { notes }),
+        ...(label !== undefined && { label }),
+        updatedAt: new Date(),
+      })
+      .where(eq(songbwoyCampaignTasksTable.id, parseInt(req.params.taskId)))
+      .returning();
+
+    if (!task) return res.status(404).json({ error: "Task not found" });
+    res.json(task);
   } catch (err: any) {
     res.status(err.status ?? 500).json({ error: err.message });
   }

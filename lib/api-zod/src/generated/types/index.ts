@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './addCampaignTaskInput';
 export * from './aiGenerateInput';
 export * from './aiGenerateInputContentType';
 export * from './aiGenerateResult';
@@ -41,8 +42,15 @@ export * from './business';
 export * from './businessInput';
 export * from './businessSource';
 export * from './businessUpdateInput';
+export * from './campaignSummary';
+export * from './campaignSummaryStatus';
+export * from './campaignTask';
+export * from './campaignTaskStatus';
+export * from './campaignWithTasks';
+export * from './campaignWithTasksStatus';
 export * from './coordinate';
 export * from './countryBreakdown';
+export * from './createCampaignInput';
 export * from './directionsInput';
 export * from './directionsResult';
 export * from './directionsResultStatus';
@@ -172,6 +180,10 @@ export * from './travelMode';
 export * from './tripSample';
 export * from './tripSampleInput';
 export * from './tripSampleInputTripType';
+export * from './updateCampaignInput';
+export * from './updateCampaignInputStatus';
+export * from './updateCampaignTaskInput';
+export * from './updateCampaignTaskInputStatus';
 export * from './vehicle';
 export * from './vehicleActivityEntry';
 export * from './vehicleActivityEntryChanges';

@@ -7,6 +7,7 @@ import DashboardPage from '@/pages/DashboardPage';
 import ReleasesPage from '@/pages/ReleasesPage';
 import AnalyticsPage from '@/pages/AnalyticsPage';
 import RoyaltiesPage from '@/pages/RoyaltiesPage';
+import CampaignHubPage from '@/pages/CampaignHubPage';
 import AiStudioPage from '@/pages/AiStudioPage';
 import TeamPage from '@/pages/TeamPage';
 import FilesPage from '@/pages/FilesPage';
@@ -34,6 +35,8 @@ function Router() {
         <Route path="/releases" component={ReleasesPage} />
         <Route path="/analytics" component={AnalyticsPage} />
         <Route path="/royalties" component={RoyaltiesPage} />
+        <Route path="/campaigns/:id" component={CampaignHubPage} />
+        <Route path="/campaigns" component={CampaignHubPage} />
         <Route path="/ai-studio" component={AiStudioPage} />
         <Route path="/team" component={TeamPage} />
         <Route path="/files" component={FilesPage} />

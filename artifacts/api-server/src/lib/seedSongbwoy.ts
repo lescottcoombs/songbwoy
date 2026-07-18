@@ -13,6 +13,8 @@ import {
   songbwoyFilesTable,
   songbwoyTeamMembersTable,
   songbwoyArtistSubscriptionsTable,
+  songbwoyCampaignsTable,
+  songbwoyCampaignTasksTable,
 } from "@workspace/db";
 
 const DEMO_CLERK_USER = "demo_artist_01";
@@ -298,6 +300,95 @@ export async function seedSongbwoyDemo() {
       ]);
 
       console.log(`[seed] Songbwoy demo data seeded for artist ${artist.id}`);
+    }
+  }
+
+  // ── Demo Campaigns (standalone guard — runs independently of plan seed) ────
+  const [campCount] = await db.select({ n: count() }).from(songbwoyCampaignsTable);
+  if ((campCount?.n ?? 0) === 0) {
+    // Need the demo artist and their releases
+    const [demoArtist] = await db
+      .select()
+      .from(songbwoyArtistsTable)
+      .where(eq(songbwoyArtistsTable.clerkUserId, DEMO_CLERK_USER))
+      .limit(1);
+
+    if (demoArtist) {
+      const releases = await db
+        .select()
+        .from(songbwoyReleasesTable)
+        .where(eq(songbwoyReleasesTable.artistId, demoArtist.id))
+        .limit(2);
+
+      // Campaign 1: active, mid-flight
+      const [camp1] = await db.insert(songbwoyCampaignsTable).values({
+        artistId: demoArtist.id,
+        releaseId: releases[0]?.id ?? null,
+        title: "Midnight Frequency — Summer Drop",
+        releaseDate: "2026-08-15",
+        status: "active",
+      }).returning();
+
+      await db.insert(songbwoyCampaignTasksTable).values([
+        { campaignId: camp1.id, category: "artwork",      label: "Commission / finalise cover art",               description: "3000×3000px, RGB, JPG/PNG",           sortOrder: 10, status: "done",        dueDate: null, notes: null },
+        { campaignId: camp1.id, category: "artwork",      label: "Export artwork in all required sizes",           description: "Single, EP, album variants",          sortOrder: 11, status: "done",        dueDate: null, notes: null },
+        { campaignId: camp1.id, category: "artwork",      label: "Create lyric video artwork or visualiser",       description: null,                                  sortOrder: 12, status: "in_progress", dueDate: "2026-07-28", notes: "Working with motion designer" },
+        { campaignId: camp1.id, category: "pre_save",     label: "Create pre-save / pre-add link",                description: "Use Distrokid, ToneDen, or Feature.fm", sortOrder: 20, status: "done",      dueDate: null, notes: null },
+        { campaignId: camp1.id, category: "pre_save",     label: "Share pre-save link on all socials",            description: null,                                  sortOrder: 21, status: "done",        dueDate: null, notes: null },
+        { campaignId: camp1.id, category: "pre_save",     label: "Add pre-save link to email newsletter",         description: null,                                  sortOrder: 22, status: "todo",        dueDate: "2026-07-25", notes: null },
+        { campaignId: camp1.id, category: "press",        label: "Write press release",                           description: "Include streaming links, bio, hi-res photo", sortOrder: 30, status: "done", dueDate: null, notes: null },
+        { campaignId: camp1.id, category: "press",        label: "Submit to music blogs & media outlets",         description: null,                                  sortOrder: 31, status: "in_progress", dueDate: "2026-08-01", notes: null },
+        { campaignId: camp1.id, category: "press",        label: "Send to journalists & tastemaker contacts",     description: null,                                  sortOrder: 32, status: "todo",        dueDate: null, notes: null },
+        { campaignId: camp1.id, category: "social",       label: "Plan content calendar for release week",        description: null,                                  sortOrder: 40, status: "done",        dueDate: null, notes: null },
+        { campaignId: camp1.id, category: "social",       label: "Record & schedule teaser clips / reels",        description: null,                                  sortOrder: 41, status: "in_progress", dueDate: "2026-08-05", notes: null },
+        { campaignId: camp1.id, category: "social",       label: "Update bio with release info on all platforms", description: null,                                  sortOrder: 42, status: "todo",        dueDate: null, notes: null },
+        { campaignId: camp1.id, category: "social",       label: "Pin release announcement post",                 description: null,                                  sortOrder: 43, status: "todo",        dueDate: null, notes: null },
+        { campaignId: camp1.id, category: "dj_servicing", label: "Submit to promo pools (POOL, Audiio, etc.)",    description: null,                                  sortOrder: 50, status: "done",        dueDate: null, notes: "Sent to POOL and Audiio" },
+        { campaignId: camp1.id, category: "dj_servicing", label: "Send directly to key DJs & selectors",         description: null,                                  sortOrder: 51, status: "todo",        dueDate: null, notes: null },
+        { campaignId: camp1.id, category: "radio",        label: "Submit to college / community radio stations",  description: null,                                  sortOrder: 60, status: "todo",        dueDate: null, notes: null },
+        { campaignId: camp1.id, category: "radio",        label: "Submit to commercial / regional radio",        description: null,                                  sortOrder: 61, status: "todo",        dueDate: null, notes: null },
+        { campaignId: camp1.id, category: "radio",        label: "Send to music directors with one-pager",       description: null,                                  sortOrder: 62, status: "todo",        dueDate: null, notes: null },
+        { campaignId: camp1.id, category: "playlist",     label: "Submit Spotify editorial pitch (≥7 days before release)", description: "Via Spotify for Artists",  sortOrder: 70, status: "done",        dueDate: null, notes: "Submitted 3 weeks early" },
+        { campaignId: camp1.id, category: "playlist",     label: "Submit to SubmitHub curators",                 description: null,                                  sortOrder: 71, status: "in_progress", dueDate: "2026-08-01", notes: null },
+        { campaignId: camp1.id, category: "playlist",     label: "Reach out to independent playlist curators",   description: null,                                  sortOrder: 72, status: "todo",        dueDate: null, notes: null },
+        { campaignId: camp1.id, category: "playlist",     label: "Add to own editorial playlists",               description: null,                                  sortOrder: 73, status: "todo",        dueDate: null, notes: null },
+        { campaignId: camp1.id, category: "music_video",  label: "Film music video / visualiser",                description: null,                                  sortOrder: 80, status: "done",        dueDate: null, notes: null },
+        { campaignId: camp1.id, category: "music_video",  label: "Complete editing & colour grade",              description: null,                                  sortOrder: 81, status: "in_progress", dueDate: "2026-08-08", notes: null },
+        { campaignId: camp1.id, category: "music_video",  label: "Upload to YouTube (public or premiere)",       description: null,                                  sortOrder: 82, status: "todo",        dueDate: null, notes: null },
+        { campaignId: camp1.id, category: "music_video",  label: "Share short clip to social platforms",         description: null,                                  sortOrder: 83, status: "todo",        dueDate: null, notes: null },
+        { campaignId: camp1.id, category: "release_day",  label: "Post across all social platforms on release day", description: null,                               sortOrder: 90, status: "todo",        dueDate: "2026-08-15", notes: null },
+        { campaignId: camp1.id, category: "release_day",  label: "Update streaming profiles with new release",   description: null,                                  sortOrder: 91, status: "todo",        dueDate: null, notes: null },
+        { campaignId: camp1.id, category: "release_day",  label: "Send thank-you messages to curators & supporters", description: null,                              sortOrder: 92, status: "todo",        dueDate: null, notes: null },
+        { campaignId: camp1.id, category: "release_day",  label: "Monitor charts and first-day streams",         description: null,                                  sortOrder: 93, status: "todo",        dueDate: null, notes: null },
+        { campaignId: camp1.id, category: "release_day",  label: "Send to fans via email & SMS lists",           description: null,                                  sortOrder: 94, status: "todo",        dueDate: null, notes: null },
+      ]);
+
+      // Campaign 2: completed
+      const [camp2] = await db.insert(songbwoyCampaignsTable).values({
+        artistId: demoArtist.id,
+        releaseId: releases[1]?.id ?? null,
+        title: "Neon Haze — Spring Single",
+        releaseDate: "2026-04-12",
+        status: "completed",
+      }).returning();
+
+      await db.insert(songbwoyCampaignTasksTable).values([
+        { campaignId: camp2.id, category: "artwork",     label: "Commission / finalise cover art",               description: null, sortOrder: 10, status: "done", dueDate: null, notes: null },
+        { campaignId: camp2.id, category: "artwork",     label: "Export artwork in all required sizes",          description: null, sortOrder: 11, status: "done", dueDate: null, notes: null },
+        { campaignId: camp2.id, category: "pre_save",    label: "Create pre-save / pre-add link",               description: null, sortOrder: 20, status: "done", dueDate: null, notes: null },
+        { campaignId: camp2.id, category: "pre_save",    label: "Share pre-save link on all socials",           description: null, sortOrder: 21, status: "done", dueDate: null, notes: null },
+        { campaignId: camp2.id, category: "press",       label: "Write press release",                          description: null, sortOrder: 30, status: "done", dueDate: null, notes: null },
+        { campaignId: camp2.id, category: "press",       label: "Submit to music blogs & media outlets",        description: null, sortOrder: 31, status: "done", dueDate: null, notes: null },
+        { campaignId: camp2.id, category: "social",      label: "Plan content calendar for release week",       description: null, sortOrder: 40, status: "done", dueDate: null, notes: null },
+        { campaignId: camp2.id, category: "social",      label: "Record & schedule teaser clips / reels",       description: null, sortOrder: 41, status: "done", dueDate: null, notes: null },
+        { campaignId: camp2.id, category: "playlist",    label: "Submit Spotify editorial pitch",               description: null, sortOrder: 70, status: "done", dueDate: null, notes: null },
+        { campaignId: camp2.id, category: "playlist",    label: "Submit to SubmitHub curators",                 description: null, sortOrder: 71, status: "done", dueDate: null, notes: null },
+        { campaignId: camp2.id, category: "release_day", label: "Post across all social platforms on release day", description: null, sortOrder: 90, status: "done", dueDate: null, notes: null },
+        { campaignId: camp2.id, category: "release_day", label: "Update streaming profiles with new release",   description: null, sortOrder: 91, status: "done", dueDate: null, notes: null },
+        { campaignId: camp2.id, category: "release_day", label: "Monitor charts and first-day streams",         description: null, sortOrder: 93, status: "done", dueDate: null, notes: null },
+      ]);
+
+      console.log(`[seed] Songbwoy campaign demo data seeded`);
     }
   }
 }

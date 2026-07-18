@@ -40,3 +40,4 @@ export * from "./songbwoyNotifications";
 export * from "./songbwoyFiles";
 export * from "./songbwoyLinkInBio";
 export * from "./songbwoySubscriptions";
+export * from "./songbwoyCampaigns";

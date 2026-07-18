@@ -3146,6 +3146,202 @@ export const GenerateSongbwoyContentResponse = zod.object({
 
 
 /**
+ * @summary List all campaigns with progress stats
+ */
+export const ListSongbwoyCampaignsResponseItem = zod.object({
+  "id": zod.number(),
+  "title": zod.string(),
+  "releaseId": zod.number().nullish(),
+  "releaseDate": zod.string().nullish(),
+  "status": zod.enum(['active', 'completed', 'archived']),
+  "totalTasks": zod.number(),
+  "doneTasks": zod.number(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+export const ListSongbwoyCampaignsResponse = zod.array(ListSongbwoyCampaignsResponseItem)
+
+
+/**
+ * @summary Create a campaign (auto-populates default checklist tasks)
+ */
+
+
+
+export const CreateSongbwoyCampaignBody = zod.object({
+  "title": zod.string().min(1),
+  "releaseId": zod.number().nullish(),
+  "releaseDate": zod.string().nullish()
+})
+
+export const CreateSongbwoyCampaignResponse = zod.object({
+  "id": zod.number(),
+  "title": zod.string(),
+  "releaseId": zod.number().nullish(),
+  "releaseDate": zod.string().nullish(),
+  "status": zod.enum(['active', 'completed', 'archived']),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string(),
+  "tasks": zod.array(zod.object({
+  "id": zod.number(),
+  "campaignId": zod.number(),
+  "category": zod.string(),
+  "label": zod.string(),
+  "description": zod.string().nullish(),
+  "status": zod.enum(['todo', 'in_progress', 'done', 'skipped']),
+  "dueDate": zod.string().nullish(),
+  "notes": zod.string().nullish(),
+  "sortOrder": zod.number(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+}))
+})
+
+
+/**
+ * @summary Get a campaign with all its tasks
+ */
+export const GetSongbwoyCampaignParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const GetSongbwoyCampaignResponse = zod.object({
+  "id": zod.number(),
+  "title": zod.string(),
+  "releaseId": zod.number().nullish(),
+  "releaseDate": zod.string().nullish(),
+  "status": zod.enum(['active', 'completed', 'archived']),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string(),
+  "tasks": zod.array(zod.object({
+  "id": zod.number(),
+  "campaignId": zod.number(),
+  "category": zod.string(),
+  "label": zod.string(),
+  "description": zod.string().nullish(),
+  "status": zod.enum(['todo', 'in_progress', 'done', 'skipped']),
+  "dueDate": zod.string().nullish(),
+  "notes": zod.string().nullish(),
+  "sortOrder": zod.number(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+}))
+})
+
+
+/**
+ * @summary Update campaign metadata (title, releaseDate, status)
+ */
+export const UpdateSongbwoyCampaignParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+
+
+export const UpdateSongbwoyCampaignBody = zod.object({
+  "title": zod.string().min(1).optional(),
+  "releaseDate": zod.string().nullish(),
+  "status": zod.enum(['active', 'completed', 'archived']).optional()
+})
+
+export const UpdateSongbwoyCampaignResponse = zod.object({
+  "id": zod.number(),
+  "title": zod.string(),
+  "releaseId": zod.number().nullish(),
+  "releaseDate": zod.string().nullish(),
+  "status": zod.enum(['active', 'completed', 'archived']),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string(),
+  "tasks": zod.array(zod.object({
+  "id": zod.number(),
+  "campaignId": zod.number(),
+  "category": zod.string(),
+  "label": zod.string(),
+  "description": zod.string().nullish(),
+  "status": zod.enum(['todo', 'in_progress', 'done', 'skipped']),
+  "dueDate": zod.string().nullish(),
+  "notes": zod.string().nullish(),
+  "sortOrder": zod.number(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+}))
+})
+
+
+/**
+ * @summary Delete a campaign and all its tasks
+ */
+export const DeleteSongbwoyCampaignParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const DeleteSongbwoyCampaignResponse = zod.void()
+
+
+/**
+ * @summary Add a custom task to a campaign
+ */
+export const AddSongbwoyCampaignTaskParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+
+
+export const AddSongbwoyCampaignTaskBody = zod.object({
+  "category": zod.string().optional(),
+  "label": zod.string().min(1),
+  "description": zod.string().nullish(),
+  "dueDate": zod.string().nullish()
+})
+
+export const AddSongbwoyCampaignTaskResponse = zod.object({
+  "id": zod.number(),
+  "campaignId": zod.number(),
+  "category": zod.string(),
+  "label": zod.string(),
+  "description": zod.string().nullish(),
+  "status": zod.enum(['todo', 'in_progress', 'done', 'skipped']),
+  "dueDate": zod.string().nullish(),
+  "notes": zod.string().nullish(),
+  "sortOrder": zod.number(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Update a task (toggle status, set due date, add notes)
+ */
+export const UpdateSongbwoyCampaignTaskParams = zod.object({
+  "id": zod.coerce.number(),
+  "taskId": zod.coerce.number()
+})
+
+export const UpdateSongbwoyCampaignTaskBody = zod.object({
+  "status": zod.enum(['todo', 'in_progress', 'done', 'skipped']).optional(),
+  "dueDate": zod.string().nullish(),
+  "notes": zod.string().nullish(),
+  "label": zod.string().optional()
+})
+
+export const UpdateSongbwoyCampaignTaskResponse = zod.object({
+  "id": zod.number(),
+  "campaignId": zod.number(),
+  "category": zod.string(),
+  "label": zod.string(),
+  "description": zod.string().nullish(),
+  "status": zod.enum(['todo', 'in_progress', 'done', 'skipped']),
+  "dueDate": zod.string().nullish(),
+  "notes": zod.string().nullish(),
+  "sortOrder": zod.number(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
  * Fetches the given URL, extracts product/menu items (name, price, image, category), and returns both the structured items (for an on-screen preview) and a ready-to-download CSV string matching the delivery app's bulk product upload template.
  * @summary Crawl a merchant page and convert its products/menu items to CSV
  */

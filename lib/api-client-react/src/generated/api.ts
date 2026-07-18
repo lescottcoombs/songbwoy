@@ -20,6 +20,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AddCampaignTaskInput,
   AiGenerateInput,
   AiGenerateResult,
   Alert,
@@ -38,6 +39,10 @@ import type {
   Business,
   BusinessInput,
   BusinessUpdateInput,
+  CampaignSummary,
+  CampaignTask,
+  CampaignWithTasks,
+  CreateCampaignInput,
   DirectionsInput,
   DirectionsResult,
   DistanceMatrixInput,
@@ -119,6 +124,8 @@ import type {
   TeamMemberInput,
   TripSample,
   TripSampleInput,
+  UpdateCampaignInput,
+  UpdateCampaignTaskInput,
   Vehicle,
   VehicleInput,
   VehicleUpdateInput,
@@ -7754,6 +7761,520 @@ export const useGenerateSongbwoyContent = <TError = ErrorType<RoutingError>,
         TContext
       > => {
       return useMutation(getGenerateSongbwoyContentMutationOptions(options));
+    }
+
+export const getListSongbwoyCampaignsUrl = () => {
+
+
+
+
+  return `/api/songbwoy/campaigns`
+}
+
+/**
+ * @summary List all campaigns with progress stats
+ */
+export const listSongbwoyCampaigns = async ( options?: RequestInit): Promise<CampaignSummary[]> => {
+
+  return customFetch<CampaignSummary[]>(getListSongbwoyCampaignsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListSongbwoyCampaignsQueryKey = () => {
+    return [
+    `/api/songbwoy/campaigns`
+    ] as const;
+    }
+
+
+export const getListSongbwoyCampaignsQueryOptions = <TData = Awaited<ReturnType<typeof listSongbwoyCampaigns>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSongbwoyCampaigns>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSongbwoyCampaignsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSongbwoyCampaigns>>> = ({ signal }) => listSongbwoyCampaigns({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSongbwoyCampaigns>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListSongbwoyCampaignsQueryResult = NonNullable<Awaited<ReturnType<typeof listSongbwoyCampaigns>>>
+export type ListSongbwoyCampaignsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List all campaigns with progress stats
+ */
+
+export function useListSongbwoyCampaigns<TData = Awaited<ReturnType<typeof listSongbwoyCampaigns>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSongbwoyCampaigns>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListSongbwoyCampaignsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateSongbwoyCampaignUrl = () => {
+
+
+
+
+  return `/api/songbwoy/campaigns`
+}
+
+/**
+ * @summary Create a campaign (auto-populates default checklist tasks)
+ */
+export const createSongbwoyCampaign = async (createCampaignInput: CreateCampaignInput, options?: RequestInit): Promise<CampaignWithTasks> => {
+
+  return customFetch<CampaignWithTasks>(getCreateSongbwoyCampaignUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(createCampaignInput)
+  }
+);}
+
+
+
+
+
+export const getCreateSongbwoyCampaignMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSongbwoyCampaign>>, TError,{data: BodyType<CreateCampaignInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createSongbwoyCampaign>>, TError,{data: BodyType<CreateCampaignInput>}, TContext> => {
+
+const mutationKey = ['createSongbwoyCampaign'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createSongbwoyCampaign>>, {data: BodyType<CreateCampaignInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createSongbwoyCampaign(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateSongbwoyCampaignMutationResult = NonNullable<Awaited<ReturnType<typeof createSongbwoyCampaign>>>
+    export type CreateSongbwoyCampaignMutationBody = BodyType<CreateCampaignInput>
+    export type CreateSongbwoyCampaignMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Create a campaign (auto-populates default checklist tasks)
+ */
+export const useCreateSongbwoyCampaign = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSongbwoyCampaign>>, TError,{data: BodyType<CreateCampaignInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createSongbwoyCampaign>>,
+        TError,
+        {data: BodyType<CreateCampaignInput>},
+        TContext
+      > => {
+      return useMutation(getCreateSongbwoyCampaignMutationOptions(options));
+    }
+
+export const getGetSongbwoyCampaignUrl = (id: number,) => {
+
+
+
+
+  return `/api/songbwoy/campaigns/${id}`
+}
+
+/**
+ * @summary Get a campaign with all its tasks
+ */
+export const getSongbwoyCampaign = async (id: number, options?: RequestInit): Promise<CampaignWithTasks> => {
+
+  return customFetch<CampaignWithTasks>(getGetSongbwoyCampaignUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSongbwoyCampaignQueryKey = (id: number,) => {
+    return [
+    `/api/songbwoy/campaigns/${id}`
+    ] as const;
+    }
+
+
+export const getGetSongbwoyCampaignQueryOptions = <TData = Awaited<ReturnType<typeof getSongbwoyCampaign>>, TError = ErrorType<unknown>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSongbwoyCampaign>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSongbwoyCampaignQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSongbwoyCampaign>>> = ({ signal }) => getSongbwoyCampaign(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSongbwoyCampaign>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSongbwoyCampaignQueryResult = NonNullable<Awaited<ReturnType<typeof getSongbwoyCampaign>>>
+export type GetSongbwoyCampaignQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get a campaign with all its tasks
+ */
+
+export function useGetSongbwoyCampaign<TData = Awaited<ReturnType<typeof getSongbwoyCampaign>>, TError = ErrorType<unknown>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSongbwoyCampaign>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSongbwoyCampaignQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateSongbwoyCampaignUrl = (id: number,) => {
+
+
+
+
+  return `/api/songbwoy/campaigns/${id}`
+}
+
+/**
+ * @summary Update campaign metadata (title, releaseDate, status)
+ */
+export const updateSongbwoyCampaign = async (id: number,
+    updateCampaignInput: UpdateCampaignInput, options?: RequestInit): Promise<CampaignWithTasks> => {
+
+  return customFetch<CampaignWithTasks>(getUpdateSongbwoyCampaignUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(updateCampaignInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateSongbwoyCampaignMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSongbwoyCampaign>>, TError,{id: number;data: BodyType<UpdateCampaignInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateSongbwoyCampaign>>, TError,{id: number;data: BodyType<UpdateCampaignInput>}, TContext> => {
+
+const mutationKey = ['updateSongbwoyCampaign'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateSongbwoyCampaign>>, {id: number;data: BodyType<UpdateCampaignInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateSongbwoyCampaign(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateSongbwoyCampaignMutationResult = NonNullable<Awaited<ReturnType<typeof updateSongbwoyCampaign>>>
+    export type UpdateSongbwoyCampaignMutationBody = BodyType<UpdateCampaignInput>
+    export type UpdateSongbwoyCampaignMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Update campaign metadata (title, releaseDate, status)
+ */
+export const useUpdateSongbwoyCampaign = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSongbwoyCampaign>>, TError,{id: number;data: BodyType<UpdateCampaignInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateSongbwoyCampaign>>,
+        TError,
+        {id: number;data: BodyType<UpdateCampaignInput>},
+        TContext
+      > => {
+      return useMutation(getUpdateSongbwoyCampaignMutationOptions(options));
+    }
+
+export const getDeleteSongbwoyCampaignUrl = (id: number,) => {
+
+
+
+
+  return `/api/songbwoy/campaigns/${id}`
+}
+
+/**
+ * @summary Delete a campaign and all its tasks
+ */
+export const deleteSongbwoyCampaign = async (id: number, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getDeleteSongbwoyCampaignUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteSongbwoyCampaignMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSongbwoyCampaign>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteSongbwoyCampaign>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['deleteSongbwoyCampaign'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteSongbwoyCampaign>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteSongbwoyCampaign(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteSongbwoyCampaignMutationResult = NonNullable<Awaited<ReturnType<typeof deleteSongbwoyCampaign>>>
+
+    export type DeleteSongbwoyCampaignMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Delete a campaign and all its tasks
+ */
+export const useDeleteSongbwoyCampaign = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSongbwoyCampaign>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteSongbwoyCampaign>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getDeleteSongbwoyCampaignMutationOptions(options));
+    }
+
+export const getAddSongbwoyCampaignTaskUrl = (id: number,) => {
+
+
+
+
+  return `/api/songbwoy/campaigns/${id}/tasks`
+}
+
+/**
+ * @summary Add a custom task to a campaign
+ */
+export const addSongbwoyCampaignTask = async (id: number,
+    addCampaignTaskInput: AddCampaignTaskInput, options?: RequestInit): Promise<CampaignTask> => {
+
+  return customFetch<CampaignTask>(getAddSongbwoyCampaignTaskUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(addCampaignTaskInput)
+  }
+);}
+
+
+
+
+
+export const getAddSongbwoyCampaignTaskMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addSongbwoyCampaignTask>>, TError,{id: number;data: BodyType<AddCampaignTaskInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof addSongbwoyCampaignTask>>, TError,{id: number;data: BodyType<AddCampaignTaskInput>}, TContext> => {
+
+const mutationKey = ['addSongbwoyCampaignTask'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addSongbwoyCampaignTask>>, {id: number;data: BodyType<AddCampaignTaskInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  addSongbwoyCampaignTask(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddSongbwoyCampaignTaskMutationResult = NonNullable<Awaited<ReturnType<typeof addSongbwoyCampaignTask>>>
+    export type AddSongbwoyCampaignTaskMutationBody = BodyType<AddCampaignTaskInput>
+    export type AddSongbwoyCampaignTaskMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Add a custom task to a campaign
+ */
+export const useAddSongbwoyCampaignTask = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addSongbwoyCampaignTask>>, TError,{id: number;data: BodyType<AddCampaignTaskInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof addSongbwoyCampaignTask>>,
+        TError,
+        {id: number;data: BodyType<AddCampaignTaskInput>},
+        TContext
+      > => {
+      return useMutation(getAddSongbwoyCampaignTaskMutationOptions(options));
+    }
+
+export const getUpdateSongbwoyCampaignTaskUrl = (id: number,
+    taskId: number,) => {
+
+
+
+
+  return `/api/songbwoy/campaigns/${id}/tasks/${taskId}`
+}
+
+/**
+ * @summary Update a task (toggle status, set due date, add notes)
+ */
+export const updateSongbwoyCampaignTask = async (id: number,
+    taskId: number,
+    updateCampaignTaskInput: UpdateCampaignTaskInput, options?: RequestInit): Promise<CampaignTask> => {
+
+  return customFetch<CampaignTask>(getUpdateSongbwoyCampaignTaskUrl(id,taskId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(updateCampaignTaskInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateSongbwoyCampaignTaskMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSongbwoyCampaignTask>>, TError,{id: number;taskId: number;data: BodyType<UpdateCampaignTaskInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateSongbwoyCampaignTask>>, TError,{id: number;taskId: number;data: BodyType<UpdateCampaignTaskInput>}, TContext> => {
+
+const mutationKey = ['updateSongbwoyCampaignTask'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateSongbwoyCampaignTask>>, {id: number;taskId: number;data: BodyType<UpdateCampaignTaskInput>}> = (props) => {
+          const {id,taskId,data} = props ?? {};
+
+          return  updateSongbwoyCampaignTask(id,taskId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateSongbwoyCampaignTaskMutationResult = NonNullable<Awaited<ReturnType<typeof updateSongbwoyCampaignTask>>>
+    export type UpdateSongbwoyCampaignTaskMutationBody = BodyType<UpdateCampaignTaskInput>
+    export type UpdateSongbwoyCampaignTaskMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Update a task (toggle status, set due date, add notes)
+ */
+export const useUpdateSongbwoyCampaignTask = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSongbwoyCampaignTask>>, TError,{id: number;taskId: number;data: BodyType<UpdateCampaignTaskInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateSongbwoyCampaignTask>>,
+        TError,
+        {id: number;taskId: number;data: BodyType<UpdateCampaignTaskInput>},
+        TContext
+      > => {
+      return useMutation(getUpdateSongbwoyCampaignTaskMutationOptions(options));
     }
 
 export const getCrawlMerchantMenuUrl = () => {

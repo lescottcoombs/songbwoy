@@ -1868,6 +1868,133 @@ export interface ReleaseScore {
   suggestions: string[];
 }
 
+export type CampaignTaskStatus = typeof CampaignTaskStatus[keyof typeof CampaignTaskStatus];
+
+
+export const CampaignTaskStatus = {
+  todo: 'todo',
+  in_progress: 'in_progress',
+  done: 'done',
+  skipped: 'skipped',
+} as const;
+
+export interface CampaignTask {
+  id: number;
+  campaignId: number;
+  category: string;
+  label: string;
+  /** @nullable */
+  description?: string | null;
+  status: CampaignTaskStatus;
+  /** @nullable */
+  dueDate?: string | null;
+  /** @nullable */
+  notes?: string | null;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type CampaignSummaryStatus = typeof CampaignSummaryStatus[keyof typeof CampaignSummaryStatus];
+
+
+export const CampaignSummaryStatus = {
+  active: 'active',
+  completed: 'completed',
+  archived: 'archived',
+} as const;
+
+export interface CampaignSummary {
+  id: number;
+  title: string;
+  /** @nullable */
+  releaseId?: number | null;
+  /** @nullable */
+  releaseDate?: string | null;
+  status: CampaignSummaryStatus;
+  totalTasks: number;
+  doneTasks: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type CampaignWithTasksStatus = typeof CampaignWithTasksStatus[keyof typeof CampaignWithTasksStatus];
+
+
+export const CampaignWithTasksStatus = {
+  active: 'active',
+  completed: 'completed',
+  archived: 'archived',
+} as const;
+
+export interface CampaignWithTasks {
+  id: number;
+  title: string;
+  /** @nullable */
+  releaseId?: number | null;
+  /** @nullable */
+  releaseDate?: string | null;
+  status: CampaignWithTasksStatus;
+  createdAt: string;
+  updatedAt: string;
+  tasks: CampaignTask[];
+}
+
+export interface CreateCampaignInput {
+  /** @minLength 1 */
+  title: string;
+  /** @nullable */
+  releaseId?: number | null;
+  /** @nullable */
+  releaseDate?: string | null;
+}
+
+export type UpdateCampaignInputStatus = typeof UpdateCampaignInputStatus[keyof typeof UpdateCampaignInputStatus];
+
+
+export const UpdateCampaignInputStatus = {
+  active: 'active',
+  completed: 'completed',
+  archived: 'archived',
+} as const;
+
+export interface UpdateCampaignInput {
+  /** @minLength 1 */
+  title?: string;
+  /** @nullable */
+  releaseDate?: string | null;
+  status?: UpdateCampaignInputStatus;
+}
+
+export interface AddCampaignTaskInput {
+  category?: string;
+  /** @minLength 1 */
+  label: string;
+  /** @nullable */
+  description?: string | null;
+  /** @nullable */
+  dueDate?: string | null;
+}
+
+export type UpdateCampaignTaskInputStatus = typeof UpdateCampaignTaskInputStatus[keyof typeof UpdateCampaignTaskInputStatus];
+
+
+export const UpdateCampaignTaskInputStatus = {
+  todo: 'todo',
+  in_progress: 'in_progress',
+  done: 'done',
+  skipped: 'skipped',
+} as const;
+
+export interface UpdateCampaignTaskInput {
+  status?: UpdateCampaignTaskInputStatus;
+  /** @nullable */
+  dueDate?: string | null;
+  /** @nullable */
+  notes?: string | null;
+  label?: string;
+}
+
 export interface MenuCrawlInput {
   /**
      * The merchant's product listing / menu page URL to crawl.
