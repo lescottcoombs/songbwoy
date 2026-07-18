@@ -1,0 +1,501 @@
+
+Songbwoy MVP Feature Specification (Version 1.0)
+
+
+
+1. Authentication
+
+Artist Registration
+
+	•	Email signup
+	•	Google login
+	•	Apple login
+	•	Two-factor authentication
+	•	Password recovery
+	•	Email verification
+
+⸻
+
+2. Artist Dashboard
+
+After login, artists see:
+
+Overview
+
+	•	Total Streams
+	•	Monthly Listeners
+	•	Estimated Royalties
+	•	Pending Royalties
+	•	Available Balance
+	•	Recent Releases
+	•	Upcoming Releases
+	•	Playlist Adds
+	•	Daily Performance Graph
+	•	Country Performance Map
+	•	Top Songs
+	•	Recent Notifications
+
+⸻
+
+3. Music Upload
+
+Upload Wizard
+
+Step 1
+
+	•	Song Title
+	•	Version
+	•	Language
+	•	Genre
+	•	Mood
+
+Step 2
+
+Upload
+
+	•	WAV
+	•	FLAC
+	•	AIFF
+
+Artwork
+
+	•	JPG
+	•	PNG
+	•	Artwork validator
+
+Step 3
+
+Metadata
+
+	•	ISRC
+	•	UPC
+	•	Writers
+	•	Producers
+	•	Publisher
+	•	Copyright
+	•	Explicit
+	•	Lyrics
+	•	Composer
+	•	Featured Artists
+
+Step 4
+
+DSP Selection
+
+	•	Spotify
+	•	Apple Music
+	•	Amazon
+	•	Deezer
+	•	YouTube Music
+	•	TikTok
+	•	Instagram
+	•	Facebook
+
+(This data will eventually be passed to FUGA.)
+
+⸻
+
+4. Release Manager
+
+View
+
+	•	Draft Releases
+	•	Scheduled Releases
+	•	Live Releases
+	•	Archived Releases
+
+Actions
+
+	•	Edit metadata
+	•	Duplicate release
+	•	Cancel release
+	•	View release status
+
+⸻
+
+5. Analytics Dashboard
+
+Graphs
+
+Streams
+
+Daily
+
+Weekly
+
+Monthly
+
+Countries
+
+Cities
+
+Playlists
+
+Followers
+
+Revenue
+
+Downloads
+
+Exports
+
+CSV
+
+Excel
+
+PDF
+
+⸻
+
+6. Royalties
+
+Dashboard
+
+Current Month
+
+Previous Month
+
+Lifetime Earnings
+
+Breakdown
+
+Spotify
+
+Apple
+
+YouTube
+
+Amazon
+
+TikTok
+
+Withdrawable Balance
+
+Payment History
+
+Upcoming Payments
+
+⸻
+
+7. Split Payments
+
+Create Royalty Splits
+
+Example
+
+Kevin Lyttle
+
+60%
+
+Producer
+
+20%
+
+Writer
+
+20%
+
+Automatically calculate totals.
+
+⸻
+
+8. Artist Profile
+
+Profile Photo
+
+Biography
+
+Website
+
+Social Links
+
+Spotify
+
+Apple
+
+TikTok
+
+Instagram
+
+Facebook
+
+Twitter/X
+
+YouTube
+
+Booking Email
+
+Manager
+
+Press Photos
+
+Electronic Press Kit
+
+⸻
+
+9. AI Assistant
+
+OpenAI integration
+
+Can generate
+
+Instagram captions
+
+TikTok captions
+
+Press releases
+
+Artist bio
+
+Release strategy
+
+Playlist pitch
+
+Email newsletter
+
+Marketing ideas
+
+Hashtag suggestions
+
+Interview questions
+
+Fan engagement ideas
+
+⸻
+
+10. Link In Bio
+
+Generate
+
+songbwoy.com/artistname
+
+Contains
+
+Music
+
+Videos
+
+Merch
+
+Tickets
+
+Social links
+
+Donation button
+
+⸻
+
+11. Smart Release Planner
+
+Calendar
+
+Suggests
+
+Best release day
+
+Best release time
+
+Pre-save launch
+
+Marketing countdown
+
+Social schedule
+
+Email schedule
+
+⸻
+
+12. Notification Center
+
+Alerts
+
+Release approved
+
+Release rejected
+
+Royalty available
+
+Playlist placement
+
+New followers
+
+Marketing reminders
+
+⸻
+
+13. File Manager
+
+Store
+
+Master files
+
+Artwork
+
+Videos
+
+Lyrics
+
+Contracts
+
+Press photos
+
+Documents
+
+Folders
+
+⸻
+
+14. Team Accounts
+
+Invite
+
+Manager
+
+Assistant
+
+Label
+
+Producer
+
+Permissions
+
+View only
+
+Upload
+
+Edit
+
+Admin
+
+⸻
+
+15. Label Dashboard
+
+Manage
+
+Artists
+
+Releases
+
+Royalties
+
+Payments
+
+Analytics
+
+⸻
+
+16. Admin Panel
+
+Manage
+
+Artists
+
+Labels
+
+Releases
+
+Support Tickets
+
+Payments
+
+Subscriptions
+
+Announcements
+
+Banners
+
+Content
+
+CMS
+
+⸻
+
+17. Subscription System
+
+Plans
+
+Free
+
+Pro
+
+Elite
+
+Features
+
+Stripe payments
+
+Renewals
+
+Coupons
+
+Promo codes
+
+Free trials
+
+⸻
+
+18. Support
+
+Ticket system
+
+Live Chat
+
+Knowledge Base
+
+Video tutorials
+
+⸻
+
+19. AI Release Score (Unique Feature)
+
+When uploading a song, AI provides:
+
+Artwork score
+
+Metadata score
+
+Playlist readiness
+
+Release readiness
+
+Marketing readiness
+
+Overall score
+
+Suggestions before publishing.
+
+⸻
+
+20. Future Integration Placeholders
+
+Build API-ready modules for:
+
+	•	FUGA Distribution
+	•	Spotify API
+	•	Apple Music API
+	•	YouTube API
+	•	TikTok API
+	•	Meta API
+	•	OpenAI API
+	•	Stripe
+	•	PayPal
+	•	Vonzuu Pay
+	•	Twilio
+	•	SendGrid
+
+⸻
+
+Tech Stack
+
+	•	Frontend: React + TypeScript + Tailwind CSS
+	•	Backend: Node.js (NestJS or Express)
+	•	Database: PostgreSQL
+	•	Authentication: Firebase Auth or Auth.js
+	•	Storage: AWS S3 or Cloudflare R2
+	•	Background Jobs: BullMQ + Redis
+	•	Search: PostgreSQL Full-Text Search (upgrade to Elasticsearch later if needed)
+	•	AI: OpenAI API
+	•	Payments: Stripe
+	•	Charts: Recharts
+	•	Deployment: Docker + Railway or Render (AWS-ready)

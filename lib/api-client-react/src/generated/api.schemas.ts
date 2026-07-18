@@ -1359,6 +1359,515 @@ export interface MyRentals {
   bookings: Booking[];
 }
 
+export interface ArtistProfile {
+  id: number;
+  clerkUserId: string;
+  artistName: string;
+  /** @nullable */
+  bio?: string | null;
+  /** @nullable */
+  website?: string | null;
+  /** @nullable */
+  bookingEmail?: string | null;
+  /** @nullable */
+  managerName?: string | null;
+  /** @nullable */
+  avatarUrl?: string | null;
+  /** @nullable */
+  spotifyUrl?: string | null;
+  /** @nullable */
+  appleUrl?: string | null;
+  /** @nullable */
+  tiktokUrl?: string | null;
+  /** @nullable */
+  instagramUrl?: string | null;
+  /** @nullable */
+  facebookUrl?: string | null;
+  /** @nullable */
+  twitterUrl?: string | null;
+  /** @nullable */
+  youtubeUrl?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ArtistProfileUpdate {
+  /** @minLength 1 */
+  artistName?: string;
+  bio?: string;
+  website?: string;
+  bookingEmail?: string;
+  managerName?: string;
+  avatarUrl?: string;
+  spotifyUrl?: string;
+  appleUrl?: string;
+  tiktokUrl?: string;
+  instagramUrl?: string;
+  facebookUrl?: string;
+  twitterUrl?: string;
+  youtubeUrl?: string;
+}
+
+export type SongbwoyReleaseStatus = typeof SongbwoyReleaseStatus[keyof typeof SongbwoyReleaseStatus];
+
+
+export const SongbwoyReleaseStatus = {
+  draft: 'draft',
+  scheduled: 'scheduled',
+  submitted: 'submitted',
+  live: 'live',
+  archived: 'archived',
+} as const;
+
+export interface SongbwoyRelease {
+  id: number;
+  clerkUserId: string;
+  title: string;
+  /** @nullable */
+  version?: string | null;
+  /** @nullable */
+  language?: string | null;
+  /** @nullable */
+  genre?: string | null;
+  /** @nullable */
+  mood?: string | null;
+  explicit: boolean;
+  /** @nullable */
+  lyrics?: string | null;
+  /** @nullable */
+  isrc?: string | null;
+  /** @nullable */
+  upc?: string | null;
+  /** @nullable */
+  writers?: string | null;
+  /** @nullable */
+  producers?: string | null;
+  /** @nullable */
+  publisher?: string | null;
+  /** @nullable */
+  copyright?: string | null;
+  /** @nullable */
+  composer?: string | null;
+  /** @nullable */
+  featuredArtists?: string | null;
+  /** @nullable */
+  audioUrl?: string | null;
+  /** @nullable */
+  artworkUrl?: string | null;
+  dsps: string[];
+  status: SongbwoyReleaseStatus;
+  /** @nullable */
+  scheduledAt?: string | null;
+  /** @nullable */
+  releaseScore?: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ReleaseInput {
+  /** @minLength 1 */
+  title: string;
+  version?: string;
+  language?: string;
+  genre?: string;
+  mood?: string;
+  explicit?: boolean;
+  lyrics?: string;
+  isrc?: string;
+  upc?: string;
+  writers?: string;
+  producers?: string;
+  publisher?: string;
+  copyright?: string;
+  composer?: string;
+  featuredArtists?: string;
+  audioUrl?: string;
+  artworkUrl?: string;
+  dsps?: string[];
+  scheduledAt?: string;
+}
+
+export type ReleaseUpdateStatus = typeof ReleaseUpdateStatus[keyof typeof ReleaseUpdateStatus];
+
+
+export const ReleaseUpdateStatus = {
+  draft: 'draft',
+  scheduled: 'scheduled',
+  archived: 'archived',
+} as const;
+
+export interface ReleaseUpdate {
+  /** @minLength 1 */
+  title?: string;
+  version?: string;
+  language?: string;
+  genre?: string;
+  mood?: string;
+  explicit?: boolean;
+  lyrics?: string;
+  isrc?: string;
+  upc?: string;
+  writers?: string;
+  producers?: string;
+  publisher?: string;
+  copyright?: string;
+  composer?: string;
+  featuredArtists?: string;
+  audioUrl?: string;
+  artworkUrl?: string;
+  dsps?: string[];
+  status?: ReleaseUpdateStatus;
+  scheduledAt?: string;
+}
+
+export interface ReleaseSplit {
+  id: number;
+  releaseId: number;
+  name: string;
+  /** @nullable */
+  email?: string | null;
+  role: string;
+  percentage: number;
+}
+
+export interface ReleaseSplitInput {
+  /** @minLength 1 */
+  name: string;
+  email?: string;
+  /** @minLength 1 */
+  role: string;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  percentage: number;
+}
+
+export interface ReleaseSplitsBulkInput {
+  splits: ReleaseSplitInput[];
+}
+
+export type SongbwoyDashboardReleaseCounts = {
+  draft: number;
+  scheduled: number;
+  live: number;
+  archived: number;
+};
+
+export type TopTrackTrend = typeof TopTrackTrend[keyof typeof TopTrackTrend];
+
+
+export const TopTrackTrend = {
+  up: 'up',
+  down: 'down',
+  flat: 'flat',
+} as const;
+
+export interface TopTrack {
+  releaseId: number;
+  title: string;
+  /** @nullable */
+  artworkUrl?: string | null;
+  streams: number;
+  revenue: number;
+  trend: TopTrackTrend;
+}
+
+export interface SongbwoyNotification {
+  id: number;
+  type: string;
+  title: string;
+  message: string;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface SongbwoyDashboard {
+  totalStreams: number;
+  monthlyListeners: number;
+  estimatedRoyalties: number;
+  pendingRoyalties: number;
+  availableBalance: number;
+  playlistAdds: number;
+  releaseCounts: SongbwoyDashboardReleaseCounts;
+  topTracks: TopTrack[];
+  recentNotifications: SongbwoyNotification[];
+}
+
+export interface StreamDataPoint {
+  date: string;
+  streams: number;
+  revenue: number;
+}
+
+export interface PlatformBreakdown {
+  platform: string;
+  streams: number;
+  revenue: number;
+  share: number;
+}
+
+export interface CountryBreakdown {
+  country: string;
+  code: string;
+  streams: number;
+  revenue: number;
+}
+
+export interface StreamsAnalytics {
+  period: string;
+  total: number;
+  series: StreamDataPoint[];
+  byPlatform: PlatformBreakdown[];
+  byCountry: CountryBreakdown[];
+}
+
+export interface RoyaltySummary {
+  currentMonth: number;
+  previousMonth: number;
+  lifetimeEarnings: number;
+  withdrawableBalance: number;
+  pendingAmount: number;
+  byPlatform: PlatformBreakdown[];
+}
+
+export type PayoutRecordStatus = typeof PayoutRecordStatus[keyof typeof PayoutRecordStatus];
+
+
+export const PayoutRecordStatus = {
+  pending: 'pending',
+  processing: 'processing',
+  completed: 'completed',
+  failed: 'failed',
+} as const;
+
+export interface PayoutRecord {
+  id: number;
+  amount: number;
+  currency: string;
+  status: PayoutRecordStatus;
+  method: string;
+  createdAt: string;
+  /** @nullable */
+  completedAt?: string | null;
+}
+
+export interface WithdrawInput {
+  /** @minimum 0 */
+  amount: number;
+  /** @minLength 1 */
+  method: string;
+}
+
+export type TeamMemberRole = typeof TeamMemberRole[keyof typeof TeamMemberRole];
+
+
+export const TeamMemberRole = {
+  manager: 'manager',
+  assistant: 'assistant',
+  label: 'label',
+  producer: 'producer',
+} as const;
+
+export type TeamMemberPermission = typeof TeamMemberPermission[keyof typeof TeamMemberPermission];
+
+
+export const TeamMemberPermission = {
+  view_only: 'view_only',
+  upload: 'upload',
+  edit: 'edit',
+  admin: 'admin',
+} as const;
+
+export type TeamMemberStatus = typeof TeamMemberStatus[keyof typeof TeamMemberStatus];
+
+
+export const TeamMemberStatus = {
+  pending: 'pending',
+  active: 'active',
+} as const;
+
+export interface TeamMember {
+  id: number;
+  name: string;
+  email: string;
+  role: TeamMemberRole;
+  permission: TeamMemberPermission;
+  status: TeamMemberStatus;
+  createdAt: string;
+}
+
+export type TeamMemberInputRole = typeof TeamMemberInputRole[keyof typeof TeamMemberInputRole];
+
+
+export const TeamMemberInputRole = {
+  manager: 'manager',
+  assistant: 'assistant',
+  label: 'label',
+  producer: 'producer',
+} as const;
+
+export type TeamMemberInputPermission = typeof TeamMemberInputPermission[keyof typeof TeamMemberInputPermission];
+
+
+export const TeamMemberInputPermission = {
+  view_only: 'view_only',
+  upload: 'upload',
+  edit: 'edit',
+  admin: 'admin',
+} as const;
+
+export interface TeamMemberInput {
+  /** @minLength 1 */
+  name: string;
+  /** @minLength 1 */
+  email: string;
+  role: TeamMemberInputRole;
+  permission: TeamMemberInputPermission;
+}
+
+export type SongbwoyFileFileType = typeof SongbwoyFileFileType[keyof typeof SongbwoyFileFileType];
+
+
+export const SongbwoyFileFileType = {
+  master: 'master',
+  artwork: 'artwork',
+  video: 'video',
+  lyrics: 'lyrics',
+  contract: 'contract',
+  press_photo: 'press_photo',
+  document: 'document',
+} as const;
+
+export interface SongbwoyFile {
+  id: number;
+  name: string;
+  fileType: SongbwoyFileFileType;
+  url: string;
+  sizeBytes: number;
+  /** @nullable */
+  mimeType?: string | null;
+  createdAt: string;
+}
+
+export type LinkInBioCustomLinksItem = {
+  label: string;
+  url: string;
+};
+
+export interface LinkInBio {
+  id: number;
+  clerkUserId: string;
+  slug: string;
+  showMusic: boolean;
+  showVideos: boolean;
+  showMerch: boolean;
+  showTickets: boolean;
+  showDonation: boolean;
+  /** @nullable */
+  merchUrl?: string | null;
+  /** @nullable */
+  ticketsUrl?: string | null;
+  /** @nullable */
+  donationUrl?: string | null;
+  customLinks?: LinkInBioCustomLinksItem[];
+  updatedAt: string;
+}
+
+export type LinkInBioUpdateCustomLinksItem = {
+  label: string;
+  url: string;
+};
+
+export interface LinkInBioUpdate {
+  showMusic?: boolean;
+  showVideos?: boolean;
+  showMerch?: boolean;
+  showTickets?: boolean;
+  showDonation?: boolean;
+  merchUrl?: string;
+  ticketsUrl?: string;
+  donationUrl?: string;
+  customLinks?: LinkInBioUpdateCustomLinksItem[];
+}
+
+export interface SubscriptionPlan {
+  id: string;
+  name: string;
+  priceMonthly: number;
+  priceYearly: number;
+  features: string[];
+  /** @nullable */
+  releaseLimit?: number | null;
+  highlighted: boolean;
+}
+
+export type ArtistSubscriptionStatus = typeof ArtistSubscriptionStatus[keyof typeof ArtistSubscriptionStatus];
+
+
+export const ArtistSubscriptionStatus = {
+  active: 'active',
+  trialing: 'trialing',
+  past_due: 'past_due',
+  canceled: 'canceled',
+} as const;
+
+export type ArtistSubscriptionBillingCycle = typeof ArtistSubscriptionBillingCycle[keyof typeof ArtistSubscriptionBillingCycle];
+
+
+export const ArtistSubscriptionBillingCycle = {
+  monthly: 'monthly',
+  yearly: 'yearly',
+} as const;
+
+export interface ArtistSubscription {
+  planId: string;
+  planName: string;
+  status: ArtistSubscriptionStatus;
+  billingCycle: ArtistSubscriptionBillingCycle;
+  currentPeriodEnd: string;
+  cancelAtPeriodEnd: boolean;
+}
+
+export type AiGenerateInputContentType = typeof AiGenerateInputContentType[keyof typeof AiGenerateInputContentType];
+
+
+export const AiGenerateInputContentType = {
+  instagram_caption: 'instagram_caption',
+  tiktok_caption: 'tiktok_caption',
+  press_release: 'press_release',
+  artist_bio: 'artist_bio',
+  release_strategy: 'release_strategy',
+  playlist_pitch: 'playlist_pitch',
+  email_newsletter: 'email_newsletter',
+  marketing_ideas: 'marketing_ideas',
+  hashtag_suggestions: 'hashtag_suggestions',
+  interview_questions: 'interview_questions',
+  fan_engagement_ideas: 'fan_engagement_ideas',
+} as const;
+
+export interface AiGenerateInput {
+  contentType: AiGenerateInputContentType;
+  /** @minLength 1 */
+  context: string;
+}
+
+export interface AiGenerateResult {
+  contentType: string;
+  content: string;
+}
+
+export interface ReleaseScore {
+  releaseId: number;
+  overallScore: number;
+  artworkScore: number;
+  metadataScore: number;
+  playlistReadiness: number;
+  releaseReadiness: number;
+  marketingReadiness: number;
+  suggestions: string[];
+}
+
 export interface MenuCrawlInput {
   /**
      * The merchant's product listing / menu page URL to crawl.
@@ -1505,4 +2014,51 @@ export type GetMyRentalsParams = {
  */
 riderName: string;
 };
+
+export type ListSongbwoyReleasesParams = {
+status?: ListSongbwoyReleasesStatus;
+};
+
+export type ListSongbwoyReleasesStatus = typeof ListSongbwoyReleasesStatus[keyof typeof ListSongbwoyReleasesStatus];
+
+
+export const ListSongbwoyReleasesStatus = {
+  draft: 'draft',
+  scheduled: 'scheduled',
+  submitted: 'submitted',
+  live: 'live',
+  archived: 'archived',
+} as const;
+
+export type GetSongbwoyStreamsParams = {
+period?: GetSongbwoyStreamsPeriod;
+releaseId?: number;
+};
+
+export type GetSongbwoyStreamsPeriod = typeof GetSongbwoyStreamsPeriod[keyof typeof GetSongbwoyStreamsPeriod];
+
+
+export const GetSongbwoyStreamsPeriod = {
+  '7d': '7d',
+  '30d': '30d',
+  '90d': '90d',
+  '12m': '12m',
+} as const;
+
+export type ListSongbwoyFilesParams = {
+fileType?: ListSongbwoyFilesFileType;
+};
+
+export type ListSongbwoyFilesFileType = typeof ListSongbwoyFilesFileType[keyof typeof ListSongbwoyFilesFileType];
+
+
+export const ListSongbwoyFilesFileType = {
+  master: 'master',
+  artwork: 'artwork',
+  video: 'video',
+  lyrics: 'lyrics',
+  contract: 'contract',
+  press_photo: 'press_photo',
+  document: 'document',
+} as const;
 

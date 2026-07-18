@@ -2429,6 +2429,723 @@ export const MarkAllBillingNotificationsReadResponse = zod.object({
 
 
 /**
+ * @summary Get artist dashboard overview
+ */
+export const GetSongbwoyDashboardResponse = zod.object({
+  "totalStreams": zod.number(),
+  "monthlyListeners": zod.number(),
+  "estimatedRoyalties": zod.number(),
+  "pendingRoyalties": zod.number(),
+  "availableBalance": zod.number(),
+  "playlistAdds": zod.number(),
+  "releaseCounts": zod.object({
+  "draft": zod.number(),
+  "scheduled": zod.number(),
+  "live": zod.number(),
+  "archived": zod.number()
+}),
+  "topTracks": zod.array(zod.object({
+  "releaseId": zod.number(),
+  "title": zod.string(),
+  "artworkUrl": zod.string().nullish(),
+  "streams": zod.number(),
+  "revenue": zod.number(),
+  "trend": zod.enum(['up', 'down', 'flat'])
+})),
+  "recentNotifications": zod.array(zod.object({
+  "id": zod.number(),
+  "type": zod.string(),
+  "title": zod.string(),
+  "message": zod.string(),
+  "isRead": zod.boolean(),
+  "createdAt": zod.string()
+}))
+})
+
+
+/**
+ * @summary Get or auto-create the current artist's profile
+ */
+export const GetSongbwoyProfileResponse = zod.object({
+  "id": zod.number(),
+  "clerkUserId": zod.string(),
+  "artistName": zod.string(),
+  "bio": zod.string().nullish(),
+  "website": zod.string().nullish(),
+  "bookingEmail": zod.string().nullish(),
+  "managerName": zod.string().nullish(),
+  "avatarUrl": zod.string().nullish(),
+  "spotifyUrl": zod.string().nullish(),
+  "appleUrl": zod.string().nullish(),
+  "tiktokUrl": zod.string().nullish(),
+  "instagramUrl": zod.string().nullish(),
+  "facebookUrl": zod.string().nullish(),
+  "twitterUrl": zod.string().nullish(),
+  "youtubeUrl": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Update the current artist's profile
+ */
+
+
+
+export const UpdateSongbwoyProfileBody = zod.object({
+  "artistName": zod.string().min(1).optional(),
+  "bio": zod.string().optional(),
+  "website": zod.string().optional(),
+  "bookingEmail": zod.string().optional(),
+  "managerName": zod.string().optional(),
+  "avatarUrl": zod.string().optional(),
+  "spotifyUrl": zod.string().optional(),
+  "appleUrl": zod.string().optional(),
+  "tiktokUrl": zod.string().optional(),
+  "instagramUrl": zod.string().optional(),
+  "facebookUrl": zod.string().optional(),
+  "twitterUrl": zod.string().optional(),
+  "youtubeUrl": zod.string().optional()
+})
+
+export const UpdateSongbwoyProfileResponse = zod.object({
+  "id": zod.number(),
+  "clerkUserId": zod.string(),
+  "artistName": zod.string(),
+  "bio": zod.string().nullish(),
+  "website": zod.string().nullish(),
+  "bookingEmail": zod.string().nullish(),
+  "managerName": zod.string().nullish(),
+  "avatarUrl": zod.string().nullish(),
+  "spotifyUrl": zod.string().nullish(),
+  "appleUrl": zod.string().nullish(),
+  "tiktokUrl": zod.string().nullish(),
+  "instagramUrl": zod.string().nullish(),
+  "facebookUrl": zod.string().nullish(),
+  "twitterUrl": zod.string().nullish(),
+  "youtubeUrl": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary List the current artist's releases
+ */
+export const ListSongbwoyReleasesQueryParams = zod.object({
+  "status": zod.enum(['draft', 'scheduled', 'submitted', 'live', 'archived']).optional()
+})
+
+export const ListSongbwoyReleasesResponseItem = zod.object({
+  "id": zod.number(),
+  "clerkUserId": zod.string(),
+  "title": zod.string(),
+  "version": zod.string().nullish(),
+  "language": zod.string().nullish(),
+  "genre": zod.string().nullish(),
+  "mood": zod.string().nullish(),
+  "explicit": zod.boolean(),
+  "lyrics": zod.string().nullish(),
+  "isrc": zod.string().nullish(),
+  "upc": zod.string().nullish(),
+  "writers": zod.string().nullish(),
+  "producers": zod.string().nullish(),
+  "publisher": zod.string().nullish(),
+  "copyright": zod.string().nullish(),
+  "composer": zod.string().nullish(),
+  "featuredArtists": zod.string().nullish(),
+  "audioUrl": zod.string().nullish(),
+  "artworkUrl": zod.string().nullish(),
+  "dsps": zod.array(zod.string()),
+  "status": zod.enum(['draft', 'scheduled', 'submitted', 'live', 'archived']),
+  "scheduledAt": zod.string().nullish(),
+  "releaseScore": zod.number().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+export const ListSongbwoyReleasesResponse = zod.array(ListSongbwoyReleasesResponseItem)
+
+
+/**
+ * @summary Create a new release (draft)
+ */
+
+
+
+export const CreateSongbwoyReleaseBody = zod.object({
+  "title": zod.string().min(1),
+  "version": zod.string().optional(),
+  "language": zod.string().optional(),
+  "genre": zod.string().optional(),
+  "mood": zod.string().optional(),
+  "explicit": zod.boolean().optional(),
+  "lyrics": zod.string().optional(),
+  "isrc": zod.string().optional(),
+  "upc": zod.string().optional(),
+  "writers": zod.string().optional(),
+  "producers": zod.string().optional(),
+  "publisher": zod.string().optional(),
+  "copyright": zod.string().optional(),
+  "composer": zod.string().optional(),
+  "featuredArtists": zod.string().optional(),
+  "audioUrl": zod.string().optional(),
+  "artworkUrl": zod.string().optional(),
+  "dsps": zod.array(zod.string()).optional(),
+  "scheduledAt": zod.string().optional()
+})
+
+export const CreateSongbwoyReleaseResponse = zod.object({
+  "id": zod.number(),
+  "clerkUserId": zod.string(),
+  "title": zod.string(),
+  "version": zod.string().nullish(),
+  "language": zod.string().nullish(),
+  "genre": zod.string().nullish(),
+  "mood": zod.string().nullish(),
+  "explicit": zod.boolean(),
+  "lyrics": zod.string().nullish(),
+  "isrc": zod.string().nullish(),
+  "upc": zod.string().nullish(),
+  "writers": zod.string().nullish(),
+  "producers": zod.string().nullish(),
+  "publisher": zod.string().nullish(),
+  "copyright": zod.string().nullish(),
+  "composer": zod.string().nullish(),
+  "featuredArtists": zod.string().nullish(),
+  "audioUrl": zod.string().nullish(),
+  "artworkUrl": zod.string().nullish(),
+  "dsps": zod.array(zod.string()),
+  "status": zod.enum(['draft', 'scheduled', 'submitted', 'live', 'archived']),
+  "scheduledAt": zod.string().nullish(),
+  "releaseScore": zod.number().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Get a single release
+ */
+export const GetSongbwoyReleaseParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const GetSongbwoyReleaseResponse = zod.object({
+  "id": zod.number(),
+  "clerkUserId": zod.string(),
+  "title": zod.string(),
+  "version": zod.string().nullish(),
+  "language": zod.string().nullish(),
+  "genre": zod.string().nullish(),
+  "mood": zod.string().nullish(),
+  "explicit": zod.boolean(),
+  "lyrics": zod.string().nullish(),
+  "isrc": zod.string().nullish(),
+  "upc": zod.string().nullish(),
+  "writers": zod.string().nullish(),
+  "producers": zod.string().nullish(),
+  "publisher": zod.string().nullish(),
+  "copyright": zod.string().nullish(),
+  "composer": zod.string().nullish(),
+  "featuredArtists": zod.string().nullish(),
+  "audioUrl": zod.string().nullish(),
+  "artworkUrl": zod.string().nullish(),
+  "dsps": zod.array(zod.string()),
+  "status": zod.enum(['draft', 'scheduled', 'submitted', 'live', 'archived']),
+  "scheduledAt": zod.string().nullish(),
+  "releaseScore": zod.number().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Update a release's metadata or status
+ */
+export const UpdateSongbwoyReleaseParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+
+
+export const UpdateSongbwoyReleaseBody = zod.object({
+  "title": zod.string().min(1).optional(),
+  "version": zod.string().optional(),
+  "language": zod.string().optional(),
+  "genre": zod.string().optional(),
+  "mood": zod.string().optional(),
+  "explicit": zod.boolean().optional(),
+  "lyrics": zod.string().optional(),
+  "isrc": zod.string().optional(),
+  "upc": zod.string().optional(),
+  "writers": zod.string().optional(),
+  "producers": zod.string().optional(),
+  "publisher": zod.string().optional(),
+  "copyright": zod.string().optional(),
+  "composer": zod.string().optional(),
+  "featuredArtists": zod.string().optional(),
+  "audioUrl": zod.string().optional(),
+  "artworkUrl": zod.string().optional(),
+  "dsps": zod.array(zod.string()).optional(),
+  "status": zod.enum(['draft', 'scheduled', 'archived']).optional(),
+  "scheduledAt": zod.string().optional()
+})
+
+export const UpdateSongbwoyReleaseResponse = zod.object({
+  "id": zod.number(),
+  "clerkUserId": zod.string(),
+  "title": zod.string(),
+  "version": zod.string().nullish(),
+  "language": zod.string().nullish(),
+  "genre": zod.string().nullish(),
+  "mood": zod.string().nullish(),
+  "explicit": zod.boolean(),
+  "lyrics": zod.string().nullish(),
+  "isrc": zod.string().nullish(),
+  "upc": zod.string().nullish(),
+  "writers": zod.string().nullish(),
+  "producers": zod.string().nullish(),
+  "publisher": zod.string().nullish(),
+  "copyright": zod.string().nullish(),
+  "composer": zod.string().nullish(),
+  "featuredArtists": zod.string().nullish(),
+  "audioUrl": zod.string().nullish(),
+  "artworkUrl": zod.string().nullish(),
+  "dsps": zod.array(zod.string()),
+  "status": zod.enum(['draft', 'scheduled', 'submitted', 'live', 'archived']),
+  "scheduledAt": zod.string().nullish(),
+  "releaseScore": zod.number().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Delete a draft release
+ */
+export const DeleteSongbwoyReleaseParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const DeleteSongbwoyReleaseResponse = zod.void()
+
+
+/**
+ * @summary Submit a release for distribution
+ */
+export const SubmitSongbwoyReleaseParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const SubmitSongbwoyReleaseResponse = zod.object({
+  "id": zod.number(),
+  "clerkUserId": zod.string(),
+  "title": zod.string(),
+  "version": zod.string().nullish(),
+  "language": zod.string().nullish(),
+  "genre": zod.string().nullish(),
+  "mood": zod.string().nullish(),
+  "explicit": zod.boolean(),
+  "lyrics": zod.string().nullish(),
+  "isrc": zod.string().nullish(),
+  "upc": zod.string().nullish(),
+  "writers": zod.string().nullish(),
+  "producers": zod.string().nullish(),
+  "publisher": zod.string().nullish(),
+  "copyright": zod.string().nullish(),
+  "composer": zod.string().nullish(),
+  "featuredArtists": zod.string().nullish(),
+  "audioUrl": zod.string().nullish(),
+  "artworkUrl": zod.string().nullish(),
+  "dsps": zod.array(zod.string()),
+  "status": zod.enum(['draft', 'scheduled', 'submitted', 'live', 'archived']),
+  "scheduledAt": zod.string().nullish(),
+  "releaseScore": zod.number().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary List royalty splits for a release
+ */
+export const ListReleaseSplitsParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const ListReleaseSplitsResponseItem = zod.object({
+  "id": zod.number(),
+  "releaseId": zod.number(),
+  "name": zod.string(),
+  "email": zod.string().nullish(),
+  "role": zod.string(),
+  "percentage": zod.number()
+})
+export const ListReleaseSplitsResponse = zod.array(ListReleaseSplitsResponseItem)
+
+
+/**
+ * @summary Set royalty splits for a release (replaces existing)
+ */
+export const UpsertReleaseSplitsParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+
+export const upsertReleaseSplitsBodySplitsItemPercentageMin = 0;
+export const upsertReleaseSplitsBodySplitsItemPercentageMax = 100;
+
+
+
+export const UpsertReleaseSplitsBody = zod.object({
+  "splits": zod.array(zod.object({
+  "name": zod.string().min(1),
+  "email": zod.string().optional(),
+  "role": zod.string().min(1),
+  "percentage": zod.number().min(upsertReleaseSplitsBodySplitsItemPercentageMin).max(upsertReleaseSplitsBodySplitsItemPercentageMax)
+}))
+})
+
+export const UpsertReleaseSplitsResponseItem = zod.object({
+  "id": zod.number(),
+  "releaseId": zod.number(),
+  "name": zod.string(),
+  "email": zod.string().nullish(),
+  "role": zod.string(),
+  "percentage": zod.number()
+})
+export const UpsertReleaseSplitsResponse = zod.array(UpsertReleaseSplitsResponseItem)
+
+
+/**
+ * @summary Get an AI release readiness score with suggestions
+ */
+export const ScoreSongbwoyReleaseParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const ScoreSongbwoyReleaseResponse = zod.object({
+  "releaseId": zod.number(),
+  "overallScore": zod.number(),
+  "artworkScore": zod.number(),
+  "metadataScore": zod.number(),
+  "playlistReadiness": zod.number(),
+  "releaseReadiness": zod.number(),
+  "marketingReadiness": zod.number(),
+  "suggestions": zod.array(zod.string())
+})
+
+
+/**
+ * @summary Get streaming analytics for the current artist
+ */
+export const getSongbwoyStreamsQueryPeriodDefault = `30d`;
+
+export const GetSongbwoyStreamsQueryParams = zod.object({
+  "period": zod.enum(['7d', '30d', '90d', '12m']).default(getSongbwoyStreamsQueryPeriodDefault),
+  "releaseId": zod.coerce.number().optional()
+})
+
+export const GetSongbwoyStreamsResponse = zod.object({
+  "period": zod.string(),
+  "total": zod.number(),
+  "series": zod.array(zod.object({
+  "date": zod.string(),
+  "streams": zod.number(),
+  "revenue": zod.number()
+})),
+  "byPlatform": zod.array(zod.object({
+  "platform": zod.string(),
+  "streams": zod.number(),
+  "revenue": zod.number(),
+  "share": zod.number()
+})),
+  "byCountry": zod.array(zod.object({
+  "country": zod.string(),
+  "code": zod.string(),
+  "streams": zod.number(),
+  "revenue": zod.number()
+}))
+})
+
+
+/**
+ * @summary Get royalties summary and platform breakdown
+ */
+export const GetSongbwoyRoyaltiesResponse = zod.object({
+  "currentMonth": zod.number(),
+  "previousMonth": zod.number(),
+  "lifetimeEarnings": zod.number(),
+  "withdrawableBalance": zod.number(),
+  "pendingAmount": zod.number(),
+  "byPlatform": zod.array(zod.object({
+  "platform": zod.string(),
+  "streams": zod.number(),
+  "revenue": zod.number(),
+  "share": zod.number()
+}))
+})
+
+
+/**
+ * @summary List payout history
+ */
+export const ListSongbwoyPayoutsResponseItem = zod.object({
+  "id": zod.number(),
+  "amount": zod.number(),
+  "currency": zod.string(),
+  "status": zod.enum(['pending', 'processing', 'completed', 'failed']),
+  "method": zod.string(),
+  "createdAt": zod.string(),
+  "completedAt": zod.string().nullish()
+})
+export const ListSongbwoyPayoutsResponse = zod.array(ListSongbwoyPayoutsResponseItem)
+
+
+/**
+ * @summary Request a royalty payout withdrawal
+ */
+export const requestSongbwoyWithdrawalBodyAmountMin = 0;
+
+
+
+
+export const RequestSongbwoyWithdrawalBody = zod.object({
+  "amount": zod.number().min(requestSongbwoyWithdrawalBodyAmountMin),
+  "method": zod.string().min(1)
+})
+
+export const RequestSongbwoyWithdrawalResponse = zod.object({
+  "id": zod.number(),
+  "amount": zod.number(),
+  "currency": zod.string(),
+  "status": zod.enum(['pending', 'processing', 'completed', 'failed']),
+  "method": zod.string(),
+  "createdAt": zod.string(),
+  "completedAt": zod.string().nullish()
+})
+
+
+/**
+ * @summary List notifications for the current artist
+ */
+export const ListSongbwoyNotificationsResponseItem = zod.object({
+  "id": zod.number(),
+  "type": zod.string(),
+  "title": zod.string(),
+  "message": zod.string(),
+  "isRead": zod.boolean(),
+  "createdAt": zod.string()
+})
+export const ListSongbwoyNotificationsResponse = zod.array(ListSongbwoyNotificationsResponseItem)
+
+
+/**
+ * @summary Mark a notification as read
+ */
+export const MarkSongbwoyNotificationReadParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const MarkSongbwoyNotificationReadResponse = zod.object({
+  "id": zod.number(),
+  "type": zod.string(),
+  "title": zod.string(),
+  "message": zod.string(),
+  "isRead": zod.boolean(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary List team members
+ */
+export const ListSongbwoyTeamResponseItem = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "role": zod.enum(['manager', 'assistant', 'label', 'producer']),
+  "permission": zod.enum(['view_only', 'upload', 'edit', 'admin']),
+  "status": zod.enum(['pending', 'active']),
+  "createdAt": zod.string()
+})
+export const ListSongbwoyTeamResponse = zod.array(ListSongbwoyTeamResponseItem)
+
+
+/**
+ * @summary Invite a team member
+ */
+
+
+
+
+export const InviteSongbwoyTeamMemberBody = zod.object({
+  "name": zod.string().min(1),
+  "email": zod.string().min(1),
+  "role": zod.enum(['manager', 'assistant', 'label', 'producer']),
+  "permission": zod.enum(['view_only', 'upload', 'edit', 'admin'])
+})
+
+export const InviteSongbwoyTeamMemberResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "role": zod.enum(['manager', 'assistant', 'label', 'producer']),
+  "permission": zod.enum(['view_only', 'upload', 'edit', 'admin']),
+  "status": zod.enum(['pending', 'active']),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Remove a team member
+ */
+export const RemoveSongbwoyTeamMemberParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const RemoveSongbwoyTeamMemberResponse = zod.void()
+
+
+/**
+ * @summary List files in the artist's file manager
+ */
+export const ListSongbwoyFilesQueryParams = zod.object({
+  "fileType": zod.enum(['master', 'artwork', 'video', 'lyrics', 'contract', 'press_photo', 'document']).optional()
+})
+
+export const ListSongbwoyFilesResponseItem = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "fileType": zod.enum(['master', 'artwork', 'video', 'lyrics', 'contract', 'press_photo', 'document']),
+  "url": zod.string(),
+  "sizeBytes": zod.number(),
+  "mimeType": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+export const ListSongbwoyFilesResponse = zod.array(ListSongbwoyFilesResponseItem)
+
+
+/**
+ * @summary Delete a file
+ */
+export const DeleteSongbwoyFileParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const DeleteSongbwoyFileResponse = zod.void()
+
+
+/**
+ * @summary Get the artist's link-in-bio configuration
+ */
+export const GetSongbwoyLinkInBioResponse = zod.object({
+  "id": zod.number(),
+  "clerkUserId": zod.string(),
+  "slug": zod.string(),
+  "showMusic": zod.boolean(),
+  "showVideos": zod.boolean(),
+  "showMerch": zod.boolean(),
+  "showTickets": zod.boolean(),
+  "showDonation": zod.boolean(),
+  "merchUrl": zod.string().nullish(),
+  "ticketsUrl": zod.string().nullish(),
+  "donationUrl": zod.string().nullish(),
+  "customLinks": zod.array(zod.object({
+  "label": zod.string(),
+  "url": zod.string()
+})).optional(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Update the link-in-bio configuration
+ */
+export const UpdateSongbwoyLinkInBioBody = zod.object({
+  "showMusic": zod.boolean().optional(),
+  "showVideos": zod.boolean().optional(),
+  "showMerch": zod.boolean().optional(),
+  "showTickets": zod.boolean().optional(),
+  "showDonation": zod.boolean().optional(),
+  "merchUrl": zod.string().optional(),
+  "ticketsUrl": zod.string().optional(),
+  "donationUrl": zod.string().optional(),
+  "customLinks": zod.array(zod.object({
+  "label": zod.string(),
+  "url": zod.string()
+})).optional()
+})
+
+export const UpdateSongbwoyLinkInBioResponse = zod.object({
+  "id": zod.number(),
+  "clerkUserId": zod.string(),
+  "slug": zod.string(),
+  "showMusic": zod.boolean(),
+  "showVideos": zod.boolean(),
+  "showMerch": zod.boolean(),
+  "showTickets": zod.boolean(),
+  "showDonation": zod.boolean(),
+  "merchUrl": zod.string().nullish(),
+  "ticketsUrl": zod.string().nullish(),
+  "donationUrl": zod.string().nullish(),
+  "customLinks": zod.array(zod.object({
+  "label": zod.string(),
+  "url": zod.string()
+})).optional(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary List available subscription plans
+ */
+export const ListSongbwoyPlansResponseItem = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "priceMonthly": zod.number(),
+  "priceYearly": zod.number(),
+  "features": zod.array(zod.string()),
+  "releaseLimit": zod.number().nullish(),
+  "highlighted": zod.boolean()
+})
+export const ListSongbwoyPlansResponse = zod.array(ListSongbwoyPlansResponseItem)
+
+
+/**
+ * @summary Get the current artist's subscription
+ */
+export const GetSongbwoySubscriptionResponse = zod.object({
+  "planId": zod.string(),
+  "planName": zod.string(),
+  "status": zod.enum(['active', 'trialing', 'past_due', 'canceled']),
+  "billingCycle": zod.enum(['monthly', 'yearly']),
+  "currentPeriodEnd": zod.string(),
+  "cancelAtPeriodEnd": zod.boolean()
+})
+
+
+/**
+ * @summary Generate AI content (captions, bios, press releases, etc.)
+ */
+
+
+
+export const GenerateSongbwoyContentBody = zod.object({
+  "contentType": zod.enum(['instagram_caption', 'tiktok_caption', 'press_release', 'artist_bio', 'release_strategy', 'playlist_pitch', 'email_newsletter', 'marketing_ideas', 'hashtag_suggestions', 'interview_questions', 'fan_engagement_ideas']),
+  "context": zod.string().min(1)
+})
+
+export const GenerateSongbwoyContentResponse = zod.object({
+  "contentType": zod.string(),
+  "content": zod.string()
+})
+
+
+/**
  * Fetches the given URL, extracts product/menu items (name, price, image, category), and returns both the structured items (for an on-screen preview) and a ready-to-download CSV string matching the delivery app's bulk product upload template.
  * @summary Crawl a merchant page and convert its products/menu items to CSV
  */

@@ -20,7 +20,12 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AiGenerateInput,
+  AiGenerateResult,
   Alert,
+  ArtistProfile,
+  ArtistProfileUpdate,
+  ArtistSubscription,
   BillingEvent,
   BillingNotification,
   BillingPlan,
@@ -41,7 +46,10 @@ import type {
   GeocodeAddressParams,
   GeocodeResult,
   GetMyRentalsParams,
+  GetSongbwoyStreamsParams,
   HealthStatus,
+  LinkInBio,
+  LinkInBioUpdate,
   ListBillingNotificationsResult,
   ListBookingsParams,
   ListBusinessesParams,
@@ -50,6 +58,8 @@ import type {
   ListPartnerNotificationsResult,
   ListRiderVehiclesParams,
   ListRidesParams,
+  ListSongbwoyFilesParams,
+  ListSongbwoyReleasesParams,
   ListTripSamplesParams,
   ListVehicleActivityResult,
   ListVehiclesParams,
@@ -75,10 +85,16 @@ import type {
   PartnerUpdateInput,
   PartnerUser,
   PartnerUserInput,
+  PayoutRecord,
   RatePlan,
   RatePlanInput,
   RatePlanUpdateInput,
   RejectPartnerApplicationInput,
+  ReleaseInput,
+  ReleaseScore,
+  ReleaseSplit,
+  ReleaseSplitsBulkInput,
+  ReleaseUpdate,
   Ride,
   RideInput,
   RideUpdateInput,
@@ -89,14 +105,24 @@ import type {
   RiderVehicle,
   RoutingCoverageOverview,
   RoutingError,
+  RoyaltySummary,
   SessionInfo,
+  SongbwoyDashboard,
+  SongbwoyFile,
+  SongbwoyNotification,
+  SongbwoyRelease,
   Staff,
   StaffUpdateInput,
+  StreamsAnalytics,
+  SubscriptionPlan,
+  TeamMember,
+  TeamMemberInput,
   TripSample,
   TripSampleInput,
   Vehicle,
   VehicleInput,
   VehicleUpdateInput,
+  WithdrawInput,
   Zone,
   ZoneInput,
   ZoneUpdateInput
@@ -5633,6 +5659,2101 @@ export const useMarkAllBillingNotificationsRead = <TError = ErrorType<RoutingErr
         TContext
       > => {
       return useMutation(getMarkAllBillingNotificationsReadMutationOptions(options));
+    }
+
+export const getGetSongbwoyDashboardUrl = () => {
+
+
+
+
+  return `/api/songbwoy/dashboard`
+}
+
+/**
+ * @summary Get artist dashboard overview
+ */
+export const getSongbwoyDashboard = async ( options?: RequestInit): Promise<SongbwoyDashboard> => {
+
+  return customFetch<SongbwoyDashboard>(getGetSongbwoyDashboardUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSongbwoyDashboardQueryKey = () => {
+    return [
+    `/api/songbwoy/dashboard`
+    ] as const;
+    }
+
+
+export const getGetSongbwoyDashboardQueryOptions = <TData = Awaited<ReturnType<typeof getSongbwoyDashboard>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSongbwoyDashboard>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSongbwoyDashboardQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSongbwoyDashboard>>> = ({ signal }) => getSongbwoyDashboard({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSongbwoyDashboard>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSongbwoyDashboardQueryResult = NonNullable<Awaited<ReturnType<typeof getSongbwoyDashboard>>>
+export type GetSongbwoyDashboardQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get artist dashboard overview
+ */
+
+export function useGetSongbwoyDashboard<TData = Awaited<ReturnType<typeof getSongbwoyDashboard>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSongbwoyDashboard>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSongbwoyDashboardQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetSongbwoyProfileUrl = () => {
+
+
+
+
+  return `/api/songbwoy/profile`
+}
+
+/**
+ * @summary Get or auto-create the current artist's profile
+ */
+export const getSongbwoyProfile = async ( options?: RequestInit): Promise<ArtistProfile> => {
+
+  return customFetch<ArtistProfile>(getGetSongbwoyProfileUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSongbwoyProfileQueryKey = () => {
+    return [
+    `/api/songbwoy/profile`
+    ] as const;
+    }
+
+
+export const getGetSongbwoyProfileQueryOptions = <TData = Awaited<ReturnType<typeof getSongbwoyProfile>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSongbwoyProfile>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSongbwoyProfileQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSongbwoyProfile>>> = ({ signal }) => getSongbwoyProfile({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSongbwoyProfile>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSongbwoyProfileQueryResult = NonNullable<Awaited<ReturnType<typeof getSongbwoyProfile>>>
+export type GetSongbwoyProfileQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get or auto-create the current artist's profile
+ */
+
+export function useGetSongbwoyProfile<TData = Awaited<ReturnType<typeof getSongbwoyProfile>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSongbwoyProfile>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSongbwoyProfileQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateSongbwoyProfileUrl = () => {
+
+
+
+
+  return `/api/songbwoy/profile`
+}
+
+/**
+ * @summary Update the current artist's profile
+ */
+export const updateSongbwoyProfile = async (artistProfileUpdate: ArtistProfileUpdate, options?: RequestInit): Promise<ArtistProfile> => {
+
+  return customFetch<ArtistProfile>(getUpdateSongbwoyProfileUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(artistProfileUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateSongbwoyProfileMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSongbwoyProfile>>, TError,{data: BodyType<ArtistProfileUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateSongbwoyProfile>>, TError,{data: BodyType<ArtistProfileUpdate>}, TContext> => {
+
+const mutationKey = ['updateSongbwoyProfile'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateSongbwoyProfile>>, {data: BodyType<ArtistProfileUpdate>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateSongbwoyProfile(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateSongbwoyProfileMutationResult = NonNullable<Awaited<ReturnType<typeof updateSongbwoyProfile>>>
+    export type UpdateSongbwoyProfileMutationBody = BodyType<ArtistProfileUpdate>
+    export type UpdateSongbwoyProfileMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Update the current artist's profile
+ */
+export const useUpdateSongbwoyProfile = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSongbwoyProfile>>, TError,{data: BodyType<ArtistProfileUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateSongbwoyProfile>>,
+        TError,
+        {data: BodyType<ArtistProfileUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateSongbwoyProfileMutationOptions(options));
+    }
+
+export const getListSongbwoyReleasesUrl = (params?: ListSongbwoyReleasesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/songbwoy/releases?${stringifiedParams}` : `/api/songbwoy/releases`
+}
+
+/**
+ * @summary List the current artist's releases
+ */
+export const listSongbwoyReleases = async (params?: ListSongbwoyReleasesParams, options?: RequestInit): Promise<SongbwoyRelease[]> => {
+
+  return customFetch<SongbwoyRelease[]>(getListSongbwoyReleasesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListSongbwoyReleasesQueryKey = (params?: ListSongbwoyReleasesParams,) => {
+    return [
+    `/api/songbwoy/releases`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListSongbwoyReleasesQueryOptions = <TData = Awaited<ReturnType<typeof listSongbwoyReleases>>, TError = ErrorType<unknown>>(params?: ListSongbwoyReleasesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSongbwoyReleases>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSongbwoyReleasesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSongbwoyReleases>>> = ({ signal }) => listSongbwoyReleases(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSongbwoyReleases>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListSongbwoyReleasesQueryResult = NonNullable<Awaited<ReturnType<typeof listSongbwoyReleases>>>
+export type ListSongbwoyReleasesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List the current artist's releases
+ */
+
+export function useListSongbwoyReleases<TData = Awaited<ReturnType<typeof listSongbwoyReleases>>, TError = ErrorType<unknown>>(
+ params?: ListSongbwoyReleasesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSongbwoyReleases>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListSongbwoyReleasesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateSongbwoyReleaseUrl = () => {
+
+
+
+
+  return `/api/songbwoy/releases`
+}
+
+/**
+ * @summary Create a new release (draft)
+ */
+export const createSongbwoyRelease = async (releaseInput: ReleaseInput, options?: RequestInit): Promise<SongbwoyRelease> => {
+
+  return customFetch<SongbwoyRelease>(getCreateSongbwoyReleaseUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(releaseInput)
+  }
+);}
+
+
+
+
+
+export const getCreateSongbwoyReleaseMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSongbwoyRelease>>, TError,{data: BodyType<ReleaseInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createSongbwoyRelease>>, TError,{data: BodyType<ReleaseInput>}, TContext> => {
+
+const mutationKey = ['createSongbwoyRelease'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createSongbwoyRelease>>, {data: BodyType<ReleaseInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createSongbwoyRelease(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateSongbwoyReleaseMutationResult = NonNullable<Awaited<ReturnType<typeof createSongbwoyRelease>>>
+    export type CreateSongbwoyReleaseMutationBody = BodyType<ReleaseInput>
+    export type CreateSongbwoyReleaseMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Create a new release (draft)
+ */
+export const useCreateSongbwoyRelease = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSongbwoyRelease>>, TError,{data: BodyType<ReleaseInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createSongbwoyRelease>>,
+        TError,
+        {data: BodyType<ReleaseInput>},
+        TContext
+      > => {
+      return useMutation(getCreateSongbwoyReleaseMutationOptions(options));
+    }
+
+export const getGetSongbwoyReleaseUrl = (id: number,) => {
+
+
+
+
+  return `/api/songbwoy/releases/${id}`
+}
+
+/**
+ * @summary Get a single release
+ */
+export const getSongbwoyRelease = async (id: number, options?: RequestInit): Promise<SongbwoyRelease> => {
+
+  return customFetch<SongbwoyRelease>(getGetSongbwoyReleaseUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSongbwoyReleaseQueryKey = (id: number,) => {
+    return [
+    `/api/songbwoy/releases/${id}`
+    ] as const;
+    }
+
+
+export const getGetSongbwoyReleaseQueryOptions = <TData = Awaited<ReturnType<typeof getSongbwoyRelease>>, TError = ErrorType<RoutingError>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSongbwoyRelease>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSongbwoyReleaseQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSongbwoyRelease>>> = ({ signal }) => getSongbwoyRelease(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSongbwoyRelease>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSongbwoyReleaseQueryResult = NonNullable<Awaited<ReturnType<typeof getSongbwoyRelease>>>
+export type GetSongbwoyReleaseQueryError = ErrorType<RoutingError>
+
+
+/**
+ * @summary Get a single release
+ */
+
+export function useGetSongbwoyRelease<TData = Awaited<ReturnType<typeof getSongbwoyRelease>>, TError = ErrorType<RoutingError>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSongbwoyRelease>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSongbwoyReleaseQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateSongbwoyReleaseUrl = (id: number,) => {
+
+
+
+
+  return `/api/songbwoy/releases/${id}`
+}
+
+/**
+ * @summary Update a release's metadata or status
+ */
+export const updateSongbwoyRelease = async (id: number,
+    releaseUpdate: ReleaseUpdate, options?: RequestInit): Promise<SongbwoyRelease> => {
+
+  return customFetch<SongbwoyRelease>(getUpdateSongbwoyReleaseUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(releaseUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateSongbwoyReleaseMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSongbwoyRelease>>, TError,{id: number;data: BodyType<ReleaseUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateSongbwoyRelease>>, TError,{id: number;data: BodyType<ReleaseUpdate>}, TContext> => {
+
+const mutationKey = ['updateSongbwoyRelease'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateSongbwoyRelease>>, {id: number;data: BodyType<ReleaseUpdate>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateSongbwoyRelease(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateSongbwoyReleaseMutationResult = NonNullable<Awaited<ReturnType<typeof updateSongbwoyRelease>>>
+    export type UpdateSongbwoyReleaseMutationBody = BodyType<ReleaseUpdate>
+    export type UpdateSongbwoyReleaseMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Update a release's metadata or status
+ */
+export const useUpdateSongbwoyRelease = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSongbwoyRelease>>, TError,{id: number;data: BodyType<ReleaseUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateSongbwoyRelease>>,
+        TError,
+        {id: number;data: BodyType<ReleaseUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateSongbwoyReleaseMutationOptions(options));
+    }
+
+export const getDeleteSongbwoyReleaseUrl = (id: number,) => {
+
+
+
+
+  return `/api/songbwoy/releases/${id}`
+}
+
+/**
+ * @summary Delete a draft release
+ */
+export const deleteSongbwoyRelease = async (id: number, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getDeleteSongbwoyReleaseUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteSongbwoyReleaseMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSongbwoyRelease>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteSongbwoyRelease>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['deleteSongbwoyRelease'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteSongbwoyRelease>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteSongbwoyRelease(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteSongbwoyReleaseMutationResult = NonNullable<Awaited<ReturnType<typeof deleteSongbwoyRelease>>>
+
+    export type DeleteSongbwoyReleaseMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Delete a draft release
+ */
+export const useDeleteSongbwoyRelease = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSongbwoyRelease>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteSongbwoyRelease>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getDeleteSongbwoyReleaseMutationOptions(options));
+    }
+
+export const getSubmitSongbwoyReleaseUrl = (id: number,) => {
+
+
+
+
+  return `/api/songbwoy/releases/${id}/submit`
+}
+
+/**
+ * @summary Submit a release for distribution
+ */
+export const submitSongbwoyRelease = async (id: number, options?: RequestInit): Promise<SongbwoyRelease> => {
+
+  return customFetch<SongbwoyRelease>(getSubmitSongbwoyReleaseUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getSubmitSongbwoyReleaseMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitSongbwoyRelease>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof submitSongbwoyRelease>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['submitSongbwoyRelease'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitSongbwoyRelease>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  submitSongbwoyRelease(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SubmitSongbwoyReleaseMutationResult = NonNullable<Awaited<ReturnType<typeof submitSongbwoyRelease>>>
+
+    export type SubmitSongbwoyReleaseMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Submit a release for distribution
+ */
+export const useSubmitSongbwoyRelease = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitSongbwoyRelease>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof submitSongbwoyRelease>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getSubmitSongbwoyReleaseMutationOptions(options));
+    }
+
+export const getListReleaseSplitsUrl = (id: number,) => {
+
+
+
+
+  return `/api/songbwoy/releases/${id}/splits`
+}
+
+/**
+ * @summary List royalty splits for a release
+ */
+export const listReleaseSplits = async (id: number, options?: RequestInit): Promise<ReleaseSplit[]> => {
+
+  return customFetch<ReleaseSplit[]>(getListReleaseSplitsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListReleaseSplitsQueryKey = (id: number,) => {
+    return [
+    `/api/songbwoy/releases/${id}/splits`
+    ] as const;
+    }
+
+
+export const getListReleaseSplitsQueryOptions = <TData = Awaited<ReturnType<typeof listReleaseSplits>>, TError = ErrorType<unknown>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listReleaseSplits>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListReleaseSplitsQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listReleaseSplits>>> = ({ signal }) => listReleaseSplits(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listReleaseSplits>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListReleaseSplitsQueryResult = NonNullable<Awaited<ReturnType<typeof listReleaseSplits>>>
+export type ListReleaseSplitsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List royalty splits for a release
+ */
+
+export function useListReleaseSplits<TData = Awaited<ReturnType<typeof listReleaseSplits>>, TError = ErrorType<unknown>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listReleaseSplits>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListReleaseSplitsQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpsertReleaseSplitsUrl = (id: number,) => {
+
+
+
+
+  return `/api/songbwoy/releases/${id}/splits`
+}
+
+/**
+ * @summary Set royalty splits for a release (replaces existing)
+ */
+export const upsertReleaseSplits = async (id: number,
+    releaseSplitsBulkInput: ReleaseSplitsBulkInput, options?: RequestInit): Promise<ReleaseSplit[]> => {
+
+  return customFetch<ReleaseSplit[]>(getUpsertReleaseSplitsUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(releaseSplitsBulkInput)
+  }
+);}
+
+
+
+
+
+export const getUpsertReleaseSplitsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertReleaseSplits>>, TError,{id: number;data: BodyType<ReleaseSplitsBulkInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof upsertReleaseSplits>>, TError,{id: number;data: BodyType<ReleaseSplitsBulkInput>}, TContext> => {
+
+const mutationKey = ['upsertReleaseSplits'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof upsertReleaseSplits>>, {id: number;data: BodyType<ReleaseSplitsBulkInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  upsertReleaseSplits(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpsertReleaseSplitsMutationResult = NonNullable<Awaited<ReturnType<typeof upsertReleaseSplits>>>
+    export type UpsertReleaseSplitsMutationBody = BodyType<ReleaseSplitsBulkInput>
+    export type UpsertReleaseSplitsMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Set royalty splits for a release (replaces existing)
+ */
+export const useUpsertReleaseSplits = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertReleaseSplits>>, TError,{id: number;data: BodyType<ReleaseSplitsBulkInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof upsertReleaseSplits>>,
+        TError,
+        {id: number;data: BodyType<ReleaseSplitsBulkInput>},
+        TContext
+      > => {
+      return useMutation(getUpsertReleaseSplitsMutationOptions(options));
+    }
+
+export const getScoreSongbwoyReleaseUrl = (id: number,) => {
+
+
+
+
+  return `/api/songbwoy/releases/${id}/score`
+}
+
+/**
+ * @summary Get an AI release readiness score with suggestions
+ */
+export const scoreSongbwoyRelease = async (id: number, options?: RequestInit): Promise<ReleaseScore> => {
+
+  return customFetch<ReleaseScore>(getScoreSongbwoyReleaseUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getScoreSongbwoyReleaseMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof scoreSongbwoyRelease>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof scoreSongbwoyRelease>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['scoreSongbwoyRelease'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof scoreSongbwoyRelease>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  scoreSongbwoyRelease(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ScoreSongbwoyReleaseMutationResult = NonNullable<Awaited<ReturnType<typeof scoreSongbwoyRelease>>>
+
+    export type ScoreSongbwoyReleaseMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Get an AI release readiness score with suggestions
+ */
+export const useScoreSongbwoyRelease = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof scoreSongbwoyRelease>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof scoreSongbwoyRelease>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getScoreSongbwoyReleaseMutationOptions(options));
+    }
+
+export const getGetSongbwoyStreamsUrl = (params?: GetSongbwoyStreamsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/songbwoy/analytics/streams?${stringifiedParams}` : `/api/songbwoy/analytics/streams`
+}
+
+/**
+ * @summary Get streaming analytics for the current artist
+ */
+export const getSongbwoyStreams = async (params?: GetSongbwoyStreamsParams, options?: RequestInit): Promise<StreamsAnalytics> => {
+
+  return customFetch<StreamsAnalytics>(getGetSongbwoyStreamsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSongbwoyStreamsQueryKey = (params?: GetSongbwoyStreamsParams,) => {
+    return [
+    `/api/songbwoy/analytics/streams`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetSongbwoyStreamsQueryOptions = <TData = Awaited<ReturnType<typeof getSongbwoyStreams>>, TError = ErrorType<unknown>>(params?: GetSongbwoyStreamsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSongbwoyStreams>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSongbwoyStreamsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSongbwoyStreams>>> = ({ signal }) => getSongbwoyStreams(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSongbwoyStreams>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSongbwoyStreamsQueryResult = NonNullable<Awaited<ReturnType<typeof getSongbwoyStreams>>>
+export type GetSongbwoyStreamsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get streaming analytics for the current artist
+ */
+
+export function useGetSongbwoyStreams<TData = Awaited<ReturnType<typeof getSongbwoyStreams>>, TError = ErrorType<unknown>>(
+ params?: GetSongbwoyStreamsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSongbwoyStreams>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSongbwoyStreamsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetSongbwoyRoyaltiesUrl = () => {
+
+
+
+
+  return `/api/songbwoy/royalties/summary`
+}
+
+/**
+ * @summary Get royalties summary and platform breakdown
+ */
+export const getSongbwoyRoyalties = async ( options?: RequestInit): Promise<RoyaltySummary> => {
+
+  return customFetch<RoyaltySummary>(getGetSongbwoyRoyaltiesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSongbwoyRoyaltiesQueryKey = () => {
+    return [
+    `/api/songbwoy/royalties/summary`
+    ] as const;
+    }
+
+
+export const getGetSongbwoyRoyaltiesQueryOptions = <TData = Awaited<ReturnType<typeof getSongbwoyRoyalties>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSongbwoyRoyalties>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSongbwoyRoyaltiesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSongbwoyRoyalties>>> = ({ signal }) => getSongbwoyRoyalties({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSongbwoyRoyalties>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSongbwoyRoyaltiesQueryResult = NonNullable<Awaited<ReturnType<typeof getSongbwoyRoyalties>>>
+export type GetSongbwoyRoyaltiesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get royalties summary and platform breakdown
+ */
+
+export function useGetSongbwoyRoyalties<TData = Awaited<ReturnType<typeof getSongbwoyRoyalties>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSongbwoyRoyalties>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSongbwoyRoyaltiesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListSongbwoyPayoutsUrl = () => {
+
+
+
+
+  return `/api/songbwoy/royalties/history`
+}
+
+/**
+ * @summary List payout history
+ */
+export const listSongbwoyPayouts = async ( options?: RequestInit): Promise<PayoutRecord[]> => {
+
+  return customFetch<PayoutRecord[]>(getListSongbwoyPayoutsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListSongbwoyPayoutsQueryKey = () => {
+    return [
+    `/api/songbwoy/royalties/history`
+    ] as const;
+    }
+
+
+export const getListSongbwoyPayoutsQueryOptions = <TData = Awaited<ReturnType<typeof listSongbwoyPayouts>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSongbwoyPayouts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSongbwoyPayoutsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSongbwoyPayouts>>> = ({ signal }) => listSongbwoyPayouts({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSongbwoyPayouts>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListSongbwoyPayoutsQueryResult = NonNullable<Awaited<ReturnType<typeof listSongbwoyPayouts>>>
+export type ListSongbwoyPayoutsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List payout history
+ */
+
+export function useListSongbwoyPayouts<TData = Awaited<ReturnType<typeof listSongbwoyPayouts>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSongbwoyPayouts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListSongbwoyPayoutsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRequestSongbwoyWithdrawalUrl = () => {
+
+
+
+
+  return `/api/songbwoy/royalties/withdraw`
+}
+
+/**
+ * @summary Request a royalty payout withdrawal
+ */
+export const requestSongbwoyWithdrawal = async (withdrawInput: WithdrawInput, options?: RequestInit): Promise<PayoutRecord> => {
+
+  return customFetch<PayoutRecord>(getRequestSongbwoyWithdrawalUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(withdrawInput)
+  }
+);}
+
+
+
+
+
+export const getRequestSongbwoyWithdrawalMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestSongbwoyWithdrawal>>, TError,{data: BodyType<WithdrawInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestSongbwoyWithdrawal>>, TError,{data: BodyType<WithdrawInput>}, TContext> => {
+
+const mutationKey = ['requestSongbwoyWithdrawal'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestSongbwoyWithdrawal>>, {data: BodyType<WithdrawInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  requestSongbwoyWithdrawal(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestSongbwoyWithdrawalMutationResult = NonNullable<Awaited<ReturnType<typeof requestSongbwoyWithdrawal>>>
+    export type RequestSongbwoyWithdrawalMutationBody = BodyType<WithdrawInput>
+    export type RequestSongbwoyWithdrawalMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Request a royalty payout withdrawal
+ */
+export const useRequestSongbwoyWithdrawal = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestSongbwoyWithdrawal>>, TError,{data: BodyType<WithdrawInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof requestSongbwoyWithdrawal>>,
+        TError,
+        {data: BodyType<WithdrawInput>},
+        TContext
+      > => {
+      return useMutation(getRequestSongbwoyWithdrawalMutationOptions(options));
+    }
+
+export const getListSongbwoyNotificationsUrl = () => {
+
+
+
+
+  return `/api/songbwoy/notifications`
+}
+
+/**
+ * @summary List notifications for the current artist
+ */
+export const listSongbwoyNotifications = async ( options?: RequestInit): Promise<SongbwoyNotification[]> => {
+
+  return customFetch<SongbwoyNotification[]>(getListSongbwoyNotificationsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListSongbwoyNotificationsQueryKey = () => {
+    return [
+    `/api/songbwoy/notifications`
+    ] as const;
+    }
+
+
+export const getListSongbwoyNotificationsQueryOptions = <TData = Awaited<ReturnType<typeof listSongbwoyNotifications>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSongbwoyNotifications>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSongbwoyNotificationsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSongbwoyNotifications>>> = ({ signal }) => listSongbwoyNotifications({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSongbwoyNotifications>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListSongbwoyNotificationsQueryResult = NonNullable<Awaited<ReturnType<typeof listSongbwoyNotifications>>>
+export type ListSongbwoyNotificationsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List notifications for the current artist
+ */
+
+export function useListSongbwoyNotifications<TData = Awaited<ReturnType<typeof listSongbwoyNotifications>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSongbwoyNotifications>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListSongbwoyNotificationsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getMarkSongbwoyNotificationReadUrl = (id: number,) => {
+
+
+
+
+  return `/api/songbwoy/notifications/${id}/read`
+}
+
+/**
+ * @summary Mark a notification as read
+ */
+export const markSongbwoyNotificationRead = async (id: number, options?: RequestInit): Promise<SongbwoyNotification> => {
+
+  return customFetch<SongbwoyNotification>(getMarkSongbwoyNotificationReadUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getMarkSongbwoyNotificationReadMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markSongbwoyNotificationRead>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof markSongbwoyNotificationRead>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['markSongbwoyNotificationRead'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markSongbwoyNotificationRead>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  markSongbwoyNotificationRead(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarkSongbwoyNotificationReadMutationResult = NonNullable<Awaited<ReturnType<typeof markSongbwoyNotificationRead>>>
+
+    export type MarkSongbwoyNotificationReadMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Mark a notification as read
+ */
+export const useMarkSongbwoyNotificationRead = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markSongbwoyNotificationRead>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof markSongbwoyNotificationRead>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getMarkSongbwoyNotificationReadMutationOptions(options));
+    }
+
+export const getListSongbwoyTeamUrl = () => {
+
+
+
+
+  return `/api/songbwoy/team`
+}
+
+/**
+ * @summary List team members
+ */
+export const listSongbwoyTeam = async ( options?: RequestInit): Promise<TeamMember[]> => {
+
+  return customFetch<TeamMember[]>(getListSongbwoyTeamUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListSongbwoyTeamQueryKey = () => {
+    return [
+    `/api/songbwoy/team`
+    ] as const;
+    }
+
+
+export const getListSongbwoyTeamQueryOptions = <TData = Awaited<ReturnType<typeof listSongbwoyTeam>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSongbwoyTeam>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSongbwoyTeamQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSongbwoyTeam>>> = ({ signal }) => listSongbwoyTeam({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSongbwoyTeam>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListSongbwoyTeamQueryResult = NonNullable<Awaited<ReturnType<typeof listSongbwoyTeam>>>
+export type ListSongbwoyTeamQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List team members
+ */
+
+export function useListSongbwoyTeam<TData = Awaited<ReturnType<typeof listSongbwoyTeam>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSongbwoyTeam>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListSongbwoyTeamQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getInviteSongbwoyTeamMemberUrl = () => {
+
+
+
+
+  return `/api/songbwoy/team`
+}
+
+/**
+ * @summary Invite a team member
+ */
+export const inviteSongbwoyTeamMember = async (teamMemberInput: TeamMemberInput, options?: RequestInit): Promise<TeamMember> => {
+
+  return customFetch<TeamMember>(getInviteSongbwoyTeamMemberUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(teamMemberInput)
+  }
+);}
+
+
+
+
+
+export const getInviteSongbwoyTeamMemberMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inviteSongbwoyTeamMember>>, TError,{data: BodyType<TeamMemberInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inviteSongbwoyTeamMember>>, TError,{data: BodyType<TeamMemberInput>}, TContext> => {
+
+const mutationKey = ['inviteSongbwoyTeamMember'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inviteSongbwoyTeamMember>>, {data: BodyType<TeamMemberInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  inviteSongbwoyTeamMember(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InviteSongbwoyTeamMemberMutationResult = NonNullable<Awaited<ReturnType<typeof inviteSongbwoyTeamMember>>>
+    export type InviteSongbwoyTeamMemberMutationBody = BodyType<TeamMemberInput>
+    export type InviteSongbwoyTeamMemberMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Invite a team member
+ */
+export const useInviteSongbwoyTeamMember = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inviteSongbwoyTeamMember>>, TError,{data: BodyType<TeamMemberInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof inviteSongbwoyTeamMember>>,
+        TError,
+        {data: BodyType<TeamMemberInput>},
+        TContext
+      > => {
+      return useMutation(getInviteSongbwoyTeamMemberMutationOptions(options));
+    }
+
+export const getRemoveSongbwoyTeamMemberUrl = (id: number,) => {
+
+
+
+
+  return `/api/songbwoy/team/${id}`
+}
+
+/**
+ * @summary Remove a team member
+ */
+export const removeSongbwoyTeamMember = async (id: number, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getRemoveSongbwoyTeamMemberUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRemoveSongbwoyTeamMemberMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeSongbwoyTeamMember>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeSongbwoyTeamMember>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['removeSongbwoyTeamMember'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeSongbwoyTeamMember>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  removeSongbwoyTeamMember(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveSongbwoyTeamMemberMutationResult = NonNullable<Awaited<ReturnType<typeof removeSongbwoyTeamMember>>>
+
+    export type RemoveSongbwoyTeamMemberMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Remove a team member
+ */
+export const useRemoveSongbwoyTeamMember = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeSongbwoyTeamMember>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof removeSongbwoyTeamMember>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getRemoveSongbwoyTeamMemberMutationOptions(options));
+    }
+
+export const getListSongbwoyFilesUrl = (params?: ListSongbwoyFilesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/songbwoy/files?${stringifiedParams}` : `/api/songbwoy/files`
+}
+
+/**
+ * @summary List files in the artist's file manager
+ */
+export const listSongbwoyFiles = async (params?: ListSongbwoyFilesParams, options?: RequestInit): Promise<SongbwoyFile[]> => {
+
+  return customFetch<SongbwoyFile[]>(getListSongbwoyFilesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListSongbwoyFilesQueryKey = (params?: ListSongbwoyFilesParams,) => {
+    return [
+    `/api/songbwoy/files`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListSongbwoyFilesQueryOptions = <TData = Awaited<ReturnType<typeof listSongbwoyFiles>>, TError = ErrorType<unknown>>(params?: ListSongbwoyFilesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSongbwoyFiles>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSongbwoyFilesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSongbwoyFiles>>> = ({ signal }) => listSongbwoyFiles(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSongbwoyFiles>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListSongbwoyFilesQueryResult = NonNullable<Awaited<ReturnType<typeof listSongbwoyFiles>>>
+export type ListSongbwoyFilesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List files in the artist's file manager
+ */
+
+export function useListSongbwoyFiles<TData = Awaited<ReturnType<typeof listSongbwoyFiles>>, TError = ErrorType<unknown>>(
+ params?: ListSongbwoyFilesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSongbwoyFiles>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListSongbwoyFilesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getDeleteSongbwoyFileUrl = (id: number,) => {
+
+
+
+
+  return `/api/songbwoy/files/${id}`
+}
+
+/**
+ * @summary Delete a file
+ */
+export const deleteSongbwoyFile = async (id: number, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getDeleteSongbwoyFileUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteSongbwoyFileMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSongbwoyFile>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteSongbwoyFile>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['deleteSongbwoyFile'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteSongbwoyFile>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteSongbwoyFile(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteSongbwoyFileMutationResult = NonNullable<Awaited<ReturnType<typeof deleteSongbwoyFile>>>
+
+    export type DeleteSongbwoyFileMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Delete a file
+ */
+export const useDeleteSongbwoyFile = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSongbwoyFile>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteSongbwoyFile>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getDeleteSongbwoyFileMutationOptions(options));
+    }
+
+export const getGetSongbwoyLinkInBioUrl = () => {
+
+
+
+
+  return `/api/songbwoy/link-in-bio`
+}
+
+/**
+ * @summary Get the artist's link-in-bio configuration
+ */
+export const getSongbwoyLinkInBio = async ( options?: RequestInit): Promise<LinkInBio> => {
+
+  return customFetch<LinkInBio>(getGetSongbwoyLinkInBioUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSongbwoyLinkInBioQueryKey = () => {
+    return [
+    `/api/songbwoy/link-in-bio`
+    ] as const;
+    }
+
+
+export const getGetSongbwoyLinkInBioQueryOptions = <TData = Awaited<ReturnType<typeof getSongbwoyLinkInBio>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSongbwoyLinkInBio>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSongbwoyLinkInBioQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSongbwoyLinkInBio>>> = ({ signal }) => getSongbwoyLinkInBio({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSongbwoyLinkInBio>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSongbwoyLinkInBioQueryResult = NonNullable<Awaited<ReturnType<typeof getSongbwoyLinkInBio>>>
+export type GetSongbwoyLinkInBioQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get the artist's link-in-bio configuration
+ */
+
+export function useGetSongbwoyLinkInBio<TData = Awaited<ReturnType<typeof getSongbwoyLinkInBio>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSongbwoyLinkInBio>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSongbwoyLinkInBioQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateSongbwoyLinkInBioUrl = () => {
+
+
+
+
+  return `/api/songbwoy/link-in-bio`
+}
+
+/**
+ * @summary Update the link-in-bio configuration
+ */
+export const updateSongbwoyLinkInBio = async (linkInBioUpdate: LinkInBioUpdate, options?: RequestInit): Promise<LinkInBio> => {
+
+  return customFetch<LinkInBio>(getUpdateSongbwoyLinkInBioUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(linkInBioUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateSongbwoyLinkInBioMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSongbwoyLinkInBio>>, TError,{data: BodyType<LinkInBioUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateSongbwoyLinkInBio>>, TError,{data: BodyType<LinkInBioUpdate>}, TContext> => {
+
+const mutationKey = ['updateSongbwoyLinkInBio'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateSongbwoyLinkInBio>>, {data: BodyType<LinkInBioUpdate>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateSongbwoyLinkInBio(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateSongbwoyLinkInBioMutationResult = NonNullable<Awaited<ReturnType<typeof updateSongbwoyLinkInBio>>>
+    export type UpdateSongbwoyLinkInBioMutationBody = BodyType<LinkInBioUpdate>
+    export type UpdateSongbwoyLinkInBioMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Update the link-in-bio configuration
+ */
+export const useUpdateSongbwoyLinkInBio = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSongbwoyLinkInBio>>, TError,{data: BodyType<LinkInBioUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateSongbwoyLinkInBio>>,
+        TError,
+        {data: BodyType<LinkInBioUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateSongbwoyLinkInBioMutationOptions(options));
+    }
+
+export const getListSongbwoyPlansUrl = () => {
+
+
+
+
+  return `/api/songbwoy/plans`
+}
+
+/**
+ * @summary List available subscription plans
+ */
+export const listSongbwoyPlans = async ( options?: RequestInit): Promise<SubscriptionPlan[]> => {
+
+  return customFetch<SubscriptionPlan[]>(getListSongbwoyPlansUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListSongbwoyPlansQueryKey = () => {
+    return [
+    `/api/songbwoy/plans`
+    ] as const;
+    }
+
+
+export const getListSongbwoyPlansQueryOptions = <TData = Awaited<ReturnType<typeof listSongbwoyPlans>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSongbwoyPlans>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSongbwoyPlansQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSongbwoyPlans>>> = ({ signal }) => listSongbwoyPlans({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSongbwoyPlans>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListSongbwoyPlansQueryResult = NonNullable<Awaited<ReturnType<typeof listSongbwoyPlans>>>
+export type ListSongbwoyPlansQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List available subscription plans
+ */
+
+export function useListSongbwoyPlans<TData = Awaited<ReturnType<typeof listSongbwoyPlans>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSongbwoyPlans>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListSongbwoyPlansQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetSongbwoySubscriptionUrl = () => {
+
+
+
+
+  return `/api/songbwoy/subscription`
+}
+
+/**
+ * @summary Get the current artist's subscription
+ */
+export const getSongbwoySubscription = async ( options?: RequestInit): Promise<ArtistSubscription> => {
+
+  return customFetch<ArtistSubscription>(getGetSongbwoySubscriptionUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSongbwoySubscriptionQueryKey = () => {
+    return [
+    `/api/songbwoy/subscription`
+    ] as const;
+    }
+
+
+export const getGetSongbwoySubscriptionQueryOptions = <TData = Awaited<ReturnType<typeof getSongbwoySubscription>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSongbwoySubscription>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSongbwoySubscriptionQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSongbwoySubscription>>> = ({ signal }) => getSongbwoySubscription({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSongbwoySubscription>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSongbwoySubscriptionQueryResult = NonNullable<Awaited<ReturnType<typeof getSongbwoySubscription>>>
+export type GetSongbwoySubscriptionQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get the current artist's subscription
+ */
+
+export function useGetSongbwoySubscription<TData = Awaited<ReturnType<typeof getSongbwoySubscription>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSongbwoySubscription>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSongbwoySubscriptionQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGenerateSongbwoyContentUrl = () => {
+
+
+
+
+  return `/api/songbwoy/ai/generate`
+}
+
+/**
+ * @summary Generate AI content (captions, bios, press releases, etc.)
+ */
+export const generateSongbwoyContent = async (aiGenerateInput: AiGenerateInput, options?: RequestInit): Promise<AiGenerateResult> => {
+
+  return customFetch<AiGenerateResult>(getGenerateSongbwoyContentUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(aiGenerateInput)
+  }
+);}
+
+
+
+
+
+export const getGenerateSongbwoyContentMutationOptions = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateSongbwoyContent>>, TError,{data: BodyType<AiGenerateInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof generateSongbwoyContent>>, TError,{data: BodyType<AiGenerateInput>}, TContext> => {
+
+const mutationKey = ['generateSongbwoyContent'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof generateSongbwoyContent>>, {data: BodyType<AiGenerateInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  generateSongbwoyContent(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GenerateSongbwoyContentMutationResult = NonNullable<Awaited<ReturnType<typeof generateSongbwoyContent>>>
+    export type GenerateSongbwoyContentMutationBody = BodyType<AiGenerateInput>
+    export type GenerateSongbwoyContentMutationError = ErrorType<RoutingError>
+
+    /**
+ * @summary Generate AI content (captions, bios, press releases, etc.)
+ */
+export const useGenerateSongbwoyContent = <TError = ErrorType<RoutingError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateSongbwoyContent>>, TError,{data: BodyType<AiGenerateInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof generateSongbwoyContent>>,
+        TError,
+        {data: BodyType<AiGenerateInput>},
+        TContext
+      > => {
+      return useMutation(getGenerateSongbwoyContentMutationOptions(options));
     }
 
 export const getCrawlMerchantMenuUrl = () => {

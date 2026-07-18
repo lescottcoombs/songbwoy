@@ -4,6 +4,7 @@ import { warmGraphs } from "./lib/osm/graph";
 import { startLearnedTrafficRefresh } from "./lib/osm/traffic";
 import { startBillingDunningSweep } from "./routes/fleetBilling";
 import { startPartnerAlertSweep } from "./routes/fleetPartnerPortal";
+import { seedSongbwoyDemo } from "./lib/seedSongbwoy";
 
 // Pre-build the offline routing graphs at startup so the first request
 // doesn't pay the graph-construction cost.
@@ -16,6 +17,8 @@ startBillingDunningSweep();
 // low-battery ride vehicles they supply -- see runPartnerAlertSweep in
 // fleetPartnerPortal.ts for why this exists alongside the immediate-insert call sites.
 startPartnerAlertSweep();
+// Seed Songbwoy demo data (idempotent — skips if tables already populated)
+seedSongbwoyDemo().catch((err) => logger.warn({ err }, "[seed] Songbwoy seed failed (non-fatal)"));
 
 const rawPort = process.env["PORT"];
 

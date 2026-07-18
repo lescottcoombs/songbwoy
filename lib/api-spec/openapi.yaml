@@ -40,6 +40,26 @@ tags:
     description: >
       Crawls a merchant's product/menu listing page and converts the items found into a CSV
       matching the delivery app's bulk product upload template.
+  - name: songbwoy-profile
+    description: Songbwoy artist profile management
+  - name: songbwoy-releases
+    description: Songbwoy release upload, metadata, and distribution management
+  - name: songbwoy-analytics
+    description: Songbwoy streaming analytics and performance data
+  - name: songbwoy-royalties
+    description: Songbwoy earnings, royalties, and payout management
+  - name: songbwoy-notifications
+    description: Songbwoy in-app notification center
+  - name: songbwoy-team
+    description: Songbwoy team member and permission management
+  - name: songbwoy-ai
+    description: Songbwoy AI assistant for content generation and release scoring
+  - name: songbwoy-subscription
+    description: Songbwoy subscription plans and billing
+  - name: songbwoy-files
+    description: Songbwoy file manager for master files, artwork, and documents
+  - name: songbwoy-link-in-bio
+    description: Songbwoy artist link-in-bio page configuration
 paths:
   /healthz:
     get:
@@ -2375,6 +2395,497 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RoutingError"
+  # ── Songbwoy paths ───────────────────────────────────────────────────────
+  /songbwoy/dashboard:
+    get:
+      operationId: getSongbwoyDashboard
+      tags: [songbwoy-profile]
+      summary: Get artist dashboard overview
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SongbwoyDashboard"
+  /songbwoy/profile:
+    get:
+      operationId: getSongbwoyProfile
+      tags: [songbwoy-profile]
+      summary: Get or auto-create the current artist's profile
+      responses:
+        "200":
+          description: Artist profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArtistProfile"
+    patch:
+      operationId: updateSongbwoyProfile
+      tags: [songbwoy-profile]
+      summary: Update the current artist's profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArtistProfileUpdate"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArtistProfile"
+  /songbwoy/releases:
+    get:
+      operationId: listSongbwoyReleases
+      tags: [songbwoy-releases]
+      summary: List the current artist's releases
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [draft, scheduled, submitted, live, archived]
+      responses:
+        "200":
+          description: Releases
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SongbwoyRelease"
+    post:
+      operationId: createSongbwoyRelease
+      tags: [songbwoy-releases]
+      summary: Create a new release (draft)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReleaseInput"
+      responses:
+        "201":
+          description: Release created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SongbwoyRelease"
+  /songbwoy/releases/{id}:
+    get:
+      operationId: getSongbwoyRelease
+      tags: [songbwoy-releases]
+      summary: Get a single release
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Release
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SongbwoyRelease"
+        "404":
+          description: Release not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+    patch:
+      operationId: updateSongbwoyRelease
+      tags: [songbwoy-releases]
+      summary: Update a release's metadata or status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReleaseUpdate"
+      responses:
+        "200":
+          description: Updated release
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SongbwoyRelease"
+        "404":
+          description: Release not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+    delete:
+      operationId: deleteSongbwoyRelease
+      tags: [songbwoy-releases]
+      summary: Delete a draft release
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "204":
+          description: Release deleted
+        "404":
+          description: Release not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /songbwoy/releases/{id}/submit:
+    post:
+      operationId: submitSongbwoyRelease
+      tags: [songbwoy-releases]
+      summary: Submit a release for distribution
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Release submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SongbwoyRelease"
+        "400":
+          description: Release not ready for submission
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /songbwoy/releases/{id}/splits:
+    get:
+      operationId: listReleaseSplits
+      tags: [songbwoy-releases]
+      summary: List royalty splits for a release
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Splits
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ReleaseSplit"
+    post:
+      operationId: upsertReleaseSplits
+      tags: [songbwoy-releases]
+      summary: Set royalty splits for a release (replaces existing)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReleaseSplitsBulkInput"
+      responses:
+        "200":
+          description: Updated splits
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ReleaseSplit"
+  /songbwoy/releases/{id}/score:
+    post:
+      operationId: scoreSongbwoyRelease
+      tags: [songbwoy-ai]
+      summary: Get an AI release readiness score with suggestions
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Release score
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReleaseScore"
+  /songbwoy/analytics/streams:
+    get:
+      operationId: getSongbwoyStreams
+      tags: [songbwoy-analytics]
+      summary: Get streaming analytics for the current artist
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [7d, 30d, 90d, 12m]
+            default: 30d
+        - name: releaseId
+          in: query
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Streams analytics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StreamsAnalytics"
+  /songbwoy/royalties/summary:
+    get:
+      operationId: getSongbwoyRoyalties
+      tags: [songbwoy-royalties]
+      summary: Get royalties summary and platform breakdown
+      responses:
+        "200":
+          description: Royalties summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoyaltySummary"
+  /songbwoy/royalties/history:
+    get:
+      operationId: listSongbwoyPayouts
+      tags: [songbwoy-royalties]
+      summary: List payout history
+      responses:
+        "200":
+          description: Payout records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PayoutRecord"
+  /songbwoy/royalties/withdraw:
+    post:
+      operationId: requestSongbwoyWithdrawal
+      tags: [songbwoy-royalties]
+      summary: Request a royalty payout withdrawal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WithdrawInput"
+      responses:
+        "201":
+          description: Withdrawal initiated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PayoutRecord"
+        "400":
+          description: Insufficient balance or invalid amount
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  /songbwoy/notifications:
+    get:
+      operationId: listSongbwoyNotifications
+      tags: [songbwoy-notifications]
+      summary: List notifications for the current artist
+      responses:
+        "200":
+          description: Notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SongbwoyNotification"
+  /songbwoy/notifications/{id}/read:
+    post:
+      operationId: markSongbwoyNotificationRead
+      tags: [songbwoy-notifications]
+      summary: Mark a notification as read
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Notification marked read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SongbwoyNotification"
+  /songbwoy/team:
+    get:
+      operationId: listSongbwoyTeam
+      tags: [songbwoy-team]
+      summary: List team members
+      responses:
+        "200":
+          description: Team members
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TeamMember"
+    post:
+      operationId: inviteSongbwoyTeamMember
+      tags: [songbwoy-team]
+      summary: Invite a team member
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TeamMemberInput"
+      responses:
+        "201":
+          description: Team member invited
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamMember"
+  /songbwoy/team/{id}:
+    delete:
+      operationId: removeSongbwoyTeamMember
+      tags: [songbwoy-team]
+      summary: Remove a team member
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "204":
+          description: Team member removed
+  /songbwoy/files:
+    get:
+      operationId: listSongbwoyFiles
+      tags: [songbwoy-files]
+      summary: List files in the artist's file manager
+      parameters:
+        - name: fileType
+          in: query
+          schema:
+            type: string
+            enum: [master, artwork, video, lyrics, contract, press_photo, document]
+      responses:
+        "200":
+          description: Files
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SongbwoyFile"
+  /songbwoy/files/{id}:
+    delete:
+      operationId: deleteSongbwoyFile
+      tags: [songbwoy-files]
+      summary: Delete a file
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "204":
+          description: File deleted
+  /songbwoy/link-in-bio:
+    get:
+      operationId: getSongbwoyLinkInBio
+      tags: [songbwoy-link-in-bio]
+      summary: Get the artist's link-in-bio configuration
+      responses:
+        "200":
+          description: Link-in-bio config
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LinkInBio"
+    patch:
+      operationId: updateSongbwoyLinkInBio
+      tags: [songbwoy-link-in-bio]
+      summary: Update the link-in-bio configuration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LinkInBioUpdate"
+      responses:
+        "200":
+          description: Updated link-in-bio
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LinkInBio"
+  /songbwoy/plans:
+    get:
+      operationId: listSongbwoyPlans
+      tags: [songbwoy-subscription]
+      summary: List available subscription plans
+      responses:
+        "200":
+          description: Subscription plans
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SubscriptionPlan"
+  /songbwoy/subscription:
+    get:
+      operationId: getSongbwoySubscription
+      tags: [songbwoy-subscription]
+      summary: Get the current artist's subscription
+      responses:
+        "200":
+          description: Current subscription
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArtistSubscription"
+  /songbwoy/ai/generate:
+    post:
+      operationId: generateSongbwoyContent
+      tags: [songbwoy-ai]
+      summary: Generate AI content (captions, bios, press releases, etc.)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiGenerateInput"
+      responses:
+        "200":
+          description: Generated content
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiGenerateResult"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutingError"
+  # ── end Songbwoy paths ────────────────────────────────────────────────────
   /menu-crawler/crawl:
     post:
       operationId: crawlMerchantMenu
@@ -3996,6 +4507,404 @@ components:
           items:
             $ref: "#/components/schemas/Booking"
       required: [rides, bookings]
+    # ── Songbwoy schemas ──────────────────────────────────────────────────────
+    ArtistProfile:
+      type: object
+      properties:
+        id:             { type: integer }
+        clerkUserId:    { type: string }
+        artistName:     { type: string }
+        bio:            { type: ["string", "null"] }
+        website:        { type: ["string", "null"] }
+        bookingEmail:   { type: ["string", "null"] }
+        managerName:    { type: ["string", "null"] }
+        avatarUrl:      { type: ["string", "null"] }
+        spotifyUrl:     { type: ["string", "null"] }
+        appleUrl:       { type: ["string", "null"] }
+        tiktokUrl:      { type: ["string", "null"] }
+        instagramUrl:   { type: ["string", "null"] }
+        facebookUrl:    { type: ["string", "null"] }
+        twitterUrl:     { type: ["string", "null"] }
+        youtubeUrl:     { type: ["string", "null"] }
+        createdAt:      { type: string }
+        updatedAt:      { type: string }
+      required: [id, clerkUserId, artistName, createdAt, updatedAt]
+    ArtistProfileUpdate:
+      type: object
+      properties:
+        artistName:   { type: string, minLength: 1 }
+        bio:          { type: string }
+        website:      { type: string }
+        bookingEmail: { type: string }
+        managerName:  { type: string }
+        avatarUrl:    { type: string }
+        spotifyUrl:   { type: string }
+        appleUrl:     { type: string }
+        tiktokUrl:    { type: string }
+        instagramUrl: { type: string }
+        facebookUrl:  { type: string }
+        twitterUrl:   { type: string }
+        youtubeUrl:   { type: string }
+    SongbwoyRelease:
+      type: object
+      properties:
+        id:            { type: integer }
+        clerkUserId:   { type: string }
+        title:         { type: string }
+        version:       { type: ["string", "null"] }
+        language:      { type: ["string", "null"] }
+        genre:         { type: ["string", "null"] }
+        mood:          { type: ["string", "null"] }
+        explicit:      { type: boolean }
+        lyrics:        { type: ["string", "null"] }
+        isrc:          { type: ["string", "null"] }
+        upc:           { type: ["string", "null"] }
+        writers:       { type: ["string", "null"] }
+        producers:     { type: ["string", "null"] }
+        publisher:     { type: ["string", "null"] }
+        copyright:     { type: ["string", "null"] }
+        composer:      { type: ["string", "null"] }
+        featuredArtists: { type: ["string", "null"] }
+        audioUrl:      { type: ["string", "null"] }
+        artworkUrl:    { type: ["string", "null"] }
+        dsps:
+          type: array
+          items: { type: string }
+        status:
+          type: string
+          enum: [draft, scheduled, submitted, live, archived]
+        scheduledAt:   { type: ["string", "null"] }
+        releaseScore:  { type: ["integer", "null"] }
+        createdAt:     { type: string }
+        updatedAt:     { type: string }
+      required: [id, clerkUserId, title, explicit, dsps, status, createdAt, updatedAt]
+    ReleaseInput:
+      type: object
+      properties:
+        title:           { type: string, minLength: 1 }
+        version:         { type: string }
+        language:        { type: string }
+        genre:           { type: string }
+        mood:            { type: string }
+        explicit:        { type: boolean }
+        lyrics:          { type: string }
+        isrc:            { type: string }
+        upc:             { type: string }
+        writers:         { type: string }
+        producers:       { type: string }
+        publisher:       { type: string }
+        copyright:       { type: string }
+        composer:        { type: string }
+        featuredArtists: { type: string }
+        audioUrl:        { type: string }
+        artworkUrl:      { type: string }
+        dsps:
+          type: array
+          items: { type: string }
+        scheduledAt:     { type: string }
+      required: [title]
+    ReleaseUpdate:
+      type: object
+      properties:
+        title:           { type: string, minLength: 1 }
+        version:         { type: string }
+        language:        { type: string }
+        genre:           { type: string }
+        mood:            { type: string }
+        explicit:        { type: boolean }
+        lyrics:          { type: string }
+        isrc:            { type: string }
+        upc:             { type: string }
+        writers:         { type: string }
+        producers:       { type: string }
+        publisher:       { type: string }
+        copyright:       { type: string }
+        composer:        { type: string }
+        featuredArtists: { type: string }
+        audioUrl:        { type: string }
+        artworkUrl:      { type: string }
+        dsps:
+          type: array
+          items: { type: string }
+        status:
+          type: string
+          enum: [draft, scheduled, archived]
+        scheduledAt:     { type: string }
+    ReleaseSplit:
+      type: object
+      properties:
+        id:          { type: integer }
+        releaseId:   { type: integer }
+        name:        { type: string }
+        email:       { type: ["string", "null"] }
+        role:        { type: string }
+        percentage:  { type: number }
+      required: [id, releaseId, name, role, percentage]
+    ReleaseSplitInput:
+      type: object
+      properties:
+        name:       { type: string, minLength: 1 }
+        email:      { type: string }
+        role:       { type: string, minLength: 1 }
+        percentage: { type: number, minimum: 0, maximum: 100 }
+      required: [name, role, percentage]
+    ReleaseSplitsBulkInput:
+      type: object
+      properties:
+        splits:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReleaseSplitInput"
+      required: [splits]
+    SongbwoyDashboard:
+      type: object
+      properties:
+        totalStreams:      { type: integer }
+        monthlyListeners:  { type: integer }
+        estimatedRoyalties: { type: number }
+        pendingRoyalties:  { type: number }
+        availableBalance:  { type: number }
+        playlistAdds:      { type: integer }
+        releaseCounts:
+          type: object
+          properties:
+            draft:     { type: integer }
+            scheduled: { type: integer }
+            live:      { type: integer }
+            archived:  { type: integer }
+          required: [draft, scheduled, live, archived]
+        topTracks:
+          type: array
+          items:
+            $ref: "#/components/schemas/TopTrack"
+        recentNotifications:
+          type: array
+          items:
+            $ref: "#/components/schemas/SongbwoyNotification"
+      required:
+        [totalStreams, monthlyListeners, estimatedRoyalties, pendingRoyalties,
+         availableBalance, playlistAdds, releaseCounts, topTracks, recentNotifications]
+    TopTrack:
+      type: object
+      properties:
+        releaseId:   { type: integer }
+        title:       { type: string }
+        artworkUrl:  { type: ["string", "null"] }
+        streams:     { type: integer }
+        revenue:     { type: number }
+        trend:       { type: string, enum: [up, down, flat] }
+      required: [releaseId, title, streams, revenue, trend]
+    StreamDataPoint:
+      type: object
+      properties:
+        date:    { type: string }
+        streams: { type: integer }
+        revenue: { type: number }
+      required: [date, streams, revenue]
+    PlatformBreakdown:
+      type: object
+      properties:
+        platform: { type: string }
+        streams:  { type: integer }
+        revenue:  { type: number }
+        share:    { type: number }
+      required: [platform, streams, revenue, share]
+    CountryBreakdown:
+      type: object
+      properties:
+        country:  { type: string }
+        code:     { type: string }
+        streams:  { type: integer }
+        revenue:  { type: number }
+      required: [country, code, streams, revenue]
+    StreamsAnalytics:
+      type: object
+      properties:
+        period:    { type: string }
+        total:     { type: integer }
+        series:
+          type: array
+          items:
+            $ref: "#/components/schemas/StreamDataPoint"
+        byPlatform:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlatformBreakdown"
+        byCountry:
+          type: array
+          items:
+            $ref: "#/components/schemas/CountryBreakdown"
+      required: [period, total, series, byPlatform, byCountry]
+    RoyaltySummary:
+      type: object
+      properties:
+        currentMonth:    { type: number }
+        previousMonth:   { type: number }
+        lifetimeEarnings: { type: number }
+        withdrawableBalance: { type: number }
+        pendingAmount:   { type: number }
+        byPlatform:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlatformBreakdown"
+      required: [currentMonth, previousMonth, lifetimeEarnings, withdrawableBalance, pendingAmount, byPlatform]
+    PayoutRecord:
+      type: object
+      properties:
+        id:        { type: integer }
+        amount:    { type: number }
+        currency:  { type: string }
+        status:    { type: string, enum: [pending, processing, completed, failed] }
+        method:    { type: string }
+        createdAt: { type: string }
+        completedAt: { type: ["string", "null"] }
+      required: [id, amount, currency, status, method, createdAt]
+    WithdrawInput:
+      type: object
+      properties:
+        amount: { type: number, minimum: 0 }
+        method: { type: string, minLength: 1 }
+      required: [amount, method]
+    SongbwoyNotification:
+      type: object
+      properties:
+        id:        { type: integer }
+        type:      { type: string }
+        title:     { type: string }
+        message:   { type: string }
+        isRead:    { type: boolean }
+        createdAt: { type: string }
+      required: [id, type, title, message, isRead, createdAt]
+    TeamMember:
+      type: object
+      properties:
+        id:          { type: integer }
+        name:        { type: string }
+        email:       { type: string }
+        role:        { type: string, enum: [manager, assistant, label, producer] }
+        permission:  { type: string, enum: [view_only, upload, edit, admin] }
+        status:      { type: string, enum: [pending, active] }
+        createdAt:   { type: string }
+      required: [id, name, email, role, permission, status, createdAt]
+    TeamMemberInput:
+      type: object
+      properties:
+        name:       { type: string, minLength: 1 }
+        email:      { type: string, minLength: 1 }
+        role:       { type: string, enum: [manager, assistant, label, producer] }
+        permission: { type: string, enum: [view_only, upload, edit, admin] }
+      required: [name, email, role, permission]
+    SongbwoyFile:
+      type: object
+      properties:
+        id:          { type: integer }
+        name:        { type: string }
+        fileType:    { type: string, enum: [master, artwork, video, lyrics, contract, press_photo, document] }
+        url:         { type: string }
+        sizeBytes:   { type: integer }
+        mimeType:    { type: ["string", "null"] }
+        createdAt:   { type: string }
+      required: [id, name, fileType, url, sizeBytes, createdAt]
+    LinkInBio:
+      type: object
+      properties:
+        id:             { type: integer }
+        clerkUserId:    { type: string }
+        slug:           { type: string }
+        showMusic:      { type: boolean }
+        showVideos:     { type: boolean }
+        showMerch:      { type: boolean }
+        showTickets:    { type: boolean }
+        showDonation:   { type: boolean }
+        merchUrl:       { type: ["string", "null"] }
+        ticketsUrl:     { type: ["string", "null"] }
+        donationUrl:    { type: ["string", "null"] }
+        customLinks:
+          type: array
+          items:
+            type: object
+            properties:
+              label: { type: string }
+              url:   { type: string }
+            required: [label, url]
+        updatedAt:      { type: string }
+      required: [id, clerkUserId, slug, showMusic, showVideos, showMerch, showTickets, showDonation, updatedAt]
+    LinkInBioUpdate:
+      type: object
+      properties:
+        showMusic:    { type: boolean }
+        showVideos:   { type: boolean }
+        showMerch:    { type: boolean }
+        showTickets:  { type: boolean }
+        showDonation: { type: boolean }
+        merchUrl:     { type: string }
+        ticketsUrl:   { type: string }
+        donationUrl:  { type: string }
+        customLinks:
+          type: array
+          items:
+            type: object
+            properties:
+              label: { type: string }
+              url:   { type: string }
+            required: [label, url]
+    SubscriptionPlan:
+      type: object
+      properties:
+        id:           { type: string }
+        name:         { type: string }
+        priceMonthly: { type: number }
+        priceYearly:  { type: number }
+        features:
+          type: array
+          items: { type: string }
+        releaseLimit: { type: ["integer", "null"] }
+        highlighted:  { type: boolean }
+      required: [id, name, priceMonthly, priceYearly, features, highlighted]
+    ArtistSubscription:
+      type: object
+      properties:
+        planId:       { type: string }
+        planName:     { type: string }
+        status:       { type: string, enum: [active, trialing, past_due, canceled] }
+        billingCycle: { type: string, enum: [monthly, yearly] }
+        currentPeriodEnd: { type: string }
+        cancelAtPeriodEnd: { type: boolean }
+      required: [planId, planName, status, billingCycle, currentPeriodEnd, cancelAtPeriodEnd]
+    AiGenerateInput:
+      type: object
+      properties:
+        contentType:
+          type: string
+          enum:
+            [instagram_caption, tiktok_caption, press_release, artist_bio,
+             release_strategy, playlist_pitch, email_newsletter, marketing_ideas,
+             hashtag_suggestions, interview_questions, fan_engagement_ideas]
+        context: { type: string, minLength: 1 }
+      required: [contentType, context]
+    AiGenerateResult:
+      type: object
+      properties:
+        contentType: { type: string }
+        content:     { type: string }
+      required: [contentType, content]
+    ReleaseScore:
+      type: object
+      properties:
+        releaseId:         { type: integer }
+        overallScore:      { type: integer }
+        artworkScore:      { type: integer }
+        metadataScore:     { type: integer }
+        playlistReadiness: { type: integer }
+        releaseReadiness:  { type: integer }
+        marketingReadiness: { type: integer }
+        suggestions:
+          type: array
+          items: { type: string }
+      required:
+        [releaseId, overallScore, artworkScore, metadataScore,
+         playlistReadiness, releaseReadiness, marketingReadiness, suggestions]
+    # ── end Songbwoy schemas ──────────────────────────────────────────────────
     MenuCrawlInput:
       type: object
       properties:

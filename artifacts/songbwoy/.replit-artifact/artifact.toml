@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/songbwoy/"
+title = "Songbwoy"
+version = "1.0.0"
+id = "artifacts/songbwoy"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/songbwoy/" ]
+localPort = 25342
+
+[services.development]
+run = "pnpm --filter @workspace/songbwoy run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/songbwoy", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/songbwoy/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "25342"
+BASE_PATH = "/songbwoy/"
