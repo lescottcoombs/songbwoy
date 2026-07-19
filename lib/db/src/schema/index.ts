@@ -41,3 +41,8 @@ export * from "./songbwoyFiles";
 export * from "./songbwoyLinkInBio";
 export * from "./songbwoySubscriptions";
 export * from "./songbwoyCampaigns";
+export * from "./songbwoyAdminAuditLog";
+export * from "./songbwoyAdminSupport";
+export * from "./songbwoyAdminNotificationTemplates";
+export * from "./songbwoyAdminSettings";
+export * from "./songbwoyAdminFuga";

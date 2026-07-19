@@ -1,17 +1,9 @@
 import { useLocation } from 'wouter';
 import { useEffect, type ReactNode } from 'react';
 import {
-  LayoutDashboard,
-  Users,
-  Mic2,
-  Disc,
-  DollarSign,
-  Headphones,
-  Megaphone,
-  Settings,
-  Shield,
-  LogOut,
-  ChevronRight,
+  LayoutDashboard, Users, Mic2, Disc, DollarSign, Headphones,
+  Megaphone, Settings, Shield, LogOut, ChevronRight, Package,
+  Library, Bell, ScrollText,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -24,30 +16,35 @@ const ROLE_LABELS: Record<string, string> = {
   analyst: 'Analyst',
 };
 
-// Which nav items each role can see
+// Which nav item IDs each role can see
 const ROLE_NAV: Record<string, string[]> = {
-  super: ['dashboard', 'users', 'artists', 'releases', 'finance', 'support', 'content', 'settings'],
-  release: ['dashboard', 'releases'],
+  super: ['dashboard', 'releases', 'fuga', 'catalogue', 'users', 'artists', 'support', 'finance', 'notifications', 'content', 'audit', 'settings'],
+  release: ['dashboard', 'releases', 'fuga', 'catalogue'],
   finance: ['dashboard', 'finance'],
-  support: ['dashboard', 'users', 'artists'],
-  content: ['dashboard', 'content'],
-  analyst: ['dashboard', 'users', 'artists', 'releases', 'finance'],
+  support: ['dashboard', 'users', 'artists', 'support'],
+  content: ['dashboard', 'content', 'notifications'],
+  analyst: ['dashboard', 'users', 'artists', 'releases', 'catalogue', 'finance', 'audit'],
 };
 
 const NAV_ITEMS = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, href: '/admin' },
-  { id: 'users', label: 'Users', icon: Users, href: '/admin/users' },
-  { id: 'artists', label: 'Artists', icon: Mic2, href: '/admin/artists' },
-  { id: 'releases', label: 'Releases', icon: Disc, href: '/admin/releases' },
-  { id: 'finance', label: 'Finance', icon: DollarSign, href: '/admin/finance' },
-  { id: 'support', label: 'Support', icon: Headphones, href: '/admin/support' },
-  { id: 'content', label: 'Content', icon: Megaphone, href: '/admin/content' },
-  { id: 'settings', label: 'Settings', icon: Settings, href: '/admin/settings' },
+  { id: 'dashboard',     label: 'Dashboard',          icon: LayoutDashboard, href: '/admin' },
+  { id: 'releases',      label: 'Releases',            icon: Disc,            href: '/admin/releases' },
+  { id: 'fuga',          label: 'FUGA Delivery',       icon: Package,         href: '/admin/fuga' },
+  { id: 'catalogue',     label: 'Catalogue',           icon: Library,         href: '/admin/catalogue' },
+  { id: 'users',         label: 'Users',               icon: Users,           href: '/admin/users' },
+  { id: 'artists',       label: 'Artists',             icon: Mic2,            href: '/admin/artists' },
+  { id: 'support',       label: 'Support',             icon: Headphones,      href: '/admin/support' },
+  { id: 'finance',       label: 'Finance',             icon: DollarSign,      href: '/admin/finance' },
+  { id: 'notifications', label: 'Notifications',       icon: Bell,            href: '/admin/notifications' },
+  { id: 'content',       label: 'Content',             icon: Megaphone,       href: '/admin/content' },
+  { id: 'audit',         label: 'Audit Log',           icon: ScrollText,      href: '/admin/audit' },
+  { id: 'settings',      label: 'Settings',            icon: Settings,        href: '/admin/settings' },
 ];
 
-interface Props {
-  children: ReactNode;
-}
+// Items that are still stubs (not yet built)
+const STUB_IDS = new Set(['finance', 'content']);
+
+interface Props { children: ReactNode }
 
 export default function AdminLayout({ children }: Props) {
   const [location, navigate] = useLocation();
@@ -81,9 +78,7 @@ export default function AdminLayout({ children }: Props) {
             </div>
             <div>
               <div className="text-white font-bold text-sm leading-none">Songbwoy</div>
-              <div className="text-amber-400 text-[10px] font-semibold tracking-widest uppercase leading-none mt-0.5">
-                Admin
-              </div>
+              <div className="text-amber-400 text-[10px] font-semibold tracking-widest uppercase leading-none mt-0.5">Admin</div>
             </div>
           </div>
         </div>
@@ -92,11 +87,10 @@ export default function AdminLayout({ children }: Props) {
         <nav className="flex-1 overflow-y-auto py-3 px-2">
           {visibleNav.map((item) => {
             const Icon = item.icon;
-            const active =
-              item.href === '/admin'
-                ? location === '/admin'
-                : location.startsWith(item.href);
-            const isStub = ['finance', 'support', 'content', 'settings'].includes(item.id);
+            const active = item.href === '/admin'
+              ? location === '/admin'
+              : location.startsWith(item.href);
+            const isStub = STUB_IDS.has(item.id);
 
             return (
               <button
@@ -114,9 +108,7 @@ export default function AdminLayout({ children }: Props) {
                 <Icon className="w-4 h-4 flex-shrink-0" />
                 <span>{item.label}</span>
                 {isStub && (
-                  <span className="ml-auto text-[9px] text-white/30 font-medium uppercase tracking-wider">
-                    Soon
-                  </span>
+                  <span className="ml-auto text-[9px] text-white/30 font-medium uppercase tracking-wider">Soon</span>
                 )}
               </button>
             );
@@ -125,7 +117,6 @@ export default function AdminLayout({ children }: Props) {
 
         {/* Footer */}
         <div className="border-t border-white/[0.06] p-3 space-y-1">
-          {/* Back to artist app */}
           <button
             onClick={() => navigate('/dashboard')}
             className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs text-white/30 hover:text-white/60 hover:bg-white/[0.04] transition-all"
@@ -133,8 +124,6 @@ export default function AdminLayout({ children }: Props) {
             <ChevronRight className="w-3 h-3 rotate-180" />
             Artist Dashboard
           </button>
-
-          {/* Role + sign out */}
           <div className="flex items-center gap-2 px-3 py-2">
             <div className="flex-1 min-w-0">
               <div className="text-[10px] text-white/30 leading-none mb-0.5">Logged in as</div>
@@ -153,10 +142,7 @@ export default function AdminLayout({ children }: Props) {
 
       {/* Main content */}
       <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Admin banner */}
         <div className="h-0.5 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-600 flex-shrink-0" />
-
-        {/* Page area */}
         <main className="flex-1 overflow-y-auto">{children}</main>
       </div>
     </div>

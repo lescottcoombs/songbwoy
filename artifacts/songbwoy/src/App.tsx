@@ -24,13 +24,16 @@ import AdminDashboardPage from '@/pages/admin/AdminDashboardPage';
 import AdminUsersPage from '@/pages/admin/AdminUsersPage';
 import AdminReleasesPage from '@/pages/admin/AdminReleasesPage';
 import AdminArtistsPage from '@/pages/admin/AdminArtistsPage';
+import AdminFugaPage from '@/pages/admin/AdminFugaPage';
+import AdminCataloguePage from '@/pages/admin/AdminCataloguePage';
+import AdminSupportPage from '@/pages/admin/AdminSupportPage';
+import AdminAuditPage from '@/pages/admin/AdminAuditPage';
+import AdminSettingsPage from '@/pages/admin/AdminSettingsPage';
+import AdminNotificationsPage from '@/pages/admin/AdminNotificationsPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: {
-      retry: 1,
-      staleTime: 30000,
-    },
+    queries: { retry: 1, staleTime: 30000 },
   },
 });
 
@@ -45,18 +48,18 @@ function AdminRouter() {
             <Route path="/admin/users" component={AdminUsersPage} />
             <Route path="/admin/releases" component={AdminReleasesPage} />
             <Route path="/admin/artists" component={AdminArtistsPage} />
-            {/* Stub pages */}
+            <Route path="/admin/fuga" component={AdminFugaPage} />
+            <Route path="/admin/catalogue" component={AdminCataloguePage} />
+            <Route path="/admin/support" component={AdminSupportPage} />
+            <Route path="/admin/audit" component={AdminAuditPage} />
+            <Route path="/admin/settings" component={AdminSettingsPage} />
+            <Route path="/admin/notifications" component={AdminNotificationsPage} />
+            {/* Remaining stubs */}
             <Route path="/admin/finance">
-              <ComingSoon title="Finance" />
-            </Route>
-            <Route path="/admin/support">
-              <ComingSoon title="Support" />
+              <ComingSoon title="Finance & Royalties" subtitle="Royalty imports, artist ledgers, and withdrawal approvals" />
             </Route>
             <Route path="/admin/content">
-              <ComingSoon title="Content & Marketing" />
-            </Route>
-            <Route path="/admin/settings">
-              <ComingSoon title="Settings" />
+              <ComingSoon title="Content & Marketing" subtitle="Banners, announcements, FAQs, and CMS pages" />
             </Route>
             <Route component={NotFound} />
           </Switch>
@@ -66,12 +69,13 @@ function AdminRouter() {
   );
 }
 
-function ComingSoon({ title }: { title: string }) {
+function ComingSoon({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
     <div className="flex flex-col items-center justify-center h-full py-32 text-white/20">
       <div className="text-4xl mb-4">🚧</div>
       <div className="text-lg font-semibold text-white/30">{title}</div>
-      <div className="text-sm mt-2">Coming soon</div>
+      {subtitle && <div className="text-sm mt-2 text-white/15 max-w-xs text-center">{subtitle}</div>}
+      <div className="text-xs mt-3 text-white/10">Priority 2 — coming after stable launch</div>
     </div>
   );
 }
@@ -102,9 +106,7 @@ function ArtistRouter() {
 
 function Router() {
   const [location] = useLocation();
-  if (location.startsWith('/admin')) {
-    return <AdminRouter />;
-  }
+  if (location.startsWith('/admin')) return <AdminRouter />;
   return <ArtistRouter />;
 }
 
