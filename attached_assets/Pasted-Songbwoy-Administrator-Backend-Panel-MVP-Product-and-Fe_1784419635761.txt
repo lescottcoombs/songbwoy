@@ -1,0 +1,390 @@
+Songbwoy Administrator Backend Panel
+
+MVP Product and Feature Specification
+
+1. Project Overview
+
+Build a secure web-based administrator backend for Songbwoy.com, a music distribution and artist-services platform.
+
+Songbwoy allows artists and labels to:
+
+* Register accounts
+* Create artist profiles
+* Upload releases
+* Submit music for distribution
+* Manage metadata
+* View release statuses
+* Review analytics
+* Track royalties
+* Manage payment details
+* Create royalty splits
+* Subscribe to paid plans
+* Contact support
+
+Songbwoy currently uses FUGA as its distribution aggregator. The administrator backend must therefore manage the complete workflow between an artist submitting a release and Songbwoy delivering or registering that release through FUGA.
+
+The initial MVP may use manual or semi-automated FUGA processing, but the architecture must be ready for future FUGA API integration.
+
+⸻
+
+2. Primary Administrator Roles
+
+The system must support role-based access control.
+
+2.1 Super Administrator
+
+Full platform access.
+
+Permissions:
+
+* View and manage all accounts
+* Create administrator accounts
+* Assign roles and permissions
+* Approve and reject releases
+* Manage royalties and payments
+* Manage subscription plans
+* View financial reports
+* Manage platform settings
+* View audit logs
+* Suspend or terminate users
+* Access integration settings
+* Manage security settings
+
+2.2 Release Administrator
+
+Responsible for reviewing and processing music releases.
+
+Permissions:
+
+* View submitted releases
+* Review audio, artwork, and metadata
+* Request corrections
+* Approve or reject releases
+* Assign ISRC and UPC codes
+* Update distribution status
+* Enter FUGA identifiers
+* Manage takedown requests
+* Review release history
+
+2.3 Finance Administrator
+
+Responsible for royalty accounting and artist payments.
+
+Permissions:
+
+* Import royalty statements
+* Review artist balances
+* Manage revenue splits
+* Approve withdrawal requests
+* Record payments
+* Apply deductions and fees
+* Generate financial reports
+* Place payment holds
+* Review payment account information
+
+2.4 Support Administrator
+
+Responsible for customer support.
+
+Permissions:
+
+* View artist and label profiles
+* View release information
+* Respond to support tickets
+* Add internal notes
+* Escalate tickets
+* Send account notifications
+* Reset selected account settings
+* Request verification documents
+
+Support staff must not be able to edit royalties, approve payments, or modify administrator permissions.
+
+2.5 Content and Marketing Administrator
+
+Permissions:
+
+* Manage website banners
+* Manage announcements
+* Manage FAQs
+* Manage educational content
+* Send email and platform notifications
+* Manage promotional codes
+* View campaign engagement
+
+2.6 Read-Only Analyst
+
+Permissions:
+
+* View dashboards
+* View users, releases, analytics, and financial summaries
+* Export permitted reports
+* Cannot edit or approve records
+
+⸻
+
+3. Administrator Login and Security
+
+3.1 Authentication
+
+Include:
+
+* Administrator email and password login
+* Two-factor authentication
+* Password reset
+* Email verification
+* Secure administrator invitation process
+* Session timeout
+* Device and login history
+* Failed-login monitoring
+* Account lockout after repeated failed attempts
+
+3.2 Security Requirements
+
+* Role-based access control
+* Permission checks on every protected action
+* Encrypt sensitive information
+* Mask bank and payment information
+* Log all administrator actions
+* Prevent administrators from deleting audit records
+* Require confirmation for critical actions
+* Require a reason when suspending users, rejecting releases, adjusting royalties, or placing payment holds
+* Allow Super Administrators to revoke active sessions
+* Rate-limit authentication and sensitive endpoints
+
+3.3 Optional Approval Controls
+
+The system should support two-person approval for:
+
+* Large artist payments
+* Manual royalty adjustments
+* Account ownership changes
+* Takedowns involving high-performing releases
+* Changes to payout account information
+
+The payment threshold requiring secondary approval must be configurable.
+
+⸻
+
+4. Administrator Dashboard
+
+Create a dashboard showing the overall status of the platform.
+
+4.1 Key Performance Cards
+
+Display:
+
+* Total registered users
+* Total active artists
+* Total labels
+* New users this month
+* Active subscriptions
+* Releases awaiting review
+* Releases requiring correction
+* Releases approved
+* Releases scheduled
+* Releases live
+* Releases rejected
+* Releases currently being taken down
+* Total reported streams
+* Total reported revenue
+* Total artist royalties
+* Songbwoy revenue
+* Available artist balances
+* Pending withdrawals
+* Payments awaiting approval
+* Open support tickets
+* Unresolved compliance alerts
+
+4.2 Dashboard Charts
+
+Include:
+
+* New registrations by day, week, and month
+* Releases submitted by period
+* Releases by status
+* Releases by genre
+* Artists by country
+* Revenue by DSP
+* Revenue by month
+* Subscription revenue by plan
+* Withdrawal volume
+* Support ticket volume
+* Approval turnaround time
+* Release rejection reasons
+
+4.3 Action Queues
+
+Display priority work queues:
+
+* Releases awaiting review
+* Releases nearing release date
+* Releases with missing information
+* Failed deliveries
+* Royalty imports requiring attention
+* Withdrawal requests awaiting approval
+* Payment accounts requiring verification
+* Open copyright complaints
+* Takedown requests
+* Urgent support tickets
+
+Each queue must link to the corresponding filtered management page.
+
+⸻
+
+5. User Management
+
+5.1 User Directory
+
+Provide a searchable and filterable list of all users.
+
+Display:
+
+* User ID
+* Full name
+* Email
+* Account type
+* Artist or label name
+* Country
+* Subscription plan
+* Registration date
+* Verification status
+* Account status
+* Number of releases
+* Available balance
+* Last login date
+
+5.2 Filters
+
+Allow filtering by:
+
+* Artist
+* Label
+* Manager
+* Free plan
+* Pro plan
+* Elite plan
+* Active
+* Suspended
+* Pending verification
+* Verified
+* Country
+* Registration date
+* Release count
+* Balance range
+
+5.3 User Profile View
+
+The administrator must be able to view:
+
+* Personal information
+* Artist or company information
+* Email and phone
+* Country and address
+* Subscription
+* Payment account
+* Tax information
+* Verification documents
+* Team members
+* Artist profiles
+* Releases
+* Royalty balance
+* Payment history
+* Support tickets
+* Login history
+* Internal notes
+* Account activity timeline
+
+5.4 User Actions
+
+Authorized administrators can:
+
+* Edit approved profile fields
+* Verify an account
+* Request additional information
+* Change subscription plan
+* Apply a promotional plan
+* Suspend an account
+* Reactivate an account
+* Place an account under review
+* Prevent new release submissions
+* Freeze withdrawals
+* Reset two-factor authentication
+* Send password reset instructions
+* Impersonate the user for troubleshooting
+
+Impersonation must:
+
+* Be restricted to authorized roles
+* Display a permanent warning banner
+* Be logged in the audit trail
+* Prevent access to full banking details
+* Prevent payments and destructive actions
+
+⸻
+
+6. Artist and Label Management
+
+6.1 Artist Directory
+
+Display:
+
+* Artist name
+* Legal account owner
+* Country
+* Genre
+* Spotify artist link
+* Apple Music artist link
+* Number of releases
+* Lifetime streams
+* Lifetime royalties
+* Verification status
+* Account manager
+* Risk or compliance flags
+
+6.2 Artist Profile Review
+
+Administrators can review:
+
+* Profile photo
+* Biography
+* Social links
+* DSP artist pages
+* Booking contact
+* Management information
+* Press photos
+* EPK information
+* Associated releases
+* Associated label
+* Team members
+
+6.3 Label Management
+
+Provide:
+
+* Label name
+* Legal company name
+* Primary contact
+* Number of artists
+* Number of releases
+* Subscription or commercial agreement
+* Revenue-share percentage
+* Account manager
+* Total royalties
+* Outstanding balance
+* Contract documents
+
+6.4 Artist-to-Label Relationships
+
+Administrators must be able to:
+
+* Assign an artist to a label
+* Remove an artist from a label
+* Transfer catalogue ownership after verification
+* View relationship history
+* Prevent unauthorized duplicate artist claims
+
+⸻
+
+7. Release Management
+
+This is the most important module in the MVP
