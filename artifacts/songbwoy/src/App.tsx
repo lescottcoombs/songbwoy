@@ -1,7 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Route, Switch, Router as WouterRouter, Redirect } from 'wouter';
+import { Route, Switch, Router as WouterRouter, Redirect, useLocation } from 'wouter';
 import { Toaster } from 'sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
+
+// Artist pages
 import Layout from '@/components/Layout';
 import DashboardPage from '@/pages/DashboardPage';
 import ReleasesPage from '@/pages/ReleasesPage';
@@ -15,6 +17,14 @@ import LinkInBioPage from '@/pages/LinkInBioPage';
 import SettingsPage from '@/pages/SettingsPage';
 import NotFound from '@/pages/not-found';
 
+// Admin pages
+import AdminLayout from '@/pages/admin/AdminLayout';
+import AdminLoginPage from '@/pages/admin/AdminLoginPage';
+import AdminDashboardPage from '@/pages/admin/AdminDashboardPage';
+import AdminUsersPage from '@/pages/admin/AdminUsersPage';
+import AdminReleasesPage from '@/pages/admin/AdminReleasesPage';
+import AdminArtistsPage from '@/pages/admin/AdminArtistsPage';
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -24,7 +34,49 @@ const queryClient = new QueryClient({
   },
 });
 
-function Router() {
+function AdminRouter() {
+  return (
+    <Switch>
+      <Route path="/admin/login" component={AdminLoginPage} />
+      <Route>
+        <AdminLayout>
+          <Switch>
+            <Route path="/admin" component={AdminDashboardPage} />
+            <Route path="/admin/users" component={AdminUsersPage} />
+            <Route path="/admin/releases" component={AdminReleasesPage} />
+            <Route path="/admin/artists" component={AdminArtistsPage} />
+            {/* Stub pages */}
+            <Route path="/admin/finance">
+              <ComingSoon title="Finance" />
+            </Route>
+            <Route path="/admin/support">
+              <ComingSoon title="Support" />
+            </Route>
+            <Route path="/admin/content">
+              <ComingSoon title="Content & Marketing" />
+            </Route>
+            <Route path="/admin/settings">
+              <ComingSoon title="Settings" />
+            </Route>
+            <Route component={NotFound} />
+          </Switch>
+        </AdminLayout>
+      </Route>
+    </Switch>
+  );
+}
+
+function ComingSoon({ title }: { title: string }) {
+  return (
+    <div className="flex flex-col items-center justify-center h-full py-32 text-white/20">
+      <div className="text-4xl mb-4">🚧</div>
+      <div className="text-lg font-semibold text-white/30">{title}</div>
+      <div className="text-sm mt-2">Coming soon</div>
+    </div>
+  );
+}
+
+function ArtistRouter() {
   return (
     <Layout>
       <Switch>
@@ -46,6 +98,14 @@ function Router() {
       </Switch>
     </Layout>
   );
+}
+
+function Router() {
+  const [location] = useLocation();
+  if (location.startsWith('/admin')) {
+    return <AdminRouter />;
+  }
+  return <ArtistRouter />;
 }
 
 function App() {

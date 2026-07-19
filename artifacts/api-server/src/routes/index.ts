@@ -20,6 +20,7 @@ import fleetSessionRouter from "./fleetSession";
 import fleetRiderRouter from "./fleetRider";
 import menuCrawlerRouter from "./menuCrawler";
 import songbwoyRouter from "./songbwoy";
+import songbwoyAdminRouter from "./songbwoyAdmin";
 
 const router: IRouter = Router();
 
@@ -44,5 +45,6 @@ router.use(fleetBillingRouter);
 router.use(fleetRiderRouter);
 router.use(menuCrawlerRouter);
 router.use(songbwoyRouter);
+router.use(songbwoyAdminRouter);
 
 export default router;

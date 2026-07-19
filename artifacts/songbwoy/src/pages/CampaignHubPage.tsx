@@ -391,7 +391,10 @@ export default function CampaignHubPage() {
   // Detail state
   const { data: campaign, isLoading: detailLoading } =
     useGetSongbwoyCampaign(activeCampaignId!, {
-      query: { enabled: activeCampaignId !== null },
+      query: {
+        queryKey: getGetSongbwoyCampaignQueryKey(activeCampaignId!),
+        enabled: activeCampaignId !== null,
+      },
     });
 
   // Mutations
