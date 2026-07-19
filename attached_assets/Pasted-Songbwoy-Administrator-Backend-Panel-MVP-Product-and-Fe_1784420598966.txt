@@ -1,0 +1,2067 @@
+Songbwoy Administrator Backend Panel
+
+MVP Product and Feature Specification
+
+1. Project Overview
+
+Build a secure web-based administrator backend for Songbwoy.com, a music distribution and artist-services platform.
+
+Songbwoy allows artists and labels to:
+
+* Register accounts
+* Create artist profiles
+* Upload releases
+* Submit music for distribution
+* Manage metadata
+* View release statuses
+* Review analytics
+* Track royalties
+* Manage payment details
+* Create royalty splits
+* Subscribe to paid plans
+* Contact support
+
+Songbwoy currently uses FUGA as its distribution aggregator. The administrator backend must therefore manage the complete workflow between an artist submitting a release and Songbwoy delivering or registering that release through FUGA.
+
+The initial MVP may use manual or semi-automated FUGA processing, but the architecture must be ready for future FUGA API integration.
+
+⸻
+
+2. Primary Administrator Roles
+
+The system must support role-based access control.
+
+2.1 Super Administrator
+
+Full platform access.
+
+Permissions:
+
+* View and manage all accounts
+* Create administrator accounts
+* Assign roles and permissions
+* Approve and reject releases
+* Manage royalties and payments
+* Manage subscription plans
+* View financial reports
+* Manage platform settings
+* View audit logs
+* Suspend or terminate users
+* Access integration settings
+* Manage security settings
+
+2.2 Release Administrator
+
+Responsible for reviewing and processing music releases.
+
+Permissions:
+
+* View submitted releases
+* Review audio, artwork, and metadata
+* Request corrections
+* Approve or reject releases
+* Assign ISRC and UPC codes
+* Update distribution status
+* Enter FUGA identifiers
+* Manage takedown requests
+* Review release history
+
+2.3 Finance Administrator
+
+Responsible for royalty accounting and artist payments.
+
+Permissions:
+
+* Import royalty statements
+* Review artist balances
+* Manage revenue splits
+* Approve withdrawal requests
+* Record payments
+* Apply deductions and fees
+* Generate financial reports
+* Place payment holds
+* Review payment account information
+
+2.4 Support Administrator
+
+Responsible for customer support.
+
+Permissions:
+
+* View artist and label profiles
+* View release information
+* Respond to support tickets
+* Add internal notes
+* Escalate tickets
+* Send account notifications
+* Reset selected account settings
+* Request verification documents
+
+Support staff must not be able to edit royalties, approve payments, or modify administrator permissions.
+
+2.5 Content and Marketing Administrator
+
+Permissions:
+
+* Manage website banners
+* Manage announcements
+* Manage FAQs
+* Manage educational content
+* Send email and platform notifications
+* Manage promotional codes
+* View campaign engagement
+
+2.6 Read-Only Analyst
+
+Permissions:
+
+* View dashboards
+* View users, releases, analytics, and financial summaries
+* Export permitted reports
+* Cannot edit or approve records
+
+⸻
+
+3. Administrator Login and Security
+
+3.1 Authentication
+
+Include:
+
+* Administrator email and password login
+* Two-factor authentication
+* Password reset
+* Email verification
+* Secure administrator invitation process
+* Session timeout
+* Device and login history
+* Failed-login monitoring
+* Account lockout after repeated failed attempts
+
+3.2 Security Requirements
+
+* Role-based access control
+* Permission checks on every protected action
+* Encrypt sensitive information
+* Mask bank and payment information
+* Log all administrator actions
+* Prevent administrators from deleting audit records
+* Require confirmation for critical actions
+* Require a reason when suspending users, rejecting releases, adjusting royalties, or placing payment holds
+* Allow Super Administrators to revoke active sessions
+* Rate-limit authentication and sensitive endpoints
+
+3.3 Optional Approval Controls
+
+The system should support two-person approval for:
+
+* Large artist payments
+* Manual royalty adjustments
+* Account ownership changes
+* Takedowns involving high-performing releases
+* Changes to payout account information
+
+The payment threshold requiring secondary approval must be configurable.
+
+⸻
+
+4. Administrator Dashboard
+
+Create a dashboard showing the overall status of the platform.
+
+4.1 Key Performance Cards
+
+Display:
+
+* Total registered users
+* Total active artists
+* Total labels
+* New users this month
+* Active subscriptions
+* Releases awaiting review
+* Releases requiring correction
+* Releases approved
+* Releases scheduled
+* Releases live
+* Releases rejected
+* Releases currently being taken down
+* Total reported streams
+* Total reported revenue
+* Total artist royalties
+* Songbwoy revenue
+* Available artist balances
+* Pending withdrawals
+* Payments awaiting approval
+* Open support tickets
+* Unresolved compliance alerts
+
+4.2 Dashboard Charts
+
+Include:
+
+* New registrations by day, week, and month
+* Releases submitted by period
+* Releases by status
+* Releases by genre
+* Artists by country
+* Revenue by DSP
+* Revenue by month
+* Subscription revenue by plan
+* Withdrawal volume
+* Support ticket volume
+* Approval turnaround time
+* Release rejection reasons
+
+4.3 Action Queues
+
+Display priority work queues:
+
+* Releases awaiting review
+* Releases nearing release date
+* Releases with missing information
+* Failed deliveries
+* Royalty imports requiring attention
+* Withdrawal requests awaiting approval
+* Payment accounts requiring verification
+* Open copyright complaints
+* Takedown requests
+* Urgent support tickets
+
+Each queue must link to the corresponding filtered management page.
+
+⸻
+
+5. User Management
+
+5.1 User Directory
+
+Provide a searchable and filterable list of all users.
+
+Display:
+
+* User ID
+* Full name
+* Email
+* Account type
+* Artist or label name
+* Country
+* Subscription plan
+* Registration date
+* Verification status
+* Account status
+* Number of releases
+* Available balance
+* Last login date
+
+5.2 Filters
+
+Allow filtering by:
+
+* Artist
+* Label
+* Manager
+* Free plan
+* Pro plan
+* Elite plan
+* Active
+* Suspended
+* Pending verification
+* Verified
+* Country
+* Registration date
+* Release count
+* Balance range
+
+5.3 User Profile View
+
+The administrator must be able to view:
+
+* Personal information
+* Artist or company information
+* Email and phone
+* Country and address
+* Subscription
+* Payment account
+* Tax information
+* Verification documents
+* Team members
+* Artist profiles
+* Releases
+* Royalty balance
+* Payment history
+* Support tickets
+* Login history
+* Internal notes
+* Account activity timeline
+
+5.4 User Actions
+
+Authorized administrators can:
+
+* Edit approved profile fields
+* Verify an account
+* Request additional information
+* Change subscription plan
+* Apply a promotional plan
+* Suspend an account
+* Reactivate an account
+* place an account under review
+* Prevent new release submissions
+* Freeze withdrawals
+* Reset two-factor authentication
+* Send password reset instructions
+* Impersonate the user for troubleshooting
+
+Impersonation must:
+
+* Be restricted to authorized roles
+* Display a permanent warning banner
+* Be logged in the audit trail
+* Prevent access to full banking details
+* Prevent payments and destructive actions
+
+⸻
+
+6. Artist and Label Management
+
+6.1 Artist Directory
+
+Display:
+
+* Artist name
+* Legal account owner
+* Country
+* Genre
+* Spotify artist link
+* Apple Music artist link
+* Number of releases
+* Lifetime streams
+* Lifetime royalties
+* Verification status
+* Account manager
+* Risk or compliance flags
+
+6.2 Artist Profile Review
+
+Administrators can review:
+
+* Profile photo
+* Biography
+* Social links
+* DSP artist pages
+* Booking contact
+* Management information
+* Press photos
+* EPK information
+* Associated releases
+* Associated label
+* Team members
+
+6.3 Label Management
+
+Provide:
+
+* Label name
+* Legal company name
+* Primary contact
+* Number of artists
+* Number of releases
+* Subscription or commercial agreement
+* Revenue-share percentage
+* Account manager
+* Total royalties
+* Outstanding balance
+* Contract documents
+
+6.4 Artist-to-Label Relationships
+
+Administrators must be able to:
+
+* Assign an artist to a label
+* Remove an artist from a label
+* Transfer catalogue ownership after verification
+* View relationship history
+* Prevent unauthorized duplicate artist claims
+
+⸻
+
+7. Release Management
+
+This is the most important module in the MVP.
+
+7.1 Release Queue
+
+Create separate queues for:
+
+* Draft
+* Submitted
+* Awaiting initial review
+* Corrections requested
+* Resubmitted
+* Approved
+* Ready for FUGA
+* Submitted to FUGA
+* Processing
+* Delivered to DSPs
+* Scheduled
+* Live
+* Partially live
+* Delivery failed
+* Rejected
+* Takedown requested
+* Takedown processing
+* Taken down
+* Archived
+
+7.2 Release List
+
+Display:
+
+* Cover artwork
+* Release title
+* Primary artist
+* Featuring artists
+* Release type
+* Label
+* Genre
+* Number of tracks
+* Submission date
+* Requested release date
+* Current status
+* Assigned reviewer
+* Priority
+* FUGA status
+* UPC
+* Territory
+* Compliance flags
+
+7.3 Release Filters
+
+Allow filtering by:
+
+* Status
+* Release date
+* Submission date
+* Assigned reviewer
+* Artist
+* Label
+* Country
+* Genre
+* Explicit content
+* FUGA status
+* Missing metadata
+* Copyright alert
+* Priority
+* Upcoming release deadline
+
+7.4 Release Detail Page
+
+The detail page must contain the following tabs.
+
+Overview
+
+* Release title
+* Version or subtitle
+* Primary artist
+* Featuring artists
+* Label
+* Copyright line
+* Production copyright line
+* Genre and subgenre
+* Language
+* Release date
+* Original release date
+* Territory
+* DSP selections
+* Release type
+* Current status
+* Assigned reviewer
+* Internal priority
+
+Tracks
+
+For every track display:
+
+* Track title
+* Version
+* Primary artist
+* Featured artist
+* Composer
+* Songwriter
+* Producer
+* Publisher
+* Lyrics
+* Language
+* Explicit status
+* ISRC
+* Audio file
+* Duration
+* Audio format
+* Sample rate
+* Bit depth
+* Copyright ownership
+* Publishing ownership
+
+Artwork
+
+Display:
+
+* Artwork preview
+* Dimensions
+* File type
+* Resolution
+* Validation result
+* Artwork history
+* Rejection notes
+
+Distribution
+
+Display:
+
+* Selected DSPs
+* Selected territories
+* Delivery status by DSP
+* Delivery date
+* FUGA product ID
+* FUGA asset ID
+* FUGA status
+* DSP release links
+* Spotify URI
+* Apple Music ID
+* YouTube Music link
+* Delivery errors
+
+Rights and Compliance
+
+Display:
+
+* Rights ownership declaration
+* Samples used
+* Cover song status
+* Licences uploaded
+* Collaboration agreements
+* Copyright documents
+* Content warnings
+* Duplicate audio alerts
+* Artificial streaming concerns
+* Internal compliance notes
+
+Activity
+
+Show the complete timeline:
+
+* Release created
+* Release submitted
+* Administrator opened release
+* Corrections requested
+* Artist resubmitted
+* Approval
+* FUGA submission
+* DSP delivery
+* Status changes
+* Notes
+* Emails and notifications sent
+
+⸻
+
+8. Release Review Workflow
+
+8.1 Claim Release
+
+A reviewer must be able to assign the release to themselves or another administrator.
+
+Show:
+
+* Assigned reviewer
+* Assignment time
+* Review deadline
+* Current review stage
+
+8.2 Automated Validation
+
+Before manual approval, validate:
+
+* Required metadata completed
+* Audio file format
+* Artwork dimensions
+* Artwork file type
+* Track duration
+* Duplicate track titles
+* Valid release date
+* Valid ISRC format
+* Valid UPC format
+* Split percentages equal 100%
+* Copyright fields completed
+* No prohibited text in artwork
+* No unsupported characters in metadata
+
+8.3 Review Checklist
+
+The administrator must complete a checklist:
+
+* Audio quality acceptable
+* Audio matches release information
+* Artwork meets requirements
+* Artist names formatted correctly
+* Featured artists correctly identified
+* Songwriters entered
+* Producers entered
+* Copyright lines correct
+* Explicit content marked correctly
+* Genre appropriate
+* Release date allows enough processing time
+* Rights declaration completed
+* Required licences attached
+* DSP selections valid
+* No obvious impersonation or fraud
+
+8.4 Reviewer Actions
+
+Provide buttons for:
+
+* Approve release
+* Request corrections
+* Reject release
+* Escalate to senior reviewer
+* Place under rights review
+* Place under fraud review
+* Mark as priority
+* Return to artist
+* Save internal notes
+
+8.5 Correction Request
+
+Allow the reviewer to select one or more reasons:
+
+* Incorrect artwork
+* Low-resolution artwork
+* Incorrect artist formatting
+* Missing songwriter
+* Missing producer
+* Missing copyright information
+* Audio quality issue
+* Wrong audio file
+* Incorrect release date
+* Missing licence
+* Potential copyright issue
+* Metadata inconsistency
+* Duplicate release
+* Other
+
+The administrator can add instructions and specify a resubmission deadline.
+
+The artist receives:
+
+* Email notification
+* Dashboard notification
+* List of required corrections
+* Link to edit the release
+
+8.6 Release Rejection
+
+A rejection must require:
+
+* Rejection category
+* Administrator explanation
+* Internal note
+* Whether resubmission is permitted
+* Whether account review is required
+
+⸻
+
+9. ISRC and UPC Management
+
+9.1 ISRC Functions
+
+Administrators can:
+
+* Enter an artist-provided ISRC
+* Assign a Songbwoy ISRC
+* Validate ISRC format
+* Prevent duplicate ISRC use
+* View the release associated with an ISRC
+* Export assigned ISRC records
+
+9.2 UPC Functions
+
+Administrators can:
+
+* Enter an existing UPC
+* Assign a Songbwoy UPC
+* Validate UPC format
+* Prevent duplicate UPC use
+* Search catalogue by UPC
+
+9.3 Code Inventory
+
+If Songbwoy receives code ranges, include:
+
+* Available codes
+* Assigned codes
+* Reserved codes
+* Invalidated codes
+* Assignment history
+
+⸻
+
+10. FUGA Distribution Management
+
+The MVP must support a manual or semi-automated FUGA workflow.
+
+10.1 FUGA Submission Queue
+
+Display all releases marked Ready for FUGA.
+
+Show:
+
+* Artist
+* Release title
+* Release date
+* Approval date
+* Reviewer
+* UPC
+* Number of tracks
+* Metadata completeness
+* Files ready status
+* Priority
+
+10.2 FUGA Export Package
+
+Allow administrators to generate a package containing:
+
+* Release metadata
+* Track metadata
+* Artist information
+* ISRCs
+* UPC
+* Copyright information
+* Artwork
+* Audio files
+* Territories
+* DSP selections
+* Release date
+
+Export options:
+
+* CSV
+* JSON
+* XML placeholder
+* Downloadable ZIP package
+
+The exact FUGA delivery format can be added when the required specification is available.
+
+10.3 Manual FUGA Registration
+
+Allow the administrator to enter:
+
+* FUGA product ID
+* FUGA asset IDs
+* FUGA submission date
+* FUGA processing status
+* FUGA error message
+* Assigned FUGA operator
+* Internal notes
+
+10.4 Future API Integration
+
+Prepare integration services for:
+
+* Send release to FUGA
+* Update metadata
+* Retrieve delivery status
+* Retrieve DSP status
+* Retrieve release links
+* Request takedown
+* Import reporting data
+* Record API errors
+* Retry failed requests
+
+10.5 Delivery Status by DSP
+
+Display a status for each selected platform:
+
+* Not submitted
+* Submitted
+* Processing
+* Delivered
+* Scheduled
+* Live
+* Rejected
+* Failed
+* Taken down
+
+⸻
+
+11. Catalogue Management
+
+Create a searchable master catalogue containing every release and track.
+
+11.1 Search Fields
+
+Search by:
+
+* Release title
+* Track title
+* Artist
+* Featured artist
+* Label
+* ISRC
+* UPC
+* FUGA ID
+* Spotify URI
+* Apple Music ID
+* Songwriter
+* Producer
+
+11.2 Catalogue Actions
+
+Administrators can:
+
+* View complete metadata
+* Correct administrative metadata
+* Attach DSP links
+* View delivery history
+* View royalty history
+* View ownership records
+* Request metadata update
+* Initiate takedown
+* Archive inactive records
+
+Every metadata edit after delivery must be recorded in the audit log.
+
+⸻
+
+12. Takedown Management
+
+12.1 Takedown Requests
+
+Takedowns may be initiated by:
+
+* Artist
+* Label
+* Songbwoy administrator
+* Copyright claimant
+* DSP or FUGA
+* Legal or compliance team
+
+12.2 Takedown Queue
+
+Display:
+
+* Release
+* Requesting party
+* Reason
+* Request date
+* Urgency
+* Current status
+* Assigned administrator
+* DSPs affected
+* Supporting documents
+
+12.3 Takedown Workflow
+
+Statuses:
+
+* Requested
+* Under review
+* Additional information required
+* Approved
+* Submitted to FUGA
+* Processing
+* Completed
+* Partially completed
+* Rejected
+* Cancelled
+
+12.4 Takedown Reasons
+
+Include:
+
+* Artist request
+* Contract ended
+* Copyright complaint
+* Unauthorized upload
+* Incorrect release
+* Duplicate release
+* Fraud
+* Legal order
+* Distribution agreement violation
+* Other
+
+⸻
+
+13. Rights, Copyright, and Compliance
+
+13.1 Compliance Case Management
+
+Create cases for:
+
+* Copyright complaints
+* Ownership disputes
+* Unauthorized samples
+* Cover-song licensing
+* Artist impersonation
+* Fraudulent account activity
+* Artificial streaming
+* Suspicious royalty activity
+* Sanctions or restricted territory concerns
+* Payment identity mismatch
+
+13.2 Case Record
+
+Each case should contain:
+
+* Case number
+* Case category
+* User
+* Artist
+* Related release
+* Claimant
+* Date opened
+* Priority
+* Assigned administrator
+* Documents
+* Correspondence
+* Internal notes
+* Resolution
+* Status
+
+13.3 Account and Release Flags
+
+Administrators can apply:
+
+* Informational flag
+* Review required
+* High risk
+* Release submission blocked
+* Withdrawal blocked
+* Account suspended
+* Legal hold
+
+13.4 Copyright Complaint Workflow
+
+Allow administrators to:
+
+* Record claimant information
+* Upload complaint documents
+* Notify the affected user
+* Request proof of ownership
+* Set a response deadline
+* Temporarily disable a release
+* Approve a takedown
+* Reject an unsupported complaint
+* Record settlement or resolution
+
+⸻
+
+14. Royalty Management
+
+14.1 Royalty Dashboard
+
+Display:
+
+* Total royalties imported
+* Royalties allocated to artists
+* Songbwoy revenue share
+* Subscription revenue
+* Unallocated royalties
+* Amount available for withdrawal
+* Pending withdrawals
+* Payments completed
+* Payment holds
+* Adjustments
+* Currency totals
+
+14.2 Statement Import
+
+Allow administrators to upload royalty reports in:
+
+* CSV
+* XLSX
+* Future FUGA API import
+
+The import process should:
+
+1. Upload the file.
+2. Map file columns to Songbwoy fields.
+3. Validate records.
+4. Detect duplicates.
+5. Match ISRC and UPC records.
+6. Identify unmatched records.
+7. Preview calculated allocations.
+8. Approve the import.
+9. Post royalties to artist ledgers.
+
+14.3 Royalty Import Fields
+
+Support:
+
+* Reporting period
+* Sales period
+* DSP
+* Territory
+* Currency
+* Exchange rate
+* Artist
+* Release
+* Track
+* ISRC
+* UPC
+* Usage type
+* Units or streams
+* Gross revenue
+* FUGA or aggregator deductions
+* Taxes
+* Songbwoy commission
+* Net artist royalty
+
+14.4 Unmatched Royalty Queue
+
+Show royalty records that cannot be matched because of:
+
+* Unknown ISRC
+* Unknown UPC
+* Missing artist
+* Duplicate identifiers
+* Conflicting ownership
+* Invalid currency
+* Missing exchange rate
+
+Administrators can manually match, correct, hold, or exclude records.
+
+14.5 Artist Ledger
+
+Each user has a ledger containing:
+
+* Opening balance
+* Royalty credits
+* Subscription charges
+* Distribution fees
+* Revenue-share deductions
+* Tax deductions
+* Manual adjustments
+* Withdrawal debits
+* Refunds
+* Closing balance
+
+Ledger records must not be deleted. Corrections must be posted as reversing entries.
+
+⸻
+
+15. Royalty Splits
+
+15.1 Split Management
+
+Administrators can view and manage:
+
+* Release-level splits
+* Track-level splits
+* Split participants
+* Percentage allocations
+* Acceptance status
+* Effective dates
+* Split history
+
+15.2 Split Rules
+
+* Total split must equal 100%.
+* The primary account holder must confirm the split.
+* Invited collaborators must accept their allocation.
+* Unaccepted participant royalties may be held.
+* Changes should apply only from an approved effective date.
+* Historical paid statements must not be silently recalculated.
+
+15.3 Split Disputes
+
+Administrators can:
+
+* Freeze affected royalties
+* Request documentation
+* Record competing claims
+* Add internal notes
+* Approve a temporary allocation
+* Resolve the dispute
+* Release held royalties
+
+⸻
+
+16. Withdrawals and Artist Payments
+
+16.1 Withdrawal Queue
+
+Display:
+
+* Request number
+* Artist or label
+* Requested amount
+* Available balance
+* Currency
+* Payment method
+* Request date
+* Verification status
+* Risk status
+* Approval status
+
+16.2 Withdrawal Statuses
+
+* Requested
+* Under review
+* Additional verification required
+* Approved
+* Secondary approval required
+* Processing
+* Paid
+* Failed
+* Rejected
+* Cancelled
+* On hold
+
+16.3 Administrator Payment Actions
+
+Authorized administrators can:
+
+* Approve a request
+* Reject a request
+* Place it on hold
+* Request verification
+* Record payment reference
+* Mark as paid
+* Record payment failure
+* Retry payment
+* Apply a processing fee
+* Export a payment batch
+
+16.4 Payment Methods
+
+Prepare for:
+
+* Bank transfer
+* PayPal
+* Wise
+* Payoneer
+* Stripe Connect
+* Vonzuu Pay
+* Other manual payment method
+
+16.5 Payment Verification
+
+Before first withdrawal, require:
+
+* Legal name
+* Date of birth or company registration
+* Country
+* Address
+* Identification document
+* Bank or payment account
+* Tax information where applicable
+* Confirmation that payment-account name matches the user
+
+Sensitive information must be masked for unauthorized staff.
+
+⸻
+
+17. Subscription and Plan Management
+
+17.1 Plans
+
+Initial plan structure:
+
+Free
+
+* Revenue-share model
+* Basic distribution
+* Basic analytics
+* Standard support
+
+Pro
+
+* Annual subscription
+* Reduced or zero distribution commission
+* Advanced analytics
+* Faster review
+* Marketing tools
+* AI features
+
+Elite
+
+* Custom or invitation-only pricing
+* Dedicated account management
+* Campaign support
+* Funding or advance eligibility
+* Premium services
+
+17.2 Administrator Functions
+
+Allow administrators to:
+
+* Create and edit plans
+* Set annual and monthly pricing
+* Set revenue-share percentage
+* Set release limits
+* Enable or disable features
+* Assign plans manually
+* Grant complimentary access
+* Apply account-specific pricing
+* Cancel subscriptions
+* Issue refunds
+* View failed payments
+* View renewal dates
+* Manage trial periods
+
+17.3 Coupon Management
+
+Create coupons with:
+
+* Code
+* Fixed or percentage discount
+* Applicable plan
+* Start and end date
+* Usage limit
+* Per-user limit
+* Country restriction
+* New-user-only option
+* Active status
+
+⸻
+
+18. Revenue-Share Configuration
+
+The system must support different commercial terms by user or label.
+
+Administrators can configure:
+
+* Songbwoy commission percentage
+* Artist royalty percentage
+* Subscription override
+* Per-release fee
+* Additional service charges
+* YouTube Content ID commission
+* Advance repayment percentage
+* Custom label agreement
+
+Every commercial-term change must include:
+
+* Effective date
+* Administrator
+* Reason
+* Supporting document
+* Previous value
+* New value
+
+⸻
+
+19. Analytics Administration
+
+19.1 Platform Analytics
+
+Show:
+
+* Total streams
+* Total downloads
+* Total revenue
+* Top artists
+* Top tracks
+* Top releases
+* Top labels
+* Top DSPs
+* Top countries
+* Fastest-growing artists
+* Releases with declining performance
+* Playlist activity
+* Revenue per thousand streams where data supports it
+
+19.2 Data Imports
+
+Allow analytics imports by:
+
+* CSV
+* XLSX
+* FUGA reporting feed in the future
+* DSP API integrations in the future
+
+19.3 Data Quality Monitoring
+
+Identify:
+
+* Duplicate reports
+* Missing periods
+* Unmatched tracks
+* Unusual stream spikes
+* Revenue without usage
+* Usage without revenue
+* Negative adjustments
+* Suspicious territory activity
+
+⸻
+
+20. Artificial Streaming and Fraud Monitoring
+
+For the MVP, create a rules-based risk system.
+
+20.1 Risk Indicators
+
+Flag:
+
+* Sudden unexplained stream increases
+* High activity from one territory
+* Abnormal stream-to-listener ratio
+* Repeated activity from suspicious sources
+* Multiple accounts using the same payment information
+* Duplicate identity documents
+* Frequent payout account changes
+* Multiple releases using identical audio
+* Artist-name impersonation
+* High earnings immediately after registration
+
+20.2 Risk Actions
+
+Administrators can:
+
+* Mark as reviewed
+* Request explanation
+* Request documentation
+* Hold royalties
+* Disable withdrawals
+* Suspend release submissions
+* Suspend account
+* Escalate to compliance
+* Close the alert
+
+The system must not automatically confiscate royalties without human review.
+
+⸻
+
+21. Support Ticket Management
+
+21.1 Support Queue
+
+Display:
+
+* Ticket number
+* User
+* Subject
+* Category
+* Priority
+* Status
+* Assigned agent
+* Date opened
+* Last response
+* Related release
+* Related payment
+
+21.2 Ticket Categories
+
+* Account
+* Release submission
+* Release correction
+* Distribution status
+* Missing DSP
+* Royalties
+* Withdrawal
+* Subscription
+* Copyright
+* Technical issue
+* Artist profile
+* Other
+
+21.3 Ticket Statuses
+
+* New
+* Open
+* Awaiting customer
+* Awaiting internal team
+* Escalated
+* Resolved
+* Closed
+
+21.4 Support Functions
+
+Administrators can:
+
+* Reply to users
+* Add private notes
+* Attach files
+* Assign tickets
+* Change priority
+* Escalate tickets
+* Link a release
+* Link a payment
+* Use response templates
+* View the user’s support history
+
+⸻
+
+22. Notification Management
+
+22.1 Notification Channels
+
+Support:
+
+* In-platform notifications
+* Email
+* Push notifications in a future mobile app
+* SMS for critical alerts if later enabled
+
+22.2 Notification Templates
+
+Create editable templates for:
+
+* Welcome email
+* Email verification
+* Release submitted
+* Corrections requested
+* Release approved
+* Release rejected
+* Submitted to FUGA
+* Release delivered
+* Release live
+* Delivery failed
+* Royalty statement posted
+* Withdrawal requested
+* Withdrawal approved
+* Payment sent
+* Verification required
+* Subscription renewal
+* Failed subscription payment
+* Copyright complaint
+* Account suspended
+
+22.3 Broadcast Notifications
+
+Authorized administrators can send messages to:
+
+* All users
+* Artists only
+* Labels only
+* Selected plan
+* Selected country
+* Users with pending releases
+* Users with unpaid balances
+* Selected individual accounts
+
+Include scheduling, draft, preview, and send-history functions.
+
+⸻
+
+23. CMS and Website Content
+
+Administrators should be able to manage:
+
+* Home-page banners
+* Promotional cards
+* Announcements
+* FAQs
+* Terms and conditions
+* Privacy policy
+* Distribution agreement
+* Royalty policy
+* Takedown policy
+* Support articles
+* Tutorials
+* Plan comparison page
+* Contact information
+* Social links
+
+Include:
+
+* Draft and published states
+* Scheduled publication
+* Version history
+* Preview
+* SEO title and description
+
+⸻
+
+24. Marketing and Campaign Administration
+
+24.1 Campaign Hub Oversight
+
+Administrators can view artist campaigns and:
+
+* Review campaign progress
+* Add recommended tasks
+* Assign Songbwoy team members
+* Approve promotional assets
+* Add playlist-pitch status
+* Add radio-servicing status
+* Record press outreach
+* Track campaign completion
+
+24.2 Promotional Services
+
+Create a services catalogue for:
+
+* Playlist pitching
+* DJ servicing
+* Radio promotion
+* Press release creation
+* Artwork
+* Visualizers
+* Lyric videos
+* Social campaigns
+* EPK development
+
+Administrators can:
+
+* Set service prices
+* Receive service requests
+* Assign team members
+* Track fulfillment
+* Upload final deliverables
+* Record refunds
+
+⸻
+
+25. AI Administration
+
+The MVP AI module should use configurable prompts and usage limits.
+
+Administrators can:
+
+* Enable or disable AI tools
+* Set plan-based usage limits
+* View usage by user
+* Manage system prompts
+* Review reported outputs
+* Block abusive accounts
+* Monitor API costs
+* Set monthly spending limits
+
+AI tools may include:
+
+* Biography generator
+* Caption generator
+* Press-release generator
+* Playlist-pitch generator
+* Release-plan generator
+* Marketing-idea generator
+
+Sensitive administrator credentials and system prompts must not be exposed to users.
+
+⸻
+
+26. File and Document Management
+
+26.1 File Categories
+
+Support:
+
+* Master audio
+* Artwork
+* Lyrics
+* Licences
+* Contracts
+* Identity documents
+* Tax documents
+* Payment documents
+* Press photos
+* Videos
+* Compliance evidence
+
+26.2 Administrator Controls
+
+Administrators can:
+
+* Preview permitted files
+* Download files
+* Replace invalid files
+* Mark files as verified
+* Request replacement
+* Add document expiry dates
+* Restrict sensitive files to authorized roles
+
+26.3 File Security
+
+* Use private object storage
+* Generate temporary signed download links
+* Scan uploads for malware
+* Validate file extensions and MIME types
+* Record upload and download activity
+* Prevent public access to identity and financial documents
+
+⸻
+
+27. Reports and Exports
+
+Create downloadable reports for:
+
+* User registrations
+* Artist directory
+* Label directory
+* Releases by status
+* Upcoming releases
+* Rejected releases
+* FUGA delivery queue
+* Catalogue
+* ISRC assignments
+* UPC assignments
+* Royalty statements
+* Artist balances
+* Withdrawals
+* Completed payments
+* Songbwoy revenue
+* Subscription revenue
+* Support performance
+* Copyright cases
+* Fraud alerts
+* Administrator activity
+
+Export formats:
+
+* CSV
+* XLSX
+* PDF where appropriate
+
+Large reports should be generated as background jobs and placed in a secure download centre.
+
+⸻
+
+28. Audit Logs
+
+Create an immutable audit log.
+
+Record:
+
+* Administrator
+* Role
+* Action
+* Record affected
+* Previous value
+* New value
+* Date and time
+* IP address
+* Device or browser information
+* Reason
+* Related approval
+
+Audit events include:
+
+* Login
+* Failed login
+* User suspension
+* Release approval
+* Release rejection
+* Metadata modification
+* ISRC assignment
+* UPC assignment
+* Royalty import
+* Ledger adjustment
+* Withdrawal approval
+* Payment status change
+* Permission change
+* Impersonation
+* Sensitive file access
+* Integration configuration change
+
+The audit log must be searchable and exportable but not editable.
+
+⸻
+
+29. Internal Notes and Task Management
+
+Administrators should be able to add internal notes to:
+
+* Users
+* Artists
+* Labels
+* Releases
+* Payments
+* Support tickets
+* Compliance cases
+
+Notes can be:
+
+* General
+* Finance-only
+* Compliance-only
+* Urgent
+* Pinned
+
+Include internal tasks with:
+
+* Title
+* Description
+* Assigned staff member
+* Related record
+* Due date
+* Priority
+* Status
+* Reminder
+
+⸻
+
+30. Administrator Management
+
+Super Administrators can:
+
+* Invite administrators
+* Activate or deactivate administrators
+* Assign predefined roles
+* Create custom roles
+* Configure individual permissions
+* Require two-factor authentication
+* Reset administrator access
+* Revoke sessions
+* View administrator activity
+* Restrict access by IP address in a future phase
+
+⸻
+
+31. Platform Settings
+
+31.1 General Settings
+
+* Platform name
+* Logo
+* Support email
+* Default currency
+* Supported currencies
+* Default timezone
+* Supported countries
+* Supported languages
+* Minimum release lead time
+* Minimum withdrawal amount
+* Payment processing fee
+* Default commission
+* Copyright year defaults
+
+31.2 Release Settings
+
+* Supported audio formats
+* Maximum file size
+* Artwork dimensions
+* Supported genres
+* Supported languages
+* DSP list
+* Territory list
+* Explicit-content settings
+* ISRC assignment rules
+* UPC assignment rules
+
+31.3 Financial Settings
+
+* Default revenue share
+* Payment schedule
+* Minimum withdrawal
+* Payment methods
+* Exchange-rate source
+* Secondary approval threshold
+* Royalty-hold period
+* Tax settings
+
+31.4 Integration Settings
+
+Prepare secure configuration pages for:
+
+* FUGA
+* Stripe
+* PayPal
+* Wise
+* Payoneer
+* Vonzuu Pay
+* AWS S3 or Cloudflare R2
+* OpenAI
+* SendGrid
+* Twilio
+* Spotify
+* Apple Music
+* YouTube
+
+API credentials must be encrypted and visible only to authorized Super Administrators.
+
+⸻
+
+32. Global Search
+
+Provide one global search bar that can locate:
+
+* Users
+* Artists
+* Labels
+* Releases
+* Tracks
+* ISRCs
+* UPCs
+* FUGA IDs
+* Support tickets
+* Payments
+* Withdrawal requests
+* Copyright cases
+
+Search results should be grouped by record type.
+
+⸻
+
+33. Administrator Interface Requirements
+
+33.1 Navigation
+
+Recommended sidebar:
+
+1. Dashboard
+2. Release Queue
+3. Catalogue
+4. Artists
+5. Labels
+6. Users
+7. FUGA Delivery
+8. Royalties
+9. Withdrawals
+10. Payments
+11. Subscriptions
+12. Rights and Compliance
+13. Fraud Alerts
+14. Support
+15. Campaigns
+16. Notifications
+17. CMS
+18. Reports
+19. Administrators
+20. Audit Logs
+21. Settings
+
+33.2 User Experience
+
+The panel must include:
+
+* Responsive desktop and tablet design
+* Fast searchable tables
+* Saved filters
+* Sortable columns
+* Bulk actions where safe
+* Pagination
+* Status badges
+* Confirmation modals
+* Toast notifications
+* Form validation
+* Unsaved-change warnings
+* Empty states
+* Error states
+* Loading states
+
+33.3 Bulk Actions
+
+Allow carefully controlled bulk actions for:
+
+* Assigning release reviewers
+* Sending notifications
+* Exporting records
+* Updating non-financial statuses
+* Applying account tags
+
+Do not allow irreversible bulk financial actions without secondary confirmation.
+
+⸻
+
+34. Recommended Technical Architecture
+
+Frontend
+
+* React
+* TypeScript
+* Next.js
+* Tailwind CSS
+* Component library such as shadcn/ui
+* TanStack Table
+* React Hook Form
+* Zod validation
+* Recharts
+
+Backend
+
+Recommended:
+
+* Node.js
+* TypeScript
+* NestJS or structured Express architecture
+* REST API
+* OpenAPI documentation
+* PostgreSQL
+* Prisma ORM
+* Redis
+* BullMQ for background jobs
+
+Storage
+
+* AWS S3 or Cloudflare R2
+* Private buckets
+* Signed URLs
+* Separate sensitive-document storage rules
+
+Authentication
+
+* Auth.js, Clerk, or custom secure authentication
+* Mandatory administrator two-factor authentication
+* Role and permission middleware
+
+Payments
+
+* Stripe for subscriptions
+* Modular payout service for future providers
+
+Email
+
+* SendGrid, Postmark, or Amazon SES
+
+Monitoring
+
+* Sentry
+* Structured application logs
+* Failed-job monitoring
+* API health checks
+
+⸻
+
+35. Core Database Entities
+
+Create database models for:
+
+* User
+* Artist
+* Label
+* TeamMember
+* Administrator
+* Role
+* Permission
+* SubscriptionPlan
+* Subscription
+* Coupon
+* Release
+* Track
+* Contributor
+* AudioAsset
+* ArtworkAsset
+* Document
+* DSP
+* ReleaseDelivery
+* FugaSubmission
+* ISRC
+* UPC
+* RoyaltyStatement
+* RoyaltyImport
+* RoyaltyLineItem
+* RoyaltySplit
+* LedgerAccount
+* LedgerEntry
+* Withdrawal
+* Payment
+* PaymentMethod
+* ComplianceCase
+* CopyrightClaim
+* FraudAlert
+* TakedownRequest
+* SupportTicket
+* SupportMessage
+* Notification
+* NotificationTemplate
+* Campaign
+* CampaignTask
+* InternalNote
+* AdminTask
+* AuditLog
+* PlatformSetting
+* IntegrationCredential
+
+⸻
+
+36. MVP Build Priorities
+
+Priority 1 — Essential for Launch
+
+Build first:
+
+* Administrator authentication
+* Roles and permissions
+* Dashboard
+* User management
+* Artist and label management
+* Release queue
+* Release detail view
+* Release review checklist
+* Correction requests
+* Approval and rejection
+* ISRC and UPC management
+* Manual FUGA submission tracking
+* Catalogue management
+* Support tickets
+* Notification templates
+* Audit logs
+* Platform settings
+
+Priority 2 — Required for Royalty Operations
+
+Build after the release workflow:
+
+* Royalty statement imports
+* ISRC and UPC matching
+* Artist ledgers
+* Revenue-share calculations
+* Royalty splits
+* Withdrawal requests
+* Payment approval
+* Payment history
+* Financial reports
+
+Priority 3 — Growth and Advanced Operations
+
+Build after stable launch:
+
+* Automated FUGA API connection
+* Advanced analytics
+* Fraud scoring
+* Compliance case management
+* Campaign administration
+* AI administration
+* CMS
+* Broadcast marketing
+* Two-person approval workflows
+* Automated payouts
+
+⸻
+
+37. MVP Acceptance Criteria
+
+The MVP is ready when an administrator can:
+
+1. Log in securely with two-factor authentication.
+2. View overall platform statistics.
+3. Search for and manage a user.
+4. View an artist or label account.
+5. Open a submitted release.
+6. Listen to uploaded tracks.
+7. Review artwork and metadata.
+8. Complete a release-review checklist.
+9. Request corrections from the artist.
+10. Approve or reject a release.
+11. Assign or record ISRC and UPC codes.
+12. Mark a release as ready for FUGA.
+13. Export release files and metadata.
+14. Record FUGA product identifiers.
+15. Update the release’s distribution status.
+16. View the release in the master catalogue.
+17. Handle a support ticket.
+18. Send system notifications.
+19. View a complete audit history of critical actions.
+20. Restrict staff access according to their roles.
+
+⸻
+
+38. Important Development Instruction
+
+Do not build the administrator backend as a collection of disconnected pages.
+
+Use a central workflow:
+
+Artist submits release → validation → administrator review → corrections or approval → ISRC/UPC assignment → FUGA preparation → FUGA submission → DSP delivery tracking → live catalogue → royalty reporting → artist payment.
+
+Every major record should have:
+
+* Current status
+* Assigned administrator
+* Internal notes
+* Activity timeline
+* Uploaded documents
+* Related notifications
+* Audit history
+
+The architecture must be modular so FUGA API automation, additional payment providers, publishing administration, neighbouring rights, royalty advances, ticketing, merchandise, and mobile applications can be added later without rebuilding the core platform.
